@@ -1,50 +1,76 @@
 import { collectAiMatches, compileAiMatchers } from '../aiRewrite/matching.js';
 import { compileProcessors, countScopedProcessorMatches } from '../rules/engine.js';
 import { getPresetRules } from '../presets/model.js';
+import { SCOPE_TAG_MODES, normalizeScopeTagMode } from '../scope/model.js';
 
-const affectedTypeKeys = ['Character', 'Message', 'Persona', 'World Book', 'Shujuku'];
+const affectedTypeKeys = ['Message', 'World Book'];
 const scanChunkSize = 32;
 
 function categoryForItem(item) {
-    if (item?.kind === 'persona-description') return 'Persona';
-    if (item?.kind === 'external-world-book-entry') return 'World Book';
-    if (item?.kind === 'shujuku-cell') return 'Shujuku';
+    if (isWorldBookItem(item)) return 'World Book';
     if (item?.kind === 'user-message' || item?.kind === 'assistant-swipe') return 'Message';
-    return 'Character';
+    return 'Other';
+}
+
+/**
+ * 世界书条目是配置数据，不是聊天消息里的正文/标签混合文本。
+ * cleanse-inside 作用域（“只处理 <content>/<game> 等标签内文本”）只对聊天消息有意义：
+ * 世界书条目没有这类包裹标签，按同一套规则处理会全文跳过，勾了世界书却一条不命中，
+ * 最后还报成功——即用户看到的“假成功”。因此扫描与改写都必须让这类条目走全文。
+ */
+export function isWorldBookItem(item) {
+    return item?.kind === 'embedded-world-book-entry' || item?.kind === 'external-world-book-entry';
+}
+
+/** 世界书条目忽略标签作用域，聊天消息继续按用户选择的模式处理。 */
+export function scopeSettingsForDeepCleanItem(settings, item) {
+    if (!isWorldBookItem(item)) return settings;
+    return { ...settings, scopeTags: [], scopeTagBuiltinDismissed: [], scopeTagMode: SCOPE_TAG_MODES.PROTECT };
+}
+
+/** 冻结的 processingSemantics → 匹配器/提示词共用的作用域设置。 */
+export function scopeSettingsFromSemantics(semantics = {}) {
+    return {
+        scopeTags: semantics.scopeTags || [],
+        scopeTagBuiltinDismissed: semantics.scopeTagBuiltinDismissed || [],
+        scopeTagMode: normalizeScopeTagMode(semantics.scopeTagMode),
+    };
+}
+
+/**
+ * 与净化对比的 buildProcessors 对齐：AI 改写总开关关闭时，预设里的 AI 子规则不参与深度清理。
+ * 只剔除 rewriteMode==='ai' 的子规则，保留程序子规则与规则分组的其余字段。
+ */
+export function filterPresetRulesForAiSetting(rules, aiEnabled) {
+    const source = Array.isArray(rules) ? rules : [];
+    if (aiEnabled === true) return source;
+    return source
+        .map((rule) => {
+            if (!rule || !Array.isArray(rule.subRules)) return rule;
+            const kept = rule.subRules.filter((sub) => sub?.rewriteMode !== 'ai');
+            if (kept.length === rule.subRules.length) return rule;
+            return { ...rule, subRules: kept };
+        })
+        .filter((rule) => !rule || !Array.isArray(rule.subRules) || rule.subRules.length > 0);
 }
 
 export function createDeepCleanMatcherSettings(input) {
     const semantics = input.processingSemantics || {};
     return {
-        rules: getPresetRules(input.preset),
-        scopeTags: semantics.scopeTags || [],
-        scopeTagBuiltinDismissed: semantics.scopeTagBuiltinDismissed || [],
-        scopeTagMode: semantics.scopeTagMode || 'protect',
+        rules: filterPresetRulesForAiSetting(
+            getPresetRules(input.preset),
+            semantics.aiRewriteEnabled === true,
+        ),
+        ...scopeSettingsFromSemantics(semantics),
         zhVariantCompatEnabled: semantics.zhVariantCompatEnabled === true,
         zhVariantCompatOptions: semantics.zhVariantCompatOptions || {},
     };
 }
 
-function getMessageAiSettings(input) {
-    const semantics = input.processingSemantics || {};
-    const configuredTag = String(semantics.aiXmlScopeTag || '').trim();
-    const bodyTag = configuredTag || 'content';
-    return {
-        protectXmlComments: semantics.aiProtectXmlComments === true,
-        xmlScopeTag: input.messageAiScope === 'whole-message' ? '' : bodyTag,
-    };
-}
-
-function getNonMessageAiSettings(input) {
+export function getDeepCleanItemAiScopeSettings(input) {
     return {
         protectXmlComments: input.processingSemantics?.aiProtectXmlComments === true,
-        xmlScopeTag: '',
     };
-}
-
-export function getDeepCleanItemAiScopeSettings(input, item) {
-    const isMessage = item?.kind === 'user-message' || item?.kind === 'assistant-swipe';
-    return isMessage ? getMessageAiSettings(input) : getNonMessageAiSettings(input);
 }
 
 export function collectDeepCleanAiMatches(input, item, compiledSemantics, settings = createDeepCleanMatcherSettings(input)) {
@@ -58,8 +84,8 @@ export function collectDeepCleanAiMatches(input, item, compiledSemantics, settin
     return collectAiMatches(
         String(item?.originalText || ''),
         settings,
-        getDeepCleanItemAiScopeSettings(input, item),
-        { ...matcherOptions, messageScoped: item?.kind === 'user-message' || item?.kind === 'assistant-swipe' },
+        getDeepCleanItemAiScopeSettings(input),
+        matcherOptions,
     );
 }
 
@@ -78,6 +104,7 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
     const processors = compiledSemantics.programProcessors;
     const affectedByType = Object.fromEntries(affectedTypeKeys.map((key) => [key, 0]));
     const affectedItemIndexes = [];
+    const affectedItemModes = {};
     let programHitCount = 0;
     let aiHitCount = 0;
     let pendingCharacterCount = 0;
@@ -88,13 +115,14 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
         for (let itemIndex = chunkStart; itemIndex < chunkEnd; itemIndex++) {
             const item = items[itemIndex];
             const source = String(item?.originalText || '');
+            const itemSettings = scopeSettingsForDeepCleanItem(settings, item);
             const programHits = item?.programEligible === true
-                ? countScopedProcessorMatches(source, processors, settings)
+                ? countScopedProcessorMatches(source, processors, itemSettings)
                 : 0;
             const scanAiRules = (input.processingMode === 'program' && item?.programEligible === true)
                 || (input.processingMode === 'program-ai' && item?.aiEligible === true);
             const aiHits = scanAiRules
-                ? collectDeepCleanAiMatches(input, item, compiledSemantics, settings).length
+                ? collectDeepCleanAiMatches(input, item, compiledSemantics, itemSettings).length
                 : 0;
             const affected = programHits > 0 || aiHits > 0;
 
@@ -102,6 +130,10 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
             aiHitCount += aiHits;
             if (affected) {
                 affectedItemIndexes.push(itemIndex);
+                affectedItemModes[itemIndex] = [
+                    ...(programHits > 0 ? ['program'] : []),
+                    ...(aiHits > 0 ? ['ai'] : []),
+                ];
                 affectedByType[categoryForItem(item)]++;
                 pendingCharacterCount += source.length;
             }
@@ -116,12 +148,14 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
 
     return {
         scannedItemCount: items.length,
+        deduplicatedEmbeddedCount: Number(items.deduplicatedEmbeddedCount) || 0,
         affectedItemCount: affectedItemIndexes.length,
         programHitCount,
         aiHitCount,
         pendingCharacterCount,
         affectedByType,
         affectedItemIndexes,
+        affectedItemModes,
         compiledSemantics,
     };
 }

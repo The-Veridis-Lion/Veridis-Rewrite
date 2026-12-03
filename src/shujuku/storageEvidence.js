@@ -1,4 +1,4 @@
-/** Pure Shujuku storage/protocol evidence classification; it performs no mutation or repair. */
+/** 纯 Shujuku 存储/协议证据分类；它不执行改写或修复。 */
 function isRecord(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

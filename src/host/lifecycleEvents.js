@@ -1,21 +1,20 @@
-/** Owns SillyTavern generation/message/chat lifecycle routing and composition of host lifecycle side effects. Actual Program, AI, Diff, DOM, and persistence semantics remain in their subsystem owners. */
+/** 负责 SillyTavern 生成/消息/聊天生命周期路由，以及宿主生命周期副作用的组合。Program、AI、Diff、DOM 与持久化的实际语义仍留在各自的子系统负责人。 */
 import { getAppContext } from './appContext.js';
 import { streamingRuntimeState } from './streamingState.js';
 import { applyCharacterPresetBinding } from '../presets/application.js';
 import {
     performGlobalChatMaintenance,
     performIncrementalCleanse,
-    getMessageIndexFromEvent,
 } from '../chat/cleanse.js';
 import { diffRuntimeState, refreshDiffViewer, resetDiffRuntimeState } from '../diff/state.js';
 import { isAssistantMessage } from '../diff/tracking.js';
-import { setCurrentSwipeText } from '../chat/messageBranch.js';
+import { getMessageIndexFromEvent, setCurrentSwipeText } from '../chat/messageBranch.js';
 import { clearMessageDiffMeta, deleteMessageDiffSwipe, isMessageDiffReverted } from '../diff/messageMeta.js';
 import { queueIncrementalChatSave } from '../chat/persistence.js';
 import { markHostChatDirtyFromIndex } from '../integrations/tauriTavern.js';
 import { getCurrentCharacterContext, getCurrentChatIdentity } from './context.js';
 import { getMvuIntegrationSignal } from '../integrations/mvu.js';
-import { getActiveAiRewriteBranchKeyForMessage, handleAiRewriteGenerationStarted, hasInvalidAiRewriteTarget, isLiveAiRewriteTargetMessage, markAiRewriteFinalCleanseReady, recordAiRewriteRuntimeDebug, resetAiRewriteRuntimeState, validateAiRewriteMessageTarget } from '../aiRewrite/index.js';
+import { getActiveBranchKey, handleAiRewriteGenerationStarted, hasInvalidAiRewriteTarget, isLiveAiRewriteTargetMessage, markAiRewriteFinalCleanseReady, recordAiRewriteRuntimeDebug, resetAiRewriteRuntimeState, validateAiRewriteMessageTarget } from '../aiRewrite/index.js';
 import { classifyHostGenerationStart, generationLifecycle } from './generationLifecycle.js';
 import { handleStreamingToken, injectDiffButtonsStreamingSafe, resetStreamingProcessorInstallFailureState } from './streaming.js';
 import { initDomObserver, initPersonaProtectionObserver } from '../dom/observer.js';
@@ -32,7 +31,6 @@ export function initRealtimeInterceptor() {
         injectDiffButtons: injectDiffButtonsStreamingSafe,
     });
 }
-
 
 export function bindHostLifecycleEvents() {
     const { eventSource, event_types } = getAppContext();
@@ -126,7 +124,7 @@ export function bindHostLifecycleEvents() {
             });
             return;
         }
-        // Host continuation may reuse a branch; its new Original supersedes prior stages.
+        // 宿主续写可能复用某个分支；其新的 Original 会取代先前的阶段。
         if (!isMessageDiffReverted(resolution.message)) clearMessageDiffMeta(resolution.message);
         refreshDiffViewer(resolution.messageIndex);
         const stablePayload = {
@@ -199,7 +197,7 @@ export function bindHostLifecycleEvents() {
             });
             return;
         }
-        // Character scripts may activate reactively; move the listener only on a priority transition.
+        // 角色脚本可能被动激活；只在优先级变化时才移动监听器。
         updateMessageReceivedOrder();
         recordAiRewriteRuntimeDebug('generation-start-observed', diagnostic);
         const session = generationLifecycle.startGeneration({
@@ -213,7 +211,7 @@ export function bindHostLifecycleEvents() {
     });
     if (event_types.STREAM_TOKEN_RECEIVED) {
         const onStreamTokenReceived = () => {
-            // A start excluded from automatic tracking can still produce host stream tokens.
+            // 被排除在自动跟踪之外的开始仍可能产生宿主流式 token。
             streamingRuntimeState.isStreamingGeneration = true;
             handleStreamingToken(finalizeGenerationMessage);
         };
@@ -267,18 +265,18 @@ export function bindHostLifecycleEvents() {
             });
         }
 
-        // Swipe navigation precedes any new generation; receipt/streaming owns finalization.
+        // Swipe 切换先于任何新的生成；接收/流式负责终结。
         projectDiffButtonFromPayload(index);
         refreshDiffViewer(index);
     });
     if (event_types.MESSAGE_SWIPE_DELETED) eventSource.on(event_types.MESSAGE_SWIPE_DELETED, (payload) => {
-        const messageId = Number.isInteger(payload?.messageId) && payload.messageId >= 0 ? payload.messageId : -1;
+        const messageId = getMessageIndexFromEvent(payload);
         const deletedSwipeIndex = Number.isInteger(payload?.swipeId) && payload.swipeId >= 0 ? payload.swipeId : -1;
         const { chat } = getAppContext();
         const msg = Number.isInteger(messageId) && messageId >= 0 && Array.isArray(chat) ? chat[messageId] : null;
         if (!msg || !Number.isInteger(deletedSwipeIndex) || deletedSwipeIndex < 0) return;
 
-        const activeBranchKey = getActiveAiRewriteBranchKeyForMessage(msg);
+        const activeBranchKey = getActiveBranchKey(msg);
         const branchMatch = /^swipe:(\d+)$/.exec(activeBranchKey);
         const activeBranchIndex = branchMatch ? Number(branchMatch[1]) : -1;
         const invalidatesActiveBranch = activeBranchIndex >= 0 && deletedSwipeIndex <= activeBranchIndex;

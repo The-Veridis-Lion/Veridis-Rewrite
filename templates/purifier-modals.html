@@ -1,0 +1,343 @@
+        <div id="blai-binding-history-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-binding-history-card" role="dialog" aria-modal="true" aria-labelledby="blai-binding-history-title">
+                <div class="blai-binding-history-head">
+                    <div>
+                        <h3 id="blai-binding-history-title"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i>绑定记录</h3>
+                        <p>历史绑定关系仍会影响预设解析；此处仅用于查看与清理。</p>
+                    </div>
+                    <button id="blai-binding-history-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭绑定记录"><i class="fas fa-times" aria-hidden="true"></i></button>
+                </div>
+                <div id="blai-binding-history-body" class="blai-binding-history-body">
+                    <div id="blai-binding-history-list" class="blai-binding-history-list" aria-live="polite"></div>
+                </div>
+                <div class="blai-modal-actions blai-binding-history-actions">
+                    <button id="blai-binding-history-done" type="button" class="blai-primary-btn">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="blai-ai-generation-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-ai-generation-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-generation-modal-title">
+                <div class="blai-ai-generation-modal-head">
+                    <div>
+                        <div class="blai-ai-generation-title-row">
+                            <h3 id="blai-ai-generation-modal-title"><i class="fas fa-sliders" aria-hidden="true"></i>生成参数</h3>
+                            <button type="button" id="blai-ai-generation-modal-info" class="blai-info-trigger" data-blai-info-trigger="blai-ai-generation-info-panel" aria-label="查看生成参数说明" aria-controls="blai-ai-generation-info-panel" aria-expanded="false" title="查看生成参数说明"><i class="fas fa-circle-question" aria-hidden="true"></i></button>
+                        </div>
+                        <p>默认配置已可直接使用；仅在熟悉模型采样参数时调整。</p>
+                    </div>
+                    <button id="blai-ai-generation-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭生成参数">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div id="blai-ai-generation-modal-body" class="blai-ai-generation-modal-body"></div>
+                <div class="blai-modal-actions blai-ai-generation-modal-actions">
+                    <button id="blai-ai-generation-modal-done" type="button" class="blai-primary-btn">完成</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="blai-ai-additional-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-ai-additional-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-additional-modal-title">
+                <div class="blai-ai-additional-modal-head">
+                    <div>
+                        <h3 id="blai-ai-additional-modal-title"><i class="fas fa-code" aria-hidden="true"></i>附加参数</h3>
+                        <p>与酒馆原生 API 设置一致，按 YAML 格式填写，留空则不发送。</p>
+                    </div>
+                    <button id="blai-ai-additional-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭附加参数">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="blai-ai-additional-modal-body">
+                    <label class="blai-ai-additional-field">
+                        <span>包括主体参数</span>
+                        <textarea id="blai-ai-custom-include-body" class="blai-textarea" rows="6" spellcheck="false" placeholder="聊天完成请求主体中要包含的参数（YAML 对象）&#10;&#10;示例：&#10;top_k: 20&#10;repetition_penalty: 1.1"></textarea>
+                    </label>
+                    <label class="blai-ai-additional-field">
+                        <span>排除主体参数</span>
+                        <textarea id="blai-ai-custom-exclude-body" class="blai-textarea" rows="5" spellcheck="false" placeholder="要从聊天完成请求主体中排除的参数（YAML 数组）&#10;&#10;示例：&#10;- frequency_penalty&#10;- presence_penalty"></textarea>
+                    </label>
+                    <label class="blai-ai-additional-field">
+                        <span>包含请求标头</span>
+                        <textarea id="blai-ai-custom-include-headers" class="blai-textarea" rows="5" spellcheck="false" placeholder="聊天完成请求的附加标头（YAML 对象）&#10;&#10;示例：&#10;CustomHeader: custom-value&#10;AnotherHeader: custom-value"></textarea>
+                    </label>
+                </div>
+                <div class="blai-modal-actions blai-ai-additional-modal-actions">
+                    <button id="blai-ai-additional-modal-done" type="button" class="blai-primary-btn">完成</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 必须放在 #blai-purifier-popup 之外：该容器带 transform/backdrop-filter，
+             内部的 position:fixed 会相对它定位，遮罩铺不满视口、工作区也拿不到完整尺寸。 -->
+        <div id="blai-deep-clean-backdrop" class="blai-deep-clean-backdrop blai-modal-shell" data-theme="auto" aria-hidden="true"></div>
+        <section id="blai-deep-clean-workspace" class="blai-deep-clean-workspace blai-modal-shell" data-theme="auto" aria-hidden="true" aria-labelledby="blai-deep-clean-title">
+            <header class="blai-deep-clean-header">
+                <span id="blai-deep-clean-header-back" class="blai-deep-clean-header-back"></span>
+                <div class="blai-deep-clean-heading">
+                    <h2 id="blai-deep-clean-title">深度清理</h2>
+                    <p id="blai-deep-clean-description" hidden></p>
+                </div>
+                <div id="blai-deep-clean-header-actions" class="blai-deep-clean-header-actions"></div>
+            </header>
+            <div id="blai-deep-clean-content" class="blai-deep-clean-content" aria-live="polite">
+                <section class="blai-deep-clean-state blai-deep-clean-loading-state" aria-label="正在读取可选资源">
+                    <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+                    <h3>正在读取可选资源</h3>
+                </section>
+            </div>
+        </section>
+
+        <div id="blai-rule-edit-modal" class="blai-modal-shell blai-modal">
+            <div class="blai-modal-card blai-edit-modal-card">
+                <div class="blai-edit-modal-head">
+                    <h3 id="blai-edit-modal-title" class="blai-edit-modal-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-pen"></i> 编辑分组
+                    </h3>
+                    <div class="blai-edit-head-actions">
+                        <div class="blai-edit-filter-wrap">
+                            <button id="blai-edit-filter" class="blai-edit-filter-trigger" type="button" aria-haspopup="true" aria-expanded="false" title="按处理方式筛选规则">
+                                <i class="fas fa-filter blai-edit-filter-icon" aria-hidden="true"></i>
+                                <span class="blai-edit-filter-label">全部</span>
+                                <i class="fas fa-chevron-down blai-edit-filter-arrow" aria-hidden="true"></i>
+                            </button>
+                            <div id="blai-edit-filter-menu" class="blai-edit-filter-menu" hidden>
+                                <button type="button" class="blai-edit-filter-item" data-filter="all">全部</button>
+                                <button type="button" class="blai-edit-filter-item" data-filter="ai">AI 改写</button>
+                                <button type="button" class="blai-edit-filter-item" data-filter="program">程序改写</button>
+                            </div>
+                        </div>
+                        <div class="blai-edit-pref-wrap">
+                            <button id="blai-edit-pref-toggle" type="button" class="blai-edit-pref-toggle" title="编辑器设置" aria-label="编辑器设置" aria-haspopup="true" aria-expanded="false"><i class="fas fa-gear" aria-hidden="true"></i></button>
+                            <div id="blai-edit-pref-menu" class="blai-subrule-pref-menu" hidden>
+                                <button type="button" class="blai-subrule-pref-item" data-blai-subrule-pref="moveMenu"><i class="fas fa-arrows-up-down" aria-hidden="true"></i><span>显示移动按钮</span><i class="fas fa-check blai-subrule-pref-check" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <button id="blai-edit-cancel-x" class="blai-icon-btn blai-modal-close-x" type="button" title="关闭" aria-label="关闭编辑分组">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="blai-edit-modal-body">
+                    <div class="blai-edit-field">
+                        <label class="blai-field-label">分组名称</label>
+                        <input type="text" id="blai-edit-name" class="blai-input" placeholder="例如：程度副词与认知失能净化">
+                    </div>
+                    <div class="blai-edit-list-head">
+                        <span class="blai-field-label">规则列表</span>
+                    </div>
+                    <div id="blai-edit-subrules-container"></div>
+                </div>
+
+                <div class="blai-modal-actions">
+                    <button id="blai-add-subrule-btn" class="blai-secondary-btn">新增规则</button>
+                    <button id="blai-edit-save" class="blai-primary-btn" aria-label="保存规则分组" title="保存规则分组">保存分组</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="blai-risk-confirm-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-risk-confirm-card" role="dialog" aria-modal="true" aria-describedby="blai-risk-confirm-text">
+                <p id="blai-risk-confirm-text"></p>
+                <div class="blai-modal-actions">
+                    <button id="blai-risk-confirm-cancel" type="button" class="blai-secondary-btn">取消</button>
+                    <button id="blai-risk-confirm-ok" type="button" class="blai-primary-btn">确定</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="blai-risk-info-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-risk-info-card" role="dialog" aria-modal="true" aria-describedby="blai-risk-info-text">
+                <p id="blai-risk-info-text"></p>
+                <div class="blai-modal-actions">
+                    <button id="blai-risk-info-close" type="button" class="blai-primary-btn">知道了</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="blai-ai-model-manage-modal" class="blai-modal-shell" aria-hidden="true">
+            <div class="blai-modal-card blai-ai-model-manage-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-model-manage-title">
+                <div class="blai-ai-prompt-modal-head">
+                    <div class="blai-ai-prompt-modal-title">
+                        <h3 id="blai-ai-model-manage-title"><i class="fas fa-list-check" aria-hidden="true"></i> 模型管理</h3>
+                        <p>逐个移除手动填写的模型；自动拉取的模型不受影响。</p>
+                    </div>
+                    <button id="blai-ai-model-manage-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭手动模型管理">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="blai-ai-model-manage-list" class="blai-ai-model-manage-list"></div>
+                <div class="blai-modal-actions blai-ai-prompt-modal-actions">
+                    <button id="blai-ai-model-manage-done" type="button" class="blai-primary-btn">完成</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="blai-ai-prompt-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-ai-prompt-modal-card">
+                <div class="blai-ai-prompt-modal-head">
+                    <div class="blai-ai-prompt-modal-title">
+                        <h3><i class="fas fa-pen-to-square"></i> 全局提示词</h3>
+                        <p>用于所有 AI 改写项；单条规则可在编辑弹窗里追加专用要求。</p>
+                    </div>
+                    <button id="blai-ai-prompt-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭全局提示词编辑器">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="blai-ai-prompt-scroll">
+                    <textarea id="blai-ai-prompt-expanded" class="blai-textarea blai-ai-prompt-expanded" aria-label="全屏编辑全局提示词"></textarea>
+                </div>
+                <div class="blai-modal-actions blai-ai-prompt-modal-actions">
+                    <button id="blai-ai-prompt-modal-cancel" type="button" class="blai-secondary-btn">关闭</button>
+                    <button id="blai-ai-prompt-modal-apply" type="button" class="blai-primary-btn">保存</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="blai-zh-dictionary-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-zh-dict-card">
+                <div class="blai-zh-dict-header">
+                    <h3 class="blai-zh-dict-title"><i class="fas fa-language"></i> 简繁词典</h3>
+                    <button id="blai-zh-dict-close" type="button" class="blai-icon-btn" title="关闭"><i class="fas fa-times"></i></button>
+                </div>
+                <p class="blai-zh-dict-text">
+                    需先从 GitHub 下载 OpenCC 词典包，连不上可开代理重试。校验通过后缓存在本地，无需重复下载。
+                </p>
+                <div id="blai-zh-dict-stats" class="blai-zh-dict-stats"></div>
+                <div class="blai-zh-dict-options">
+                    <label class="blai-checkbox-label" title="匹配台湾常用异体词，例如 仿佛 / 彷彿、软件 / 軟體">
+                        <input type="checkbox" id="blai-zh-dict-tw" checked>
+                        <span class="blai-custom-checkbox blai-square"></span>
+                        <span>台湾异体</span>
+                    </label>
+                    <label class="blai-checkbox-label" title="匹配香港常用异体词，例如 软件 / 軟件、网络 / 網絡">
+                        <input type="checkbox" id="blai-zh-dict-hk" checked>
+                        <span class="blai-custom-checkbox blai-square"></span>
+                        <span>香港异体</span>
+                    </label>
+                </div>
+                <div class="blai-modal-actions blai-zh-dict-actions">
+                    <button id="blai-zh-dict-cancel" type="button" class="blai-secondary-btn">取消</button>
+                    <button id="blai-zh-dict-download" type="button" class="blai-primary-btn" aria-label="下载兼容包" title="下载兼容包"><i class="fas fa-download"></i> 下载</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="blai-rule-transfer-modal" style="display:none;">
+            <div class="blai-transfer-content">
+                <h3 class="blai-edit-modal-title blai-transfer-title"><i class="fas fa-copy"></i> <span id="blai-transfer-title-text">复制或移动规则分组</span></h3>
+                <select id="blai-transfer-target" class="blai-input blai-transfer-target"></select>
+                <div class="blai-transfer-actions">
+                    <button id="blai-transfer-copy" class="blai-transfer-btn blai-transfer-copy">复制到此</button>
+                    <button id="blai-transfer-move" class="blai-transfer-btn blai-transfer-move">转移到此</button>
+                    <button id="blai-transfer-cancel" class="blai-transfer-btn">取消</button>
+                </div>
+            </div>
+        </div>
+
+
+
+        <div id="blai-subrule-transfer-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-subrule-transfer-card">
+                <div class="blai-transfer-content">
+                    <h3 id="blai-subrule-transfer-title" class="blai-edit-modal-title blai-transfer-title">移动规则 · 第 1/2 步：选择预设</h3>
+                    <p id="blai-subrule-transfer-hint" class="blai-subrule-transfer-hint blai-dialog-body-text">先选预设，下一步只列出该预设里的分组。</p>
+                    <div id="blai-subrule-transfer-step-preset" class="blai-transfer-step">
+                        <select id="blai-subrule-transfer-preset" class="blai-input blai-transfer-target" aria-label="目标预设"></select>
+                    </div>
+                    <div id="blai-subrule-transfer-step-group" class="blai-transfer-step" hidden>
+                        <select id="blai-subrule-transfer-target" class="blai-input blai-transfer-target" aria-label="目标分组"></select>
+                    </div>
+                    <div class="blai-modal-actions blai-transfer-actions">
+                        <button id="blai-subrule-transfer-cancel" type="button" class="blai-secondary-btn">取消</button>
+                        <button id="blai-subrule-transfer-back" type="button" class="blai-secondary-btn" hidden>上一步</button>
+                        <button id="blai-subrule-transfer-next" type="button" class="blai-primary-btn">下一步</button>
+                        <button id="blai-subrule-transfer-confirm" type="button" class="blai-primary-btn" hidden>移到此处</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="blai-preset-import-choice-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-import-choice-card">
+                <div class="blai-import-choice-header">
+                    <h3 class="blai-edit-modal-title"><i class="fas fa-file-import"></i> 导入预设</h3>
+                    <button id="blai-import-choice-close" type="button" class="blai-icon-btn" title="关闭"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="blai-edit-field">
+                    <label class="blai-field-label" for="blai-import-preset-name">预设名称</label>
+                    <input type="text" id="blai-import-preset-name" class="blai-input" placeholder="导入预设名称">
+                </div>
+                <div id="blai-import-choice-summary" class="blai-import-choice-summary"></div>
+                <div class="blai-import-choice-actions">
+                    <button id="blai-import-only" type="button" class="blai-secondary-btn blai-import-choice-btn">
+                        <i class="fas fa-box-archive"></i>
+                        <span>仅导入</span>
+                    </button>
+                    <button id="blai-import-switch" type="button" class="blai-primary-btn blai-import-choice-btn" aria-label="导入并切换" title="导入并切换">
+                        <i class="fas fa-right-left"></i>
+                        <span>导入</span>
+                    </button>
+                    <button id="blai-import-preview" type="button" class="blai-secondary-btn blai-import-choice-btn" aria-label="仅临时预览" title="仅临时预览">
+                        <i class="fas fa-eye"></i>
+                        <span>预览</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="blai-rule-search-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-rule-search-card">
+                <div class="blai-rule-search-header">
+                    <button id="blai-rule-search-back" type="button" class="blai-icon-btn blai-rule-search-back" title="返回搜索页上一级">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <div class="blai-rule-search-field">
+                        <i class="fas fa-magnifying-glass blai-rule-search-field-icon"></i>
+                        <input type="text" id="blai-rule-search-input" class="blai-input blai-rule-search-input" placeholder="搜索内容">
+                        <button id="blai-rule-search-clear" type="button" class="blai-icon-btn blai-rule-search-clear" title="清空关键词" hidden>
+                            <i class="fas fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="blai-rule-search-scope" class="blai-rule-search-scope" role="group" aria-label="搜索范围">
+                    <button type="button" class="blai-rule-search-scope-item is-active" data-scope="all">全部</button>
+                    <button type="button" class="blai-rule-search-scope-item" data-scope="rule">规则</button>
+                    <button type="button" class="blai-rule-search-scope-item" data-scope="group">分组</button>
+                </div>
+                <div id="blai-rule-search-body" class="blai-rule-search-body"></div>
+            </div>
+        </div>
+
+
+        <div id="blai-scope-tag-editor-modal" class="blai-modal-shell blai-scope-tag-editor-modal blai-dialog" aria-hidden="true">
+            <div class="blai-modal-card blai-scope-tag-editor-card" role="dialog" aria-modal="true" aria-labelledby="blai-scope-tag-editor-title">
+                <h3 id="blai-scope-tag-editor-title" class="blai-scope-tag-editor-title">新增标签</h3>
+                <div class="blai-scope-tag-editor-field">
+                    <label class="blai-field-label" for="blai-scope-tag-group-select">所属分组</label>
+                    <select id="blai-scope-tag-group-select" class="blai-input blai-scope-tag-input"></select>
+                </div>
+                <div class="blai-scope-tag-editor-field">
+                    <label class="blai-field-label" for="blai-scope-tag-input">输入标签</label>
+                    <input type="text" id="blai-scope-tag-input" class="blai-input blai-scope-tag-input" placeholder="如：状态 或 <UpdateVariable>" autocomplete="off">
+                    <div class="blai-scope-tag-field-help">填写标签名或完整起始标签，会自动补齐；支持中文标签名，不支持带属性的起始标签。</div>
+                </div>
+                <div class="blai-scope-tag-editor-field">
+                    <label class="blai-field-label" for="blai-scope-tag-label-input">输入备注</label>
+                    <input type="text" id="blai-scope-tag-label-input" class="blai-input blai-scope-tag-input" placeholder="如：选项（选填）" autocomplete="off">
+                </div>
+                <div id="blai-scope-tag-error" class="blai-field-error" aria-live="polite"></div>
+                <div class="blai-scope-tag-editor-actions">
+                    <button id="blai-scope-tag-reset" type="button" class="blai-scope-tag-cancel">取消</button>
+                    <button id="blai-scope-tag-save" type="button" class="blai-scope-tag-confirm">创建</button>
+                </div>
+            </div>
+        </div>
+
+
+

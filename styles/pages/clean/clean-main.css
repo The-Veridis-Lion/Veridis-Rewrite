@@ -1,0 +1,419 @@
+/* 净化页主列、模式卡、标签分组列表与分组开关。 */
+
+/* 这几条只给深度净化的全文预览；限定作用域，避免误伤透视弹窗的同类块。 */
+#blai-deep-clean-workspace .blai-diff-full-modified:not(.blai-deep-clean-review-modified) {
+    padding: var(--blai-space-12) var(--blai-space-14);
+    background: var(--bg-surface);
+    border-left: 4px solid var(--blai-border-highlight);
+    border-radius: var(--blai-radius-6);
+}
+
+#blai-deep-clean-workspace .blai-diff-full-modified:not(.blai-deep-clean-review-modified) del {
+    color: var(--blai-diff-stage-color, var(--status-danger));
+    background: transparent;
+    text-decoration: line-through;
+    padding: 0 var(--blai-space-3);
+    border-radius: var(--blai-radius-3);
+}
+
+#blai-deep-clean-workspace .blai-diff-full-modified:not(.blai-deep-clean-review-modified) ins {
+    color: var(--blai-diff-stage-color, var(--status-success));
+    background: var(--blai-diff-stage-background, color-mix(in srgb, var(--bg-base) 12%, transparent));
+    text-decoration: none;
+    padding: 0 var(--blai-space-3);
+    border-radius: var(--blai-radius-3);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup .blai-clean-page {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-24);
+    color: var(--text-main);
+}
+
+#blai-purifier-popup .blai-clean-page :is(h2, h3, p) {
+    margin: 0;
+}
+
+#blai-purifier-popup .blai-clean-columns {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    /* 左右两栏等高：短的那栏白卡被拉到与长栏底边齐平 */
+    align-items: stretch;
+    gap: var(--blai-column-gap);
+}
+
+#blai-purifier-popup :is(.blai-clean-primary-column, .blai-clean-secondary-column) {
+    min-width: 0;
+    display: grid;
+    align-content: stretch;
+    gap: var(--blai-panel-gap);
+}
+
+#blai-purifier-popup .blai-clean-section {
+    min-width: 0;
+}
+
+/* 左栏「净化范围」卡：标签列表吃掉卡片剩余高度，白卡填满不留灰底 */
+#blai-purifier-popup .blai-clean-primary-column > .blai-clean-section {
+    display: grid;
+    /* 5 个子元素：页头 / 净化模式标题 / 模式卡片 / 标签列表标题 / 标签列表。
+       1fr 必须落在最后一行（列表）；写在第 4 行会把「标签列表」工具栏撑到 200px+，
+       标题被居中后上下各空出近 100px。 */
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    align-content: stretch;
+}
+
+#blai-purifier-popup .blai-clean-primary-column > .blai-clean-section > .blai-clean-group-list {
+    /* 列表占满卡片剩余高度；分组多时仍按原上限内部滚动 */
+    min-height: var(--blai-size-160);
+    max-height: min(54vh, var(--blai-size-560));
+}
+
+#blai-purifier-popup .blai-clean-secondary-column {
+    display: grid;
+    align-content: start;
+    gap: var(--blai-panel-gap);
+}
+
+#blai-purifier-popup .blai-clean-section-header {
+    padding-bottom: var(--blai-head-pad);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-purifier-popup .blai-clean-section-header h2, #blai-purifier-popup .blai-clean-danger-header h2 {
+    margin: 0;
+    font-size: var(--blai-font-15);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.3;
+}
+
+#blai-purifier-popup .blai-clean-section-header p {
+    margin-top: var(--blai-space-4);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+/* 净化模式 / 标签列表：两个小模块的居左标题，图标 + 加粗文字同构。
+   上下视觉边距统一取 15px：subhead 直接 space-15，toolbar 因按钮居中偏移取 space-9+6px。 */
+#blai-purifier-popup :is(.blai-clean-subhead, .blai-clean-list-label) {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-purifier-popup :is(.blai-clean-subhead, .blai-clean-list-label) > i {
+    width: var(--blai-size-16);
+    flex: none;
+    /* 图标跟随标题文字色，不再单独用强调色，避免两个标题看起来像两个色块。 */
+    color: inherit;
+    font-size: var(--blai-font-13);
+    line-height: 1;
+    text-align: center;
+}
+
+#blai-purifier-popup :is(.blai-clean-subhead, .blai-clean-list-label) > strong {
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup .blai-clean-subhead {
+    margin: var(--blai-space-15) 0;
+}
+
+#blai-purifier-popup .blai-clean-mode-cards {
+    min-width: 0;
+    margin-top: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#blai-purifier-popup .blai-clean-mode-card {
+    min-width: 0;
+    min-height: var(--blai-size-92);
+    padding: var(--blai-space-14) var(--blai-space-16);
+    position: relative;
+    display: block;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-10) var(--blai-radius-10) var(--blai-radius-4) var(--blai-radius-4);
+    background: color-mix(in srgb, var(--bg-surface) 64%, transparent);
+    color: var(--text-secondary);
+    box-sizing: border-box;
+    font: inherit;
+    text-align: left;
+    box-shadow: none;
+    transition: border-color var(--blai-duration-slow) var(--blai-ease-out), background-color var(--blai-duration-slow) var(--blai-ease-out), color var(--blai-duration-slow) var(--blai-ease-out);
+}
+
+#blai-purifier-popup .blai-clean-mode-card::after {
+    content: "";
+    height: var(--blai-size-3);
+    position: absolute;
+    right: 0;
+    bottom: var(--blai-space-neg-1);
+    left: 0;
+    border-radius: 0 0 var(--blai-radius-3) var(--blai-radius-3);
+    background: transparent;
+}
+
+#blai-purifier-popup .blai-clean-mode-card:hover {
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+/* 选中态：边框与文字用主题关键色，底色是同一关键色的半透明浅层 */
+#blai-purifier-popup .blai-clean-mode-card.is-active {
+    border-color: var(--blai-border-highlight);
+    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup .blai-clean-mode-card.is-active .blai-clean-mode-title > i,
+#blai-purifier-popup .blai-clean-mode-card.is-active .blai-clean-mode-title,
+#blai-purifier-popup .blai-clean-mode-card.is-active strong {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup .blai-clean-mode-card.is-active .blai-clean-mode-copy span {
+    color: color-mix(in srgb, var(--accent-ink) 72%, var(--text-secondary));
+}
+
+#blai-purifier-popup .blai-clean-mode-card.is-active::after {
+    background: var(--accent-color);
+}
+
+/* 图标统一走 Font Awesome 字体图标：只统一字号的垂直居中，不再有手绘 svg 的描边参数 */
+#blai-purifier-popup :is(.blai-clean-mode-title, .blai-clean-toolbar-button, .blai-clean-tag-action, .blai-clean-warning, .blai-clean-danger-button) > i {
+    line-height: 1;
+}
+
+#blai-purifier-popup .blai-clean-mode-title {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-purifier-popup .blai-clean-mode-title > i {
+    width: var(--blai-size-20);
+    flex: none;
+    font-size: var(--blai-font-17);
+    text-align: center;
+}
+
+#blai-purifier-popup .blai-clean-mode-copy {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-6);
+    justify-items: start;
+}
+
+#blai-purifier-popup .blai-clean-mode-copy strong {
+    color: inherit;
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.35;
+}
+
+#blai-purifier-popup .blai-clean-mode-desc {
+    display: block;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    line-height: 1.55;
+    text-align: left;
+    text-indent: 0;
+    text-wrap: pretty;
+}
+
+#blai-purifier-popup .blai-clean-list-toolbar {
+    min-width: 0;
+    /* 工具栏里「新建标签」按钮高 32px、标题文字高 20px，flex 居中会让文字上下
+       各多出 6px。这里 margin/padding 取 9px，加上偏移后文字到卡片/列表的
+       视觉间距正好都是 15px（与「净化模式」标题一致）。 */
+    margin-top: var(--blai-space-9);
+    padding: 0 0 var(--blai-space-9);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-16);
+}
+
+#blai-purifier-popup :is(.blai-clean-list-label, .blai-clean-list-actions) {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-purifier-popup .blai-clean-list-label strong {
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup .blai-clean-count-badge {
+    min-width: var(--blai-size-24);
+    height: var(--blai-size-20);
+    padding: 0 var(--blai-space-8);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--blai-radius-full);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-bold);
+    font-variant-numeric: tabular-nums;
+}
+
+#blai-purifier-popup .blai-clean-toolbar-button {
+    min-height: var(--blai-size-32);
+    padding: 0 var(--blai-space-7);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+    box-shadow: none;
+}
+
+#blai-purifier-popup .blai-clean-toolbar-button:hover, #blai-purifier-popup .blai-clean-toolbar-button.is-active {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup .blai-clean-toolbar-button > i {
+    width: var(--blai-size-17);
+    font-size: var(--blai-font-13);
+    text-align: center;
+}
+
+#blai-purifier-popup .blai-clean-group-list {
+    min-width: 0;
+    max-height: min(54vh, var(--blai-size-560));
+    /* 标题下 15px 已由 toolbar 的 padding + 文字居中偏移凑足，这里不再叠加间距。 */
+    margin-top: 0;
+    padding-right: var(--blai-space-4);
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-12);
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+#blai-purifier-popup .blai-clean-tag-group {
+    /* 分组头与标签行共用同一组右侧几何：内边距决定右边缘，间距决定操作组宽度。 */
+    --blai-clean-tag-inline-pad: var(--blai-space-12);
+    --blai-clean-tag-action-gap: var(--blai-icon-action-gap);
+    min-width: 0;
+    overflow: visible;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-9);
+    background: color-mix(in srgb, var(--bg-surface) 24%, transparent);
+}
+
+#blai-purifier-popup .blai-clean-tag-group-header {
+    min-width: 0;
+    min-height: var(--blai-size-42);
+    padding: 0 var(--blai-clean-tag-inline-pad);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--blai-space-10);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-purifier-popup .blai-clean-group-disclosure {
+    min-width: 0;
+    height: var(--blai-size-41);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    text-align: left;
+    box-shadow: none;
+}
+
+#blai-purifier-popup .blai-clean-group-caret {
+    width: var(--blai-size-14);
+    flex: 0 0 var(--blai-size-14);
+    font-size: var(--blai-font-11);
+    line-height: 1;
+    text-align: center;
+    color: var(--text-secondary);
+    transition: transform var(--blai-duration-slow) var(--blai-ease-out);
+}
+
+/* 分组折叠时内容区没了，顶栏底部分隔线会变成一条悬空横线，收起来 */
+#blai-purifier-popup .blai-clean-tag-group.is-collapsed .blai-clean-tag-group-header {
+    border-bottom: 0;
+}
+
+#blai-purifier-popup .blai-clean-tag-group.is-collapsed .blai-clean-group-caret {
+    transform: rotate(-90deg);
+}
+
+#blai-purifier-popup .blai-clean-group-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-purifier-popup .blai-clean-group-count {
+    min-width: var(--blai-size-20);
+    height: var(--blai-size-18);
+    padding: 0 var(--blai-space-7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--blai-radius-full);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--blai-font-9);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 开关按钮与同一行的铅笔/省略号操作按钮同规格：32×32 方框、图标居中。
+   旧的 34×20 让开关在标签行里显得比旁边的图标小一圈，左右留白也不对称。 */
+#blai-purifier-popup :is(.blai-clean-group-switch, .blai-clean-switch, .blai-clean-tag-switch, .blai-clean-checkbox-switch) {
+    width: var(--blai-size-32);
+    min-width: var(--blai-size-32);
+    height: var(--blai-size-32);
+    min-height: var(--blai-size-32);
+    padding: 0;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: transparent;
+    box-shadow: none;
+}
+
+#blai-purifier-popup .blai-clean-switch-track {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    line-height: 1;
+    color: var(--text-secondary);
+}

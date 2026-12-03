@@ -1,4 +1,5 @@
 import { getAppContext } from '../host/appContext.js';
+import { rangesOverlap } from '../text/ranges.js';
 import { refreshMessageDisplay } from '../chat/display.js';
 import { queueIncrementalChatSave } from '../chat/persistence.js';
 import { clearMessageDisplayText, commitCurrentMessageText, getMessageDiffBranchKey, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
@@ -14,12 +15,8 @@ import { getTaskFreshnessIssue } from './task.js';
 import { recordAiRewriteDebug } from './debug.js';
 import { generationLifecycle } from '../host/generationLifecycle.js';
 
-// Owns Original-based AI/fallback composition, the final normal Program pass,
-// manual tail preservation, and the atomic message/Swipe + branch-provenance commit.
-
-function rangesOverlap(left, right) {
-    return left.start < right.end && right.start < left.end;
-}
+// 负责基于 Original 的 AI/回退组合、最后一次普通 Program 处理、
+// 手动尾部保留，以及消息/Swipe 与分支归属的原子提交。
 
 function applyResolvedReplacements(text, replacements) {
     let output = String(text ?? '');
@@ -127,21 +124,21 @@ function applyRewritePlan(task, selectedReplacements, mode) {
     const msg = chat[task.index];
     const currentText = String(msg?.mes ?? '');
     const previous = getMessageDiffMeta(msg, task.branchKey);
-    // Final provenance already owns this automatic branch. Only an explicit
-    // manual request may start another rewrite from its retained Original.
+    // 最终归属已占用该自动分支。只有显式
+    // 手动请求才可以基于其保留的 Original 再发起一次改写。
     if (task.automatic === true && previous) {
         return { appliedCount: 0, reason: 'no-text-change' };
     }
     if (task.automatic !== true && !messageStagesEqual(previous, task.claimedMeta || null)) {
         return { appliedCount: 0, reason: 'message-stage-changed' };
     }
-    // Automatic composition reads live text; manual composition uses retained Original.
+    // 自动组合读取实时文本；手动组合使用保留的 Original。
     const originalText = task.automatic === true ? currentText : task.originalText;
     let preservedTail = '';
     let trimProgramEnd = false;
-    if (task.automatic !== true && previous) {
-        // MVU appends to trimEnd() + two newlines; retain that separator even
-        // when the old stage's trailing newlines also form an exact prefix.
+    if (task.automatic !== true && task.recleanse !== true && previous) {
+        // MVU 追加到 trimEnd() + 两个换行之后；即使旧阶段的尾部换行
+        // 也构成精确前缀，仍要保留该分隔。
         const trimmedProgram = previous.programMes.trimEnd();
         trimProgramEnd = currentText !== previous.programMes
             && currentText.startsWith(trimmedProgram + '\n\n');
@@ -172,7 +169,7 @@ function applyRewritePlan(task, selectedReplacements, mode) {
             strategy: mode === 'ai' ? 'sentence' : 'raw-occurrence-fallback',
         }));
     const composition = applyResolvedReplacements(originalText, replacements);
-    // Run only normal Program rules on the composition, never temporary streaming replacements.
+    // 组合上只运行普通 Program 规则，绝不使用临时流式替换。
     const programText = applyScopedCompiledReplacements(
         composition.text,
         task.programProcessors,
@@ -189,7 +186,7 @@ function applyRewritePlan(task, selectedReplacements, mode) {
         programMes: programText,
         reverted: false,
     };
-    // External tail text belongs only to the live message, never to the stage chain.
+    // 外部尾部文本只属于实时消息，绝不属于阶段链。
     const finalText = (trimProgramEnd ? programText.trimEnd() : programText) + preservedTail;
     if (finalText === currentText && messageStagesEqual(previous, desiredStage)) {
         if (task.automatic === true) generationLifecycle.clearStreamingProgram(task.generationId);

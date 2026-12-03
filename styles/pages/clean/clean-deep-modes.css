@@ -1,0 +1,358 @@
+/* 深度净化：规则预设、处理模式、执行面板。 */
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-option {
+    min-width: 0;
+    min-height: var(--blai-size-30);
+    padding: var(--blai-space-4) var(--blai-space-6) var(--blai-space-4) var(--blai-space-4);
+    display: grid;
+    grid-template-columns: var(--blai-size-15) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--blai-space-9);
+    border: 0;
+    border-radius: var(--blai-radius-4);
+    background: transparent;
+    color: var(--text-secondary);
+    text-align: left;
+    cursor: pointer;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-option:hover {
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+/* 单选自绘：圆点用 background 画，不用伪元素，避免叠加。 */
+#blai-deep-clean-workspace .blai-deep-clean-mode-option input {
+    width: var(--blai-size-15);
+    height: var(--blai-size-15);
+    min-width: var(--blai-size-15);
+    margin: var(--blai-space-1) 0 0;
+    flex: 0 0 var(--blai-size-15);
+    appearance: none;
+    -webkit-appearance: none;
+    border: var(--blai-border-1-5) solid color-mix(in srgb, var(--text-main) 34%, var(--border-color));
+    border-radius: 50%;
+    background: var(--bg-surface);
+    background-repeat: no-repeat;
+    background-position: center;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-option input:checked {
+    border-color: var(--blai-border-highlight);
+    background-image: radial-gradient(circle, var(--accent-color) 0 var(--blai-size-4), transparent var(--blai-size-4));
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-copy {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-2);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-copy strong {
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-option input:checked + .blai-deep-clean-mode-copy strong {
+    color: var(--accent-ink);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-copy small {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-9);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.4;
+}
+
+/* 程序 + AI 与「仅程序」并排在第一行，仅程序的子选项整行落到第二行。 */
+#blai-deep-clean-workspace .blai-deep-clean-mode-options > label:last-child {
+    order: 2;
+}
+
+/* 处理范围与处理设置同级：整块自带同一张卡片边界，标题在框内。 */
+#blai-deep-clean-workspace .blai-deep-clean-resources {
+    min-width: 0;
+    padding: var(--blai-space-12) var(--blai-space-14);
+    display: grid;
+    align-content: start;
+    gap: 0;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    background: transparent;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header {
+    min-width: 0;
+    padding: 0 0 var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header h3 {
+    margin: 0;
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header p {
+    margin-top: var(--blai-space-4);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header p strong {
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 资源列表继承处理范围卡片边界，自身不再套一层框。 */
+#blai-deep-clean-workspace .blai-deep-clean-resource-workspace {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--blai-space-6);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+/* 资源分区：同住一张容器卡，内部靠细分隔线区分，不再各自套边框。 */
+#blai-deep-clean-workspace .blai-deep-clean-resource-panel {
+    min-width: 0;
+    padding: 0 0 var(--blai-space-8);
+    background: transparent;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-panel + .blai-deep-clean-resource-panel {
+    padding-top: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-toolbar {
+    min-width: 0;
+    padding: 0 0 var(--blai-space-6);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--blai-space-12);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-title {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-panel > .blai-deep-clean-search-field {
+    width: 100%;
+    min-width: 0;
+    margin-top: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-search-field {
+    position: relative;
+    height: var(--blai-size-34);
+    display: flex;
+    align-items: center;
+    /* 默认无边框：焦点态由下方 :focus-within 单独给一圈高亮，
+       避免与内层 input 的 focus 内描边叠成两条线。 */
+    border: 0;
+    border-radius: var(--blai-radius-10);
+    background: var(--bg-surface);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-search-field:focus-within {
+    box-shadow: var(--blai-ring-inset) var(--blai-border-highlight);
+}
+
+/* 关掉全局 input:focus 的内描边，焦点信号只由外层搜索框给出一层。 */
+#blai-deep-clean-workspace .blai-deep-clean-search-field .blai-deep-clean-input:focus {
+    box-shadow: none !important;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-search-field i {
+    position: absolute;
+    left: var(--blai-space-10);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    pointer-events: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-search-field .blai-deep-clean-input {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0 var(--blai-space-10) 0 var(--blai-size-34);
+    border: 0;
+    /* 与外框同圆角：焦点高亮画在外层 search-field 上，圆角保持一致。 */
+    border-radius: var(--blai-radius-10);
+    background: var(--bg-surface);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-summary {
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-summary strong {
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-list {
+    min-width: 0;
+    max-height: var(--blai-size-240);
+    margin-top: var(--blai-space-6);
+    overflow-y: auto;
+    padding: 0 var(--blai-scrollbar-gutter) 0 0;
+}
+
+/* 行间分隔线已去掉：行高/内边距同步收紧，靠 hover 底色区分行，不再留分隔线的空档。 */
+#blai-deep-clean-workspace .blai-deep-clean-choice {
+    min-width: 0;
+    min-height: var(--blai-size-34);
+    padding: var(--blai-space-4) var(--blai-space-8);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--blai-space-9);
+    border-radius: var(--blai-radius-sm);
+    cursor: pointer;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice:hover {
+    background: color-mix(in srgb, var(--bg-base) 54%, var(--bg-surface));
+}
+
+/* 复选框自绘：勾直接用 background-image 画，不用伪元素——避免与原生/其它勾叠加成两个。 */
+/* 与主题其它自绘控件同规格：15px、1.5px 边框、4px 圆角。 */
+#blai-deep-clean-workspace .blai-deep-clean-choice input {
+    width: var(--blai-size-15);
+    height: var(--blai-size-15);
+    min-width: var(--blai-size-15);
+    margin: var(--blai-space-1) 0 0;
+    flex: 0 0 var(--blai-size-15);
+    appearance: none;
+    -webkit-appearance: none;
+    border: var(--blai-border-1-5) solid color-mix(in srgb, var(--text-main) 34%, var(--border-color));
+    border-radius: var(--blai-radius-4);
+    background: var(--bg-surface);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: var(--blai-size-10);
+    outline: none;
+    box-shadow: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+/* 酒馆主题给原生复选框注入 ::before 勾（实测 content:"" / 8.77px），
+   与自绘勾叠成两个——先清空，再只在 :checked 上画统一字形。 */
+#blai-deep-clean-workspace .blai-deep-clean-choice input::before,
+#blai-deep-clean-workspace .blai-deep-clean-choice input::after {
+    content: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice input:checked {
+    border-color: var(--blai-border-highlight);
+    background-color: var(--accent-color);
+    background-image: none;
+}
+
+/* 勾号跟随主题 accent-contrast，不再写死白色：浅色强调块（浅色/自动主题）上白勾会消失。
+   与通用 .blai-custom-checkbox 同一套 FA 字形，颜色由 tokens 统一提供。 */
+#blai-deep-clean-workspace .blai-deep-clean-choice input:checked::after {
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: var(--blai-weight-icon);
+    color: var(--accent-contrast);
+    font-size: var(--blai-font-10);
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice-copy {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--blai-space-18);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-choice-title, .blai-deep-clean-choice-meta) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice-title {
+    color: var(--text-main);
+    font-size: var(--blai-font-11);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice-meta {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    line-height: 1.3;
+}
+
+
+
+#blai-deep-clean-workspace .blai-deep-clean-selection-actions {
+    display: flex;
+    align-items: center;
+    border-top: var(--blai-border-1) solid var(--border-color);
+    /* 初始选择页底栏与正文同用画布色，模块卡片才用容器色浮出。 */
+    background: var(--bg-base);
+}
+
+/* 当前角色卡弱化为一行元数据：标签与值都不加粗，异常提示才换行。 */
+#blai-deep-clean-workspace .blai-deep-clean-scope-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--blai-space-4);
+    margin: 0 0 var(--blai-space-10);
+    padding: 0;
+    background: transparent;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scope-label {
+    flex: 0 0 auto;
+    font-size: var(--blai-font-11);
+    font-weight: var(--blai-weight-normal);
+    color: var(--text-secondary);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scope-name {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-normal);
+    color: var(--text-main);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scope-detail {
+    flex: 1 0 100%;
+    margin-left: 0;
+    font-size: var(--blai-font-11);
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scope-card.is-blocked .blai-deep-clean-scope-detail {
+    color: var(--status-danger);
+}

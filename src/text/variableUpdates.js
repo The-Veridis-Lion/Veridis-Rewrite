@@ -1,4 +1,4 @@
-// Variable processor payloads are message data, never AI prose or review text.
+// 变量处理器载荷是消息数据，绝不是 AI 散文或复核文本。
 const variableUpdatePattern = /<UpdateVariable\b[^>]*>[\s\S]*?<\/UpdateVariable\s*>/gi;
 
 export function collectVariableUpdateRanges(text) {

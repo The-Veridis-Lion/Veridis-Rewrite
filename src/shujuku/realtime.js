@@ -1,4 +1,4 @@
-/** Owns realtime Shujuku integration, not historical Deep Clean replay. */
+/** 负责实时 Shujuku 集成，不负责历史深度净化重放。 */
 import { isAssistantMessage } from '../diff/tracking.js';
 import { logger } from '../log.js';
 import { applyScopedReplacements } from '../rules/engine.js';
@@ -176,16 +176,6 @@ function reduceFinalOwnedRowsFromEntries(entries, messageIndex, rows, includeShe
     return rows;
 }
 
-function collectFinalRowUpsertsFromEntries(entries, messageIndex) {
-    const rows = reduceFinalOwnedRowsFromEntries(entries, messageIndex, new Map(), false);
-
-    return [...rows.values()];
-}
-
-function collectFinalRowUpserts(frame, messageIndex) {
-    return collectFinalRowUpsertsFromEntries(frame.logEntries, messageIndex);
-}
-
 function findUniqueRowIndex(content, rowId) {
     let match = -1;
     for (let index = 1; index < content.length; index++) {
@@ -245,12 +235,6 @@ function collectShujukuCellTargetsFromOperations(operations, tableData) {
         }
     }
     return targets;
-}
-
-export function collectShujukuCellTargets(message, messageIndex, tableData) {
-    const frame = readCurrentV2Frame(message);
-    if (!frame) return [];
-    return collectShujukuCellTargetsFromOperations(collectFinalRowUpserts(frame, messageIndex), tableData);
 }
 
 function readFrameHeadRevision(frame) {
@@ -356,7 +340,7 @@ function collectPostArmShujukuCellTargets(pending, chat, tableData) {
     }
 
     const operations = [...rows.values()];
-    // Structural cells after final-operation reduction, before exported table/row/column/value validation.
+    // 最终操作归约后的结构化单元格，位于导出表/行/列/值校验之前。
     for (const operation of operations) {
         diagnostics.candidateCellCount += Math.max(0, operation.cells.length - 1);
     }
@@ -443,7 +427,7 @@ async function rewriteEligibleShujukuCells(api, targets, messageIndex, messageRe
             || sheet.sourceData?.hiddenPhysicalColumns?.includes(target.canonicalHeader)
             || row[target.columnIndex] !== target.value
         ))) break;
-        // No await separates live identity/value validation from dispatch. Upstream owns the call thereafter.
+        // 在实时身份/值校验与派发之间没有 await；此后由上游负责该调用。
         const saved = await api.updateRow({
             tableName: batch.tableName,
             rowIndex,
@@ -573,49 +557,4 @@ export function registerShujukuTableUpdateCallback() {
 export function clearPendingShujukuRewrite() {
     pendingShujukuRewrite = null;
     shujukuRewriteEpoch++;
-}
-
-export async function rewriteLatestMessageShujukuCells(messageIndex) {
-    const { chat } = getAppContext();
-    if (!Array.isArray(chat) || !Number.isInteger(messageIndex)) return 0;
-    const message = getCurrentLatestAssistantMessage(messageIndex, chat[messageIndex]);
-    if (!message) return 0;
-
-    const api = getShujukuApi();
-    if (!api) return 0;
-
-    try {
-        const targets = collectShujukuCellTargets(message, messageIndex, api.exportTableAsJson());
-        if (targets.length === 0) {
-            recordAiRewriteDebug('shujuku-program-check', {
-                source: 'shujuku-direct',
-                messageId: messageIndex,
-                targetCount: 0,
-                changedCount: 0,
-                result: 'no-targets',
-            });
-            return 0;
-        }
-        const changedCount = await rewriteEligibleShujukuCells(api, targets, messageIndex, message);
-        if (changedCount > 0) {
-            recordAiRewriteDebug('shujuku-program-commit', {
-                source: 'shujuku-direct',
-                messageId: messageIndex,
-                targetCount: targets.length,
-                changedCount,
-            });
-        } else {
-            recordAiRewriteDebug('shujuku-program-check', {
-                source: 'shujuku-direct',
-                messageId: messageIndex,
-                targetCount: targets.length,
-                changedCount: 0,
-                result: 'no-changes',
-            });
-        }
-        return changedCount;
-    } catch (error) {
-        logger.warn(`shujuku Program Rewrite 跳过: ${error?.message || error}`);
-        return 0;
-    }
 }

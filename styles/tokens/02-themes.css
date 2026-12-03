@@ -1,0 +1,358 @@
+/* 主题覆盖：auto / light / warm / dark / dim 五套主题下的背景、文字、边框、强调色。 */
+
+#blai-purifier-popup[data-theme="auto"], .blai-modal-shell[data-theme="auto"], #blai-scope-tag-editor-modal[data-theme="auto"], #blai-rule-transfer-modal[data-theme="auto"], #blai-diff-modal[data-theme="auto"], #blai-rule-search-modal[data-theme="auto"], #blai-preset-import-choice-modal[data-theme="auto"], .blai-toast[data-theme="auto"], #blai-loading-overlay[data-theme="auto"], #blai-tour-layer[data-theme="auto"], #blai-mini-ball[data-theme="auto"] {
+    /* 跟随酒馆：底色在酒馆背景上压暗一档、卡片提亮一档，
+       浅色与深色酒馆主题下都能分出「外底 / 卡片」两层。 */
+    --bg-base: color-mix(in srgb, var(--SmartThemeBlurTintColor) 86%, #000000);
+    --bg-surface: color-mix(in srgb, var(--SmartThemeBlurTintColor) 92%, #FFFFFF);
+    /* 强调色跟随酒馆：实心块用酒馆 QuoteColor 原色；
+       浅底上的强调文字把 QuoteColor 往正文色里混（浅色酒馆正文深→变深，深色酒馆正文浅→变浅），
+       所以在任意酒馆配色下都有对比；实心块上的文字取酒馆毛玻璃底色，天然是它的反差色。 */
+    --accent-color: var(--SmartThemeQuoteColor);
+    --accent-ink: color-mix(
+        in srgb,
+        var(--SmartThemeQuoteColor) 76%,
+        var(--SmartThemeBodyColor)
+    );
+    --accent-contrast: var(--SmartThemeBlurTintColor);
+    --text-main: var(--SmartThemeBodyColor);
+    --text-secondary: color-mix(
+        in srgb,
+        var(--SmartThemeBodyColor) 68%,
+        transparent
+    );
+    /* 跟随酒馆：边框取正文色并降一档清晰度；不依赖宿主的 BorderColor，
+       亮色与暗色酒馆主题都自动得到同色系、低对比的描边。 */
+    --border-color: color-mix(in srgb, var(--SmartThemeBodyColor) 20%, transparent);
+    /* 输入框底色已统一走 --blai-input-bg（= --bg-surface），不再覆盖酒馆的 --field-bg。 */
+}
+
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal,
+    .blai-toast,
+    #blai-loading-overlay,
+    #blai-tour-layer,
+    #blai-mini-ball
+):is([data-theme="light"], [data-theme="warm"]) {
+    /* 日间：最外层接近白的灰白画布。取纯中性灰（三通道齐平、不做蓝偏移），
+       再往上就是纯白，会和卡片糊在一起；往下压会吃掉输入框与画布的层次。 */
+    --bg-base: #F7F7F8;
+    --bg-surface: #FFFFFF;
+    /* 日间强调蓝降饱和：原 #2F6FED 饱和度 84% 压在白色卡片上刺眼，
+       改成 62% 的柔和蓝，与灰白画布的冷暖一致。 */
+    --accent-color: #4D79CB;
+    --accent-ink: #2F5AA6;
+    --accent-contrast: #FFFFFF;
+    --text-main: #33383D;
+    --text-secondary: #5F6975;
+    /* 描边同样取中性灰：原 #E3E7EF 蓝-红差 12，压在灰白画布上会透出一层冷调，
+       和「灰白」这个基调打架。改后亮度几乎不变（vs 白卡 1.24 → 1.26），只去掉色偏。 */
+    --border-color: #E5E5E8;
+    /* 输入框底色已统一走 --blai-input-bg（= --bg-surface），不再覆盖酒馆的 --field-bg。 */
+    --status-danger: #C0392B;
+    --status-success: #4C8C2B;
+}
+
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal,
+    .blai-toast,
+    #blai-loading-overlay,
+    #blai-tour-layer,
+    #blai-mini-ball
+):is([data-theme="dark"], [data-theme="dim"]) {
+    /* 墨夜取 VSCode Dark+ 的中性灰分层：画布/容器靠明度差拉开约 13 级，
+        容器能一眼看出边界，又不像纯灰那样在深底上泛脏。蓝偏只留极小量（G-R 差 2~3），
+        正文与浅字对比度仍 >12:1，久读不刺眼。 */
+    --bg-base: #1B1D23;
+    --bg-surface: #262A33;
+    /* 强调蓝同步去青：降绿通道、保留蓝的主色相，实心块上的深字同步调整。 */
+    --accent-color: #8AA2CE;
+    --accent-ink: #ADBEDC;
+    --accent-contrast: #121722;
+    --text-main: #E0E2E6;
+    --text-secondary: #ABAEB7;
+    --border-color: #383E4A;
+    /* 输入框底色已统一走 --blai-input-bg（= --bg-surface），不再覆盖酒馆的 --field-bg。 */
+    --status-danger: #D95757;
+    --status-success: #70BF56;
+    /* 夜间来源圆点整体提亮，避免在深卡片上糊成一团。 */
+    --blai-diff-program: #8AA2CE;
+    --blai-diff-ai: #C6A2FF;
+    --blai-diff-manual: #E0A458;
+    /* 底抬亮后遮罩与投影不必再压那么重，卡片边界靠明度差而不是靠黑边。 */
+    --blai-scrim: rgba(0, 0, 0, 0.60);
+    --blai-modal-shadow: rgba(0, 0, 0, 0.44);
+    /* 投影颜色恒为中性黑，夜间只加深浓度；所有浮层共用这组令牌。 */
+    --blai-shadow-color: rgba(0, 0, 0, 0.42);
+    /* 深底上滚动条拇指改为浅灰，否则黑色拇指在深卡上看不见。 */
+    --blai-scrollbar-thumb: rgba(255, 255, 255, 0.3);
+    --blai-scrollbar-thumb-hover: rgba(255, 255, 255, 0.46);
+    --re-escape: color-mix(in srgb, #FF8F40 76%, var(--text-main));
+    --re-class: color-mix(in srgb, #39BAE6 76%, var(--text-main));
+    --re-group: color-mix(in srgb, #D2A6FF 76%, var(--text-main));
+    --re-quant: color-mix(in srgb, #F07178 76%, var(--text-main));
+    --re-anchor: color-mix(in srgb, #AAD94C 76%, var(--text-main));
+    --re-error: color-mix(in srgb, #D95757 76%, var(--text-main));
+    /* 深底上适当提高浓度，柔和不刺眼 */
+    --blai-test-match-bg: rgba(230, 170, 60, 0.38);
+}
+
+/* 暖米：参考 Solarized Light 的米白画布再提亮一档，深灰字；强调色取 Solarized
+   橙的柔化版（赤陶），与米色同源不抢眼，避免与前两套主题一样用蓝。 */
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal,
+    .blai-toast,
+    #blai-loading-overlay,
+    #blai-tour-layer,
+    #blai-mini-ball
+)[data-theme="warm"] {
+    --bg-base: #F4F1EA;
+    --bg-surface: #FBF9F3;
+    --accent-color: #A85832;
+    --accent-ink: #854426;
+    --accent-contrast: #FBF9F3;
+    --text-main: #3B3831;
+    --text-secondary: #6B655A;
+    --border-color: #E3DDD0;
+    --status-danger: #B94A42;
+    --status-success: #5E8060;
+    --blai-diff-program: #A85832;
+    --blai-diff-ai: #8A6A9E;
+    --blai-diff-manual: #8D7A3F;
+    --re-escape: color-mix(in srgb, #C25E00 72%, var(--text-main));
+    --re-class: color-mix(in srgb, #2A7B9B 72%, var(--text-main));
+    --re-group: color-mix(in srgb, #7A4FA8 72%, var(--text-main));
+    --re-quant: color-mix(in srgb, #C4463F 72%, var(--text-main));
+    --re-anchor: color-mix(in srgb, #5C7D00 72%, var(--text-main));
+    --re-error: color-mix(in srgb, #C4433F 72%, var(--text-main));
+    --blai-test-match-bg: rgba(190, 150, 60, 0.30);
+}
+
+/* 柔灰：取 Nord 的中性冷灰底（去掉上一版暖灰的泛黄感），文字为低亮度冷灰；
+   强调色用 Nord Aurora 的柔绿，既护眼又与米色的赤陶、墨夜的蓝区分开。 */
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal,
+    .blai-toast,
+    #blai-loading-overlay,
+    #blai-tour-layer,
+    #blai-mini-ball
+)[data-theme="dim"] {
+    --bg-base: #262A30;
+    --bg-surface: #31363E;
+    --accent-color: #A3BE8C;
+    --accent-ink: #BBD3A7;
+    --accent-contrast: #262A30;
+    --text-main: #D5D9E0;
+    --text-secondary: #A3AAB6;
+    --border-color: #454C57;
+    --status-danger: #BF616A;
+    --status-success: #7FBF86;
+    --blai-diff-program: #A3BE8C;
+    --blai-diff-ai: #B48EAD;
+    --blai-diff-manual: #D08770;
+    --blai-scrim: rgba(0, 0, 0, 0.62);
+    --blai-modal-shadow: rgba(0, 0, 0, 0.44);
+    --blai-shadow-color: rgba(0, 0, 0, 0.44);
+    --blai-scrollbar-thumb: rgba(255, 255, 255, 0.24);
+    --blai-scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
+    --re-escape: color-mix(in srgb, #EBCB8B 76%, var(--text-main));
+    --re-class: color-mix(in srgb, #A3BE8C 76%, var(--text-main));
+    --re-group: color-mix(in srgb, #B48EAD 76%, var(--text-main));
+    --re-quant: color-mix(in srgb, #BF616A 76%, var(--text-main));
+    --re-anchor: color-mix(in srgb, #8FBCBB 76%, var(--text-main));
+    --re-error: color-mix(in srgb, #BF616A 76%, var(--text-main));
+    --blai-test-match-bg: rgba(235, 203, 139, 0.32);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .panel {
+    box-shadow: none;
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .clean-row {
+    background: var(--bg-surface);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) :is(.text-btn.accent, .mini-btn.accent) {
+    color: var(--accent-contrast);
+}
+
+/* 导航选中项已经改成「只换文字色、不铺底色」，夜间必须用强调色本身 */
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .rail-btn.active,
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .nav-item.active {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .bottom-nav {
+    background: color-mix(in srgb, var(--bg-base) 12%, transparent);
+}
+
+/* 深度净化与绑定记录等浮层同样遵循「灰白底 + 白卡」的日间分区。 */
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-home-toolbar,
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-home-batch-panel,
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-clean-list-toolbar
+{
+    border-color: var(--blai-border-soft);
+}
+
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) :is(.panel, .field, .clean-row) {
+    background: var(--bg-surface);
+}
+
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+):is([data-theme="dark"], [data-theme="dim"]) select {
+    color-scheme: dark;
+}
+
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+):is([data-theme="light"], [data-theme="warm"]) select option {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+}
+
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+):is([data-theme="dark"], [data-theme="dim"]) select option {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .blai-global-header {
+    /* 顶栏与首页顶栏同色（都是 --bg-surface）；分隔线走低对比令牌，
+       与左栏/底栏同一档，不再用实心控件描边把顶栏压得很重。 */
+    border-color: var(--blai-border-soft);
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+    /* 下拉列表统一令牌：原生 select 的 option 与自绘浮层菜单共用同一组外观变量。
+       浮层菜单由 popover.js 挂到 body，主题变量由 copyThemeVars 内联到菜单元素，
+       故令牌同时挂在这组菜单选择器自身（而非只在 :root），避免 var 在 :root 处提前求值。
+       原生 option 在 #blai-purifier-popup 内解析，也依赖这里的根作用域声明。 */
+:is(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal,
+    #blai-feedback-workspace,
+    .blai-home-card-menu, .blai-subrule-menu, .blai-preset-menu,
+    .blai-rule-search-menu, .blai-edit-filter-menu,
+    .blai-clean-tag-menu, .blai-clean-group-menu, .blai-clean-add-menu, .blai-diff-actions-menu,
+    .blai-theme-menu, .blai-portal-menu,
+    .blai-feedback-area-options, .blai-native-select-menu
+) {
+    --blai-dropdown-bg: var(--bg-surface);
+    --blai-dropdown-ink: var(--text-main);
+    /* 下拉高亮跟随当前主题强调色：底色用 --accent-color，文字用 --accent-contrast。
+       两套主题各自定义强调色与反差文字色，自动主题下取酒馆 QuoteColor / BlurTintColor，
+       不再写死蓝色，也不再让浅色强调底配白字糊成一片。 */
+    --blai-dropdown-active-bg: var(--accent-color);
+    --blai-dropdown-active-ink: var(--accent-contrast);
+    --blai-dropdown-border: var(--border-color);
+    --blai-dropdown-radius: var(--blai-control-radius);
+    /* 菜单四方向留白：上下左 6px、右侧再加 --blai-scrollbar-gutter，行间 2px，每行自带小圆角。
+       高亮块不贴菜单边；右侧留白让滚动条不粘连文字（portal 菜单此前右侧没留，拇指会贴住选项）。 */
+    --blai-dropdown-pad: var(--blai-space-6) calc(var(--blai-space-6) + var(--blai-scrollbar-gutter)) var(--blai-space-6) var(--blai-space-6);
+    --blai-dropdown-gap: var(--blai-space-2);
+    --blai-dropdown-shadow: var(--blai-shadow-sm);
+    --blai-dropdown-item-radius: var(--blai-radius-sm);
+    --blai-dropdown-item-pad-x: var(--blai-space-10);
+    --blai-dropdown-item-height: var(--blai-size-28);
+    /* 图标列固定宽度：不同 Font Awesome 字形本身宽窄不一，若让图标自适应，
+       同一列选项的文字起点会逐个错开；固定列宽后所有行文字严格对齐。 */
+    --blai-dropdown-icon-slot: var(--blai-size-16);
+    --blai-dropdown-item-font: var(--blai-font-13);
+    /* 下拉列表内的字体一律不加粗；选中态用底色 / 文字色区分，不用字重。 */
+    --blai-dropdown-item-weight: var(--blai-weight-normal);
+    /* 菜单高度统一上限：约 12 行 / 视口 60%，取小者。popover.js 会再按
+       锚点上下可用空间收紧（写内联 max-height），两者叠加即「三者取最小」。 */
+    --blai-dropdown-max-height: min(var(--blai-size-340), 60vh);
+}
+
+:where(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+) :is(select option, select optgroup) {
+    font-weight: var(--blai-weight-normal);
+}
+
+/* 输入控件背景色统一入口：输入框、文本域、下拉框统一取当前主题的容器背景色 --bg-surface，
+   不再单独提亮一档（--field-bg）——控件与卡片同色，层次只靠 1px 边框表达，各主题一致。 */
+:where(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+) {
+    --blai-input-bg: var(--bg-surface);
+}
+
+/* 酒馆主题注入的是裸标签强声明：select/input/textarea 的 background 被标成主题的 --ui-color-sec 且带强制优先级，
+   反馈页这类没挂 .blai-input/.blai-textarea 的控件会被它压成主题深色块。
+   这里在这些控件上把主题读取的 --ui-color-sec 重定向到统一变量——主题的强声明仍在，
+   但它算出的颜色由我们控制，不必再加一条强制声明去硬压（遵循「变量覆盖」优先的顺序）。 */
+:where(
+    #blai-purifier-popup,
+    .blai-modal-shell,
+    #blai-scope-tag-editor-modal,
+    #blai-rule-transfer-modal,
+    #blai-diff-modal,
+    #blai-rule-search-modal,
+    #blai-preset-import-choice-modal
+) :is(input, textarea, select) {
+    --ui-color-sec: var(--blai-input-bg);
+}

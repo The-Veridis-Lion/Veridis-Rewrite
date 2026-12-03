@@ -1,0 +1,114 @@
+        <div id="blai-diff-related-modal" class="blai-modal-shell">
+            <div class="blai-modal-card blai-diff-related-card">
+                <div class="blai-diff-related-modal-header">
+                    <h3 class="blai-edit-modal-title blai-diff-related-title"><i class="fa-solid fa-crosshairs"></i> 规则定位</h3>
+                    <button id="blai-diff-related-close" type="button" class="blai-icon-btn" title="关闭"><i class="fas fa-times"></i></button>
+                </div>
+                <div id="blai-diff-related-body" class="blai-diff-related-body"></div>
+            </div>
+        </div>
+
+
+        <div id="blai-subrule-edit-modal" class="blai-modal-shell blai-modal-shell-raised blai-modal">
+            <div class="blai-modal-card blai-edit-modal-card blai-subrule-modal-card">
+                <div class="blai-subrule-modal-header">
+                    <div class="blai-subrule-heading">
+                        <button id="blai-modal-sub-back" type="button" class="blai-icon-btn blai-subrule-back-btn" title="返回" aria-label="返回"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                        <h3 class="blai-subrule-modal-title">编辑规则</h3>
+                        <button id="blai-modal-sub-mode-pill" type="button" class="blai-subrule-mode-pill" aria-haspopup="dialog" aria-expanded="false" aria-controls="blai-modal-sub-mode-sheet" title="选择语法模式">
+                            <span id="blai-modal-sub-mode-label">简易组合</span>
+                            <i class="fa-solid fa-chevron-down blai-subrule-mode-pill-arrow" aria-hidden="true"></i>
+                        </button>
+                        <select id="blai-modal-sub-mode" class="blai-visually-hidden" aria-hidden="true" tabindex="-1">
+                            <option value="simple" data-blai-icon="fa-puzzle-piece">简易组合</option>
+                            <option value="text" data-blai-icon="fa-file-lines">普通文本</option>
+                            <option value="regex" data-blai-icon="fa-gears">正则表达式</option>
+                        </select>
+                    </div>
+                    <input type="checkbox" id="blai-regex-highlight-toggle" class="blai-visually-hidden" aria-hidden="true" tabindex="-1" hidden>
+                    <div class="blai-subrule-pref-wrap">
+                        <button id="blai-subrule-pref-toggle" type="button" class="blai-icon-btn blai-subrule-pref-toggle" title="编辑器设置" aria-label="编辑器设置" aria-haspopup="true" aria-expanded="false"><i class="fas fa-gear" aria-hidden="true"></i></button>
+                        <div id="blai-subrule-pref-menu" class="blai-subrule-pref-menu" hidden>
+                            <button type="button" class="blai-subrule-pref-item" data-blai-subrule-pref="highlight"><i class="fas fa-code" aria-hidden="true"></i><span>语法高亮</span><i class="fas fa-check blai-subrule-pref-check" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <button id="blai-modal-sub-cancel" type="button" class="blai-icon-btn blai-subrule-close-btn blai-modal-close-x" title="关闭" aria-label="关闭"><i class="fas fa-times"></i></button>
+                </div>
+
+                <div class="blai-subrule-modal-body">
+                    <div class="blai-subrule-field">
+                        <label class="blai-field-label">备注（可选）</label>
+                        <input type="text" id="blai-modal-sub-remark" class="blai-input" placeholder="例如：弱化某角色的口头禅" style="background: var(--blai-input-bg); border-radius: 8px; font-size: var(--blai-fs-sub);">
+                    </div>
+
+                    <div class="blai-subrule-field">
+                        <span id="blai-modal-sub-rewrite-mode-label" class="blai-field-label">处理方式</span>
+                        <!-- 保留 select 作数据锚点：业务代码仍用 .val() / change 读写，视觉由下方分段按钮承担。 -->
+                        <select id="blai-modal-sub-rewrite-mode" class="blai-input blai-visually-hidden" aria-hidden="true" tabindex="-1">
+                            <option value="program">程序改写</option>
+                            <option value="ai">AI 改写</option>
+                        </select>
+                        <div id="blai-modal-sub-rewrite-mode-segment" class="blai-subrule-rewrite-segment" role="group" aria-labelledby="blai-modal-sub-rewrite-mode-label">
+                            <button type="button" class="blai-subrule-rewrite-option is-active" data-value="program" aria-pressed="true"><i class="fas fa-code" aria-hidden="true"></i><span>程序改写</span></button>
+                            <button type="button" class="blai-subrule-rewrite-option" data-value="ai" aria-pressed="false"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>AI 改写</span></button>
+                        </div>
+                    </div>
+
+                    <div id="blai-modal-sub-ai-prompt-field" class="blai-subrule-field" hidden>
+                        <label class="blai-field-label">改写要求（可选）</label>
+                        <textarea id="blai-modal-sub-ai-prompt" class="blai-textarea" rows="4" placeholder="只写这条规则的特殊要求。例如：只弱化语气，不删除原文；留空则使用全局提示词。" style="background: var(--blai-input-bg); border-radius: 8px; font-size: var(--blai-fs-sub);"></textarea>
+                    </div>
+
+                    <div class="blai-subrule-field">
+                        <label class="blai-field-label">查找内容</label>
+                        <div id="blai-regex-flags-hint" class="blai-regex-flags-hint" hidden>
+                            <span class="blai-regex-flags-chip">gmu</span>
+                            <span>默认使用 gmu；如需其他标志，请写成 /pattern/flags。</span>
+                        </div>
+                        <div id="blai-modal-sub-target-error" class="blai-field-error" aria-live="polite"></div>
+                        <div class="blai-regex-input-wrap">
+                            <textarea id="blai-modal-sub-target" class="blai-textarea" rows="4" style="background: var(--blai-input-bg); border-radius: 8px;"></textarea>
+                            <div id="blai-regex-target-highlight" class="blai-regex-highlight" aria-hidden="true" hidden></div>
+                        </div>
+                        <div id="blai-regex-test-block" class="blai-regex-test-block" hidden>
+                            <div id="blai-regex-test-head" class="blai-regex-test-head">
+                                <button id="blai-regex-test-toggle" type="button" class="blai-subrule-mini-btn blai-regex-test-toggle" aria-expanded="false">
+                                    <i class="fas fa-vial"></i>
+                                    <span>匹配测试</span>
+                                </button>
+                                <span id="blai-regex-test-stat" class="blai-regex-test-stat" hidden></span>
+                            </div>
+                            <div id="blai-regex-test-panel" class="blai-regex-test-panel" hidden>
+                                <div id="blai-regex-test-input-wrap" class="blai-regex-test-input-wrap">
+                                    <textarea id="blai-regex-test-text" class="blai-textarea blai-regex-test-input" rows="4" placeholder="粘贴样本文本，命中内容会高亮显示。"></textarea>
+                                    <div id="blai-regex-test-highlight" class="blai-regex-test-highlight" aria-hidden="true" hidden></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="blai-subrule-field">
+                        <div class="blai-subrule-replacement-head">
+                            <label id="blai-modal-sub-rep-label" class="blai-field-label">替换为</label>
+                            <div id="blai-modal-sub-regex-actions" class="blai-regex-replacement-actions" hidden>
+                                <button id="blai-modal-sub-regex-recognize" type="button" class="blai-subrule-mini-btn" aria-label="识别为替换项" title="识别为替换项">识别替换</button>
+                            </div>
+                        </div>
+                        <textarea id="blai-modal-sub-rep" class="blai-textarea" rows="4" style="background: var(--blai-input-bg); border-radius: 8px; font-size: var(--blai-fs-sub);"></textarea>
+                        <div id="blai-modal-sub-regex-list" class="blai-regex-replacement-list" hidden></div>
+                    </div>
+                </div>
+
+                <div class="blai-subrule-footer">
+                    <button id="blai-modal-sub-save" type="button" class="blai-primary-btn blai-subrule-footer-save">保存规则</button>
+                </div>
+            </div>
+
+            <div id="blai-modal-sub-mode-sheet" class="blai-mode-sheet" role="presentation" aria-hidden="true">
+                <div id="blai-modal-sub-mode-scrim" class="blai-mode-sheet-scrim"></div>
+                <div class="blai-mode-sheet-panel" role="dialog" aria-modal="true" aria-label="选择语法模式">
+                    <div class="blai-mode-sheet-handle" aria-hidden="true"></div>
+                    <div id="blai-modal-sub-mode-options" class="blai-mode-sheet-options"></div>
+                </div>
+            </div>
+        </div>

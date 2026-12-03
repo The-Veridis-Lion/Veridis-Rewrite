@@ -1,4 +1,4 @@
-// Owns Veridis update-status derivation and its Tools/Feedback projections.
+// 负责 Veridis 更新状态推导及其工具/反馈投影。
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';
 
@@ -83,13 +83,15 @@ function projectToolsVersion(message = '正在检查版本信息…') {
 
 export function projectFeedbackUpdateWarning() {
     const form = document.getElementById('blai-feedback-form');
-    if (!form) return;
-    form.querySelector('.blai-feedback-update-warning')?.remove();
+    const content = document.getElementById('blai-feedback-workspace-content');
+    if (!form || !content) return;
+    // 提示块是表单外的独立节点：表单重渲染或标签切换后都从内容区统一清掉，避免残留。
+    content.querySelector('.blai-feedback-update-warning')?.remove();
     if (!updateState || updateState.kind === 'latest') return;
 
-    const warning = makeElement('p', 'blai-feedback-update-warning', '当前版本不是最新版本哦。建议先更新到最新版，如果问题仍然存在，再来反馈哦～');
+    const warning = makeElement('p', 'blai-feedback-update-warning', '当前不是最新版本哦，建议先更新再反馈～');
     warning.setAttribute('role', 'note');
-    form.prepend(warning);
+    content.insertBefore(warning, form);
 }
 
 function projectUpdateSurfaces() {
@@ -193,7 +195,7 @@ async function updateAndReload() {
     updateInFlight = true;
     $button.prop('disabled', true).text('正在更新…');
     try {
-        // Fetch all remote branches first, including main in shallow release-branch installs.
+        // 先获取所有远程分支，包括浅层发布分支安装中的 main。
         const branchesResponse = await fetch('/api/extensions/branches', {
             method: 'POST',
             headers: getRequestHeaders(),
@@ -208,7 +210,7 @@ async function updateAndReload() {
         });
         if (!switchResponse.ok) throw new Error(`Extension switch request returned HTTP ${switchResponse.status}.`);
 
-        // SillyTavern pulls the current branch; only reach this after checking out main.
+        // SillyTavern 会拉取当前分支；只有在检出 main 之后才走到这里。
         const response = await fetch('/api/extensions/update', {
             method: 'POST',
             headers: getRequestHeaders(),
@@ -219,7 +221,13 @@ async function updateAndReload() {
         globalThis.location.reload();
     } catch (error) {
         logger.error('[Veridis Update] Extension update failed.', error);
-        $('#blai-tools-version-error').text(error instanceof Error ? error.message : String(error)).prop('hidden', false);
+        const message = error instanceof Error ? error.message : String(error);
+        // 本地开发副本与装机副本共用目录，源码同步会让该 Git 工作区变脏；
+        // SillyTavern 切分支会直接 500。此时不要把裸 HTTP 错误甩给用户。
+        const friendlyMessage = /HTTP 500|checkout|local changes/i.test(message)
+            ? '当前副本有未提交的改动，无法在线切换分支更新。请保留本地改动，不要使用「更新并刷新」。'
+            : message;
+        $('#blai-tools-version-error').text(friendlyMessage).prop('hidden', false);
         $button.prop('disabled', false).text('更新并刷新');
         updateInFlight = false;
     }

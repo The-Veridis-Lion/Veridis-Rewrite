@@ -1,4 +1,4 @@
-/** Owns reads of current SillyTavern/browser-host context and stable current Character/chat identity. It does not own feature behavior. */
+/** 负责读取当前 SillyTavern/浏览器宿主上下文与稳定的当前角色/聊天身份。它不负责功能行为。 */
 import { getAppContext, getCurrentChatMetadata } from './appContext.js';
 import { logger } from '../log.js';
 
@@ -48,6 +48,26 @@ export function getDeepCleanHostOwnershipSnapshot() {
     return { worldInfoState, currentPersonaIdentity };
 }
 
+export function getWorldInfoNames() {
+    const appContext = getAppContext();
+    try {
+        const names = appContext.getWorldInfoNames?.();
+        if (Array.isArray(names)) return names;
+    } catch (error) {
+        logger.warn('读取世界书列表失败', error);
+    }
+    const hostNames = getSillyTavernContextSnapshot()?.getWorldInfoNames;
+    if (typeof hostNames === 'function') {
+        try {
+            const names = hostNames();
+            if (Array.isArray(names)) return names;
+        } catch (error) {
+            logger.warn('从 SillyTavern 上下文读取世界书列表失败', error);
+        }
+    }
+    return [];
+}
+
 const fallbackChatIdentityByReference = new WeakMap();
 let fallbackChatIdentitySequence = 0;
 
@@ -89,13 +109,13 @@ export function getCurrentCharacterContext() {
     const characterId = hostContext?.characterId;
     const characters = hostContext?.characters;
     if (characterId === undefined || characterId === null || String(characterId).trim() === '' || !Array.isArray(characters)) {
-        return { key: '', name: '无当前角色' };
+        return { key: '', name: '无当前角色卡' };
     }
 
     const character = characters[characterId];
     const name = String(character?.name || '').trim();
     if (!character || !name) {
-        return { key: '', name: '无当前角色' };
+        return { key: '', name: '无当前角色卡' };
     }
     return { key: `chid:${String(characterId).trim()}`, name };
 }

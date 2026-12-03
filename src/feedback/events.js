@@ -1,4 +1,4 @@
-// Owns feedback workspace action binding and the exact serialized preview submitted to the gateway.
+// 负责反馈工作区操作绑定，以及提交给网关的精确序列化预览。
 import { buildFeedbackPayload, getFeedbackPayloadReaders } from './payload.js';
 import { submitFeedbackPayloadJson, validateFeedbackAttachments } from './client.js';
 import {
@@ -7,7 +7,6 @@ import {
 } from '../deepClean/diagnostics.js';
 import {
     clearRenderedFeedbackPreview,
-    closeFeedbackWorkspace,
     openFeedbackWorkspace,
     renderAiContext,
     renderDeepCleanDiagnostics,
@@ -20,9 +19,13 @@ import {
     showFeedbackStatus,
     updateFeedbackAreaSummary,
 } from './view.js';
-import { getAiRewriteDebugLogText } from '../aiRewrite/debug.js';
+import {
+    applyDebugDisplayOrder,
+    clearAiRewriteDebugEvents,
+    readDebugDisplayOrderPreference,
+} from '../aiRewrite/debug.js';
 import { clearAiCommunicationRecords } from '../aiRewrite/communicationMonitor.js';
-import { logger } from '../log.js';
+import { showConfirmModal } from '../ui/notifications.js';
 import { showToast } from '../ui/notifications.js';
 
 let previewPayloadJson = '';
@@ -57,12 +60,8 @@ export function invalidateFeedbackPreview() {
     return previewPayloadJson;
 }
 
-export function getFeedbackPreviewPayloadJson() {
-    return previewPayloadJson;
-}
-
 export function submitCurrentFeedbackPreview(fetchImpl) {
-    if (!previewPayloadJson) throw new Error('Generate a new preview before submitting.');
+    if (!previewPayloadJson) throw new Error('请先生成提交预览。');
     return submitFeedbackPayloadJson(previewPayloadJson, previewAttachments, fetchImpl);
 }
 
@@ -96,8 +95,9 @@ function haveSameValues(left, right) {
 
 function isCurrentVisibleFeedbackForm(form) {
     const workspace = document.getElementById('blai-feedback-workspace');
+    const page = workspace?.closest?.('.page-panel[data-page="feedback"]');
     return document.getElementById('blai-feedback-form') === form
-        && workspace?.getAttribute('aria-hidden') === 'false'
+        && Boolean(page?.classList?.contains('active'))
         && workspace?.dataset.feedbackView === 'submit';
 }
 
@@ -120,22 +120,67 @@ function feedbackPreviewInputsStillMatch(form, capturedForm, capturedDiagnostics
 function showWorkspaceView(view) {
     invalidateFeedbackPreview();
     clearRenderedFeedbackPreview({ preserveSubmissionStatus: true });
+
+    // 标签切换直接渲染，不做淡出/淡入：与切页一致，点击后内容立刻到位。
+    const render = () => {
+        if (view === 'runtime-log') renderRuntimeLog();
+        else if (view === 'ai-context') renderAiContext();
+        else if (view === 'diagnostics') renderDeepCleanDiagnostics(getDeepCleanDiagnosticSlots());
+        else renderFeedbackForm(getDeepCleanDiagnosticSlots());
+    };
+    render();
     openFeedbackWorkspace(view);
-    if (view === 'runtime-log') renderRuntimeLog();
-    else if (view === 'ai-context') renderAiContext();
-    else if (view === 'diagnostics') renderDeepCleanDiagnostics(getDeepCleanDiagnosticSlots());
-    else renderFeedbackForm(getDeepCleanDiagnosticSlots());
 }
 
+export function openFeedbackPage(view = 'runtime-log') {
+    showWorkspaceView(view);
+}
+
+import { openMenuPopover, closeMenuPopover, getPortalMenu } from '../ui/popover.js';
+
 export function bindFeedbackEvents() {
-    $(document).off('click', '#blai-tools-feedback-open').on('click', '#blai-tools-feedback-open', () => {
-        showWorkspaceView('runtime-log');
+    $(document).off('click', '#blai-feedback-workspace [data-blai-area-select] .blai-feedback-area-trigger').on('click', '#blai-feedback-workspace [data-blai-area-select] .blai-feedback-area-trigger', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        // 菜单打开后被 portal 到 body，不能只从原 wrap 里找（第二次会找不到）。
+        const menu = getPortalMenu(this, '[data-blai-area-select]', '.blai-feedback-area-options');
+        if (!menu) return;
+        // 浮层被外部点击静默关闭时只改 hidden，这里以 hidden 为唯一真源。
+        if (!menu.hidden) {
+            closeMenuPopover(menu);
+            menu.hidden = true;
+            this.setAttribute('aria-expanded', 'false');
+        } else {
+            menu.style.width = `${Math.round(this.getBoundingClientRect().width)}px`;
+            menu.hidden = false;
+            this.setAttribute('aria-expanded', 'true');
+            openMenuPopover(this, menu);
+        }
     });
-    $(document).off('click', '#blai-feedback-close').on('click', '#blai-feedback-close', () => {
-        invalidateFeedbackPreview();
-        clearRenderedFeedbackPreview({ preserveSubmissionStatus: true });
-        closeFeedbackWorkspace();
+
+    // 浮层选项点击：切换 form 内的隐藏 checkbox（业务读取源），保持菜单展开以连续多选。
+    $(document).off('click', '.blai-feedback-area-option').on('click', '.blai-feedback-area-option', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const area = String($(this).attr('data-area') || '');
+        const form = document.getElementById('blai-feedback-form');
+        const checkbox = form?.querySelector(`input[name="feedbackArea"][value="${CSS.escape(area)}"]`);
+        if (!checkbox) return;
+        checkbox.checked = !checkbox.checked;
+        $(checkbox).trigger('change');
+        $(this).attr('aria-checked', checkbox.checked ? 'true' : 'false')
+            .toggleClass('is-checked', checkbox.checked);
     });
+
+    // 表单重渲染 / 外部改 checkbox 时同步浮层勾选态（用 change 委托即可覆盖）。
+    $(document).off('change', '#blai-feedback-workspace input[name="feedbackArea"]').on('change', '#blai-feedback-workspace input[name="feedbackArea"]', function() {
+        updateFeedbackAreaSummary();
+        const area = String(this.value || '');
+        $(`.blai-feedback-area-option[data-area="${CSS.escape(area)}"]`)
+            .attr('aria-checked', this.checked ? 'true' : 'false')
+            .toggleClass('is-checked', this.checked);
+    });
+
     $(document).off('click', '#blai-feedback-workspace [data-feedback-view]').on('click', '#blai-feedback-workspace [data-feedback-view]', function() {
         showWorkspaceView(String($(this).attr('data-feedback-view') || 'runtime-log'));
     });
@@ -181,23 +226,29 @@ export function bindFeedbackEvents() {
         document.getElementById('blai-feedback-files')?.click();
     });
 
-    $(document).off('click', '#blai-feedback-copy-log').on('click', '#blai-feedback-copy-log', async () => {
-        const logText = getAiRewriteDebugLogText();
-        if (!logText || logText === '[]') {
-            return;
-        }
-        try {
-            const tavernHelper = globalThis.TavernHelper || globalThis.parent?.TavernHelper;
-            if (typeof tavernHelper?.builtin?.copyText !== 'function') throw new Error('TavernHelper.builtin.copyText 不可用');
-            await tavernHelper.builtin.copyText(logText);
-        } catch (error) {
-            logger.warn('复制运行日志失败', error);
-        }
+    $(document).off('click', '#blai-feedback-log-order').on('click', '#blai-feedback-log-order', function() {
+        const next = readDebugDisplayOrderPreference() === 'desc' ? 'asc' : 'desc';
+        applyDebugDisplayOrder(next);
+        renderRuntimeLog();
+    });
+
+    $(document).off('click', '#blai-feedback-clear-log').on('click', '#blai-feedback-clear-log', async () => {
+        const confirmed = await showConfirmModal('清空后，已记录的全部运行事件将从本地移除，无法恢复。确定清空吗？', {
+            okText: '清空',
+            danger: true,
+        });
+        if (!confirmed) return;
+        clearAiRewriteDebugEvents();
+        renderRuntimeLog();
+        showToast('运行日志已清空', undefined, 'success');
     });
 
     $(document).off('click', '#blai-ai-monitor-clear').on('click', '#blai-ai-monitor-clear', () => {
         clearAiCommunicationRecords();
+        // 清空后立刻重绘，否则旧内容还留在屏幕上，用户会以为按钮没生效。
+        renderAiContext();
     });
+
 
     $(document).off('change', '#blai-feedback-confirm').on('change', '#blai-feedback-confirm', function() {
         setFeedbackSubmitEnabled(this.checked === true && Boolean(previewPayloadJson));
@@ -220,7 +271,7 @@ export function bindFeedbackEvents() {
             invalidateFeedbackPreview();
             showFeedbackSubmissionStatus(`提交成功。反馈 ID：${result.feedbackId}`, 'success');
             clearRenderedFeedbackPreview({ preserveSubmissionStatus: true });
-            showToast(`匿名反馈提交成功 · ID ${result.feedbackId}`, '如需更新提醒，请在贴内附 ID 并 @我，处理后会在贴内回复。');
+            showToast(`匿名反馈提交成功 · ID ${result.feedbackId}`, '如需更新提醒，请在贴内附 ID 并 @我，处理后会在贴内回复。', 'success');
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             showFeedbackSubmissionStatus(`提交失败：${message}`, 'error');
@@ -239,8 +290,8 @@ export function bindFeedbackEvents() {
         showDeepCleanDiagnosticJson(slot, record, expanded);
     });
 
-    $(document).off('click', '#blai-feedback-clear-deep-clean').on('click', '#blai-feedback-clear-deep-clean', () => {
-        if (!confirm('仅清除本地 Deep Clean 诊断记录？')) return;
+    $(document).off('click', '#blai-feedback-clear-deep-clean').on('click', '#blai-feedback-clear-deep-clean', async () => {
+        if (!await showConfirmModal('仅清除本地深度清理诊断记录？', { danger: true, okText: '清除' })) return;
         clearDeepCleanDiagnostics();
         renderDeepCleanDiagnostics(getDeepCleanDiagnosticSlots());
     });

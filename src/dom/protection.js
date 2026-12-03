@@ -2,39 +2,9 @@ import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { isCotScopeSkippingEnabled } from '../scope/model.js';
 import { loreFrameDomSelector } from '../integrations/loreFrame.js';
-import { isMessageDiffReverted } from '../diff/messageMeta.js';
-import { isUserMessageDomNode, resolveMessageIndexFromDomNode } from './message.js';
+import { isUserMessageDomNode } from './message.js';
 
-/** Owns classification of DOM surfaces/text nodes that Veridis may or may not visually process. It does not mutate message data. */
-export const messageBodySelector = '.mes .mes_text';
-export const excludedMessageContentSelector = [
-    'script',
-    'style',
-    'code',
-    'pre',
-    'textarea',
-    'input',
-    'select',
-    'option',
-    'button',
-    '[role="button"]',
-    '[role="menu"]',
-    '[role="menuitem"]',
-    '[role="dialog"]',
-    '[aria-controls]',
-    '[contenteditable]:not([contenteditable="false"])',
-    '.mes_reasoning',
-    '.mes_reasoning_details',
-    '.mes_buttons',
-    '.mes_controls',
-    '.swipe_left',
-    '.swipe_right',
-    '.swipeRightBlock',
-    '.blai-diff-btn',
-    '.TH-collapse-code-block-button',
-    '[class*="blai-diff"]',
-].join(', ');
-
+/** 负责分类 Veridis 可或不可视觉处理的 DOM 表面/文本节点。它不改写消息数据。 */
 export const knownPluginContainerSelector = [
     '#tavern_helper',
     '#regex_editor_template',
@@ -75,7 +45,7 @@ function isScriptEditorDialogNode(node) {
 function isKnownPluginContainerNode(node) {
     if (!node || !node.closest) return false;
     return Boolean(node.closest(knownPluginContainerSelector)); //酒馆助手，正则弹窗，qr，预设，小白角色模板，LoreFrame
-} 
+}
 
 function isPersonaDescriptionNode(node) {
     if (!node || !node.closest) return false;
@@ -130,37 +100,6 @@ export function isProtectedNode(node) {
     if (dataFor && dataFor.startsWith('world_entry_content_')) return true;
     if (node.tagName === 'TEXTAREA' && node.name === 'comment') return true;
     return false;
-}
-
-export function isRevertedMessageDomNode(node) {
-    if (!node || node.nodeType !== 1) return false;
-    const mesNode = node.matches?.('.mes') ? node : node.closest?.('.mes');
-    if (!mesNode) return false;
-    const index = resolveMessageIndexFromDomNode(mesNode);
-    const { chat } = getAppContext();
-    const msg = Array.isArray(chat) ? chat[index] : null;
-    return isMessageDiffReverted(msg);
-}
-
-export function isMessageOnAllowedSurface(messageNode) {
-    if (!messageNode || !messageNode.closest) return false;
-    if (messageNode.closest('#chat')) return true;
-    const root = messageNode.getRootNode?.();
-    const host = root?.host;
-    return Boolean(host?.matches?.('#t-output-content .t-shadow-host')
-        || host?.closest?.('#t-output-content .t-shadow-host'));
-}
-
-export function isPurifiableMessageTextNode(node) {
-    if (!node || node.nodeType !== Node.TEXT_NODE) return false;
-    const parent = node.parentElement || node.parentNode;
-    if (!parent?.closest) return false;
-    const messageBody = parent.closest(messageBodySelector);
-    if (!messageBody) return false;
-    const messageNode = messageBody.closest('.mes');
-    if (!isMessageOnAllowedSurface(messageNode)) return false;
-    if (parent.closest(excludedMessageContentSelector)) return false;
-    return true;
 }
 
 export function isAllowedChatInputElement(element) {

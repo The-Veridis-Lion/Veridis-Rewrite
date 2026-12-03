@@ -1,4 +1,4 @@
-/** Displays an already-computed Program frame through SillyTavern's renderer. */
+/** 通过 SillyTavern 渲染器显示一个已计算好的 Program 帧。 */
 import { getAppContext } from '../host/appContext.js';
 import { getMessageDomNode } from './message.js';
 

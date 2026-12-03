@@ -1,0 +1,317 @@
+/* 深度清理视觉收口：统一为单列文档流，靠层级与细分隔线分区，不再靠大卡片和居中块堆视觉噪音。
+   放在响应式之后加载，只做收口，不改变任何交互与功能。 */
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-loading, .blai-deep-clean-error, .blai-deep-clean-empty) {
+    text-align: left;
+}
+
+/* ---- 初始选择：两张大卡改成一条有标题的连续列表 ---- */
+#blai-deep-clean-workspace .blai-deep-clean-selection-scroll {
+    padding: var(--blai-space-6) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-two-column {
+    gap: var(--blai-space-10);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-settings, .blai-deep-clean-resources) {
+    gap: 0;
+}
+
+/* 处理设置、处理范围各成一张容器色卡片浮在画布底上，与手机端一页化同构。 */
+#blai-deep-clean-workspace .blai-deep-clean-section,
+#blai-deep-clean-workspace .blai-deep-clean-resources {
+    min-width: 0;
+    margin: 0;
+    padding: var(--blai-space-12) var(--blai-space-14);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    background: var(--bg-surface);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-section h3, .blai-deep-clean-resource-header h3) {
+    margin-bottom: var(--blai-space-6);
+    font-size: var(--blai-font-12);
+    line-height: 1.3;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scope-card {
+    margin-bottom: var(--blai-space-8);
+}
+
+/* 没有角色卡时用次级文字说明即可，不该用大红字抢注意力。 */
+#blai-deep-clean-workspace .blai-deep-clean-scope-card.is-blocked .blai-deep-clean-scope-detail {
+    color: var(--text-secondary);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-options {
+    gap: var(--blai-space-4) var(--blai-space-10);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-mode-option {
+    min-height: var(--blai-size-28);
+    padding: var(--blai-space-2) var(--blai-space-4);
+    gap: var(--blai-space-6);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-option.blai-deep-clean-hidden-toggle {
+    gap: var(--blai-space-6);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header {
+    padding-bottom: var(--blai-space-6);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-panel {
+    padding: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-panel + .blai-deep-clean-resource-panel {
+    margin-top: var(--blai-space-8);
+    padding-top: var(--blai-space-8);
+    border-top: var(--blai-border-1) solid var(--blai-border-soft);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-toolbar {
+    padding-bottom: var(--blai-space-4);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-list {
+    max-height: var(--blai-size-200);
+    margin-top: var(--blai-space-4);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-empty {
+    padding: var(--blai-space-4) 0;
+    font-size: var(--blai-font-10);
+}
+
+/* 底栏左右留白与其它弹窗底栏一致（--blai-modal-pad-x），按钮距卡片右缘同样是 20px。 */
+#blai-deep-clean-workspace .blai-deep-clean-selection-actions {
+    min-height: var(--blai-size-48);
+    padding: var(--blai-space-8) var(--blai-modal-pad-x);
+    justify-content: flex-end;
+    gap: var(--blai-space-8);
+}
+
+/* 头栏隐藏时保留为零高度网格项：display:none 会让正文掉进 auto 行，
+   整块缩到内容高度，停止态就无法在工作区里垂直居中。 */
+#blai-deep-clean-workspace .blai-deep-clean-header[hidden] {
+    display: block;
+    visibility: hidden;
+    min-height: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+}
+
+/* 手机视图模拟器只收窄插件容器、不改视口，媒体查询不会触发；改用容器查询兜底。 */
+#blai-deep-clean-workspace {
+    container-type: inline-size;
+}
+
+@container (max-width: 700px) {
+    #blai-deep-clean-workspace .blai-deep-clean-result {
+        padding: var(--blai-space-8) var(--blai-space-10);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-document {
+        padding: var(--blai-space-6) var(--blai-space-10);
+    }
+
+    /* 窄屏沿用同一两行结构，只收紧控件间距；标题仍由省略号截断，不换行。 */
+    #blai-deep-clean-workspace .blai-deep-clean-preview-bar-trailing,
+    #blai-deep-clean-workspace .blai-deep-clean-preview-entry-trailing {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar {
+        flex-wrap: nowrap;
+        gap: var(--blai-space-2);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar h3 {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-entry-trailing {
+        gap: var(--blai-space-2);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-change-nav {
+        gap: var(--blai-space-1);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-change-counter {
+        padding-inline: var(--blai-space-3);
+    }
+
+}
+
+/* 320~360px 极窄屏：两组左右箭头与「条目 N/M」标签都保留，只收紧几何。 */
+@container (max-width: 360px) {
+    #blai-deep-clean-workspace .blai-deep-clean-preview-bar-trailing {
+        gap: var(--blai-space-3);
+    }
+
+    #blai-deep-clean-workspace :is(.blai-deep-clean-preview-bar, .blai-deep-clean-preview-nav-strip) [data-deep-clean-preview-nav] {
+        width: var(--blai-size-24);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-bar > .blai-deep-clean-preview-list-toggle,
+    #blai-deep-clean-workspace .blai-deep-clean-preview-bar .blai-deep-clean-preview-filter-trigger {
+        padding-inline: var(--blai-space-6);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-change-nav button {
+        width: var(--blai-size-20);
+        min-height: var(--blai-size-20);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-change-counter {
+        padding-inline: var(--blai-space-2);
+    }
+}
+
+/* ---- 扫描结果：标题降档，统计三列留白，分布用同款轻卡片 ---- */
+#blai-deep-clean-workspace .blai-deep-clean-result {
+    padding: var(--blai-space-6) var(--blai-space-16) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-result > header {
+    margin-bottom: var(--blai-space-12);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-result > header h3 {
+    font-size: var(--blai-font-14);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-result > header p {
+    margin-top: var(--blai-space-4);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scan-metrics > div {
+    padding: var(--blai-space-8) var(--blai-space-10);
+    border-color: var(--blai-border-soft);
+}
+
+/* 通用 p{margin:0} 的选择器带元素名、优先级更高，这里必须同级同构才能生效。 */
+#blai-deep-clean-workspace .blai-deep-clean-content p.blai-deep-clean-scan-note {
+    margin-top: var(--blai-space-12);
+    line-height: 1.6;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scan-categories {
+    margin-top: var(--blai-space-14);
+    gap: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scan-categories h3 {
+    margin-bottom: var(--blai-space-2);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-scan-categories > div {
+    width: auto;
+    flex: 0 0 auto;
+    padding: var(--blai-space-6) var(--blai-space-10);
+    border: var(--blai-border-1) solid var(--blai-border-soft);
+    border-radius: var(--blai-radius-sm);
+}
+
+@container (max-width: 700px) {
+    #blai-deep-clean-workspace .blai-deep-clean-scan-metrics > div {
+        padding: var(--blai-space-6) var(--blai-space-8);
+    }
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-result .blai-deep-clean-actions {
+    margin-top: var(--blai-space-16);
+    gap: var(--blai-space-10);
+}
+
+/* ---- 预览顶栏：标题与角色卡说明同行居中；标题字号与扫描结果一致 ---- */
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-preview) > .blai-deep-clean-header {
+    min-height: var(--blai-size-44);
+    /* 预览页有两行顶栏：标题到工具栏只留 row-gap，顶栏到正文靠下方 pad 收口。
+       原先上下都给 pad-y 又叠 preview-header 的 6px，实际变成 19px 空档。 */
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x) var(--blai-modal-head-row-gap);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-header {
+    /* 上方留白已由 workspace 顶栏的 row-gap 给足，这里不再补 top padding；
+       第二行工具行到正文仍只留一处 row-gap。 */
+    padding-top: 0;
+    padding-bottom: var(--blai-modal-head-row-gap);
+}
+
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-preview) .blai-deep-clean-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--blai-modal-head-row-gap);
+}
+
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-preview) .blai-deep-clean-header h2 {
+    flex: 0 0 auto;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-preview) .blai-deep-clean-header #blai-deep-clean-description {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--blai-font-11);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.35;
+}
+
+/* ---- 预览正文：条目名与徽标贴着正文，不做额外固定栏 ---- */
+#blai-deep-clean-workspace .blai-deep-clean-preview-document {
+    line-height: 1.7;
+}
+
+/* 扫描结果与预览底栏统一靠右单行；按钮几何与排版由 clean-deep-shell.css 的一组令牌统一给出。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-result .blai-deep-clean-actions, .blai-deep-clean-preview-actions) {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-result .blai-deep-clean-actions, .blai-deep-clean-preview-actions) button {
+    white-space: nowrap;
+}
+
+/* ---- 状态页：去掉大图标与孤零零的小按钮，收成一条简短说明 ---- */
+#blai-deep-clean-workspace .blai-deep-clean-state {
+    padding: var(--blai-space-14);
+    gap: var(--blai-space-6);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-state > i {
+    font-size: var(--blai-font-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-state h3 {
+    font-size: var(--blai-font-14);
+}
+
+/* 错误页只有一行报错和一个按钮：沿用大工作区尺寸，但把内容在面板里上下左右居中，避免贴着左上角。 */
+#blai-deep-clean-workspace .blai-deep-clean-state.blai-deep-clean-error-state {
+    place-content: center center;
+    justify-items: center;
+    text-align: center;
+}
+

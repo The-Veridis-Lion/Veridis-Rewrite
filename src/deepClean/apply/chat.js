@@ -1,4 +1,4 @@
-// Owns Character Chat Branch persistence and synchronization of the currently open branch. Shujuku protocol transformation remains delegated to the existing Shujuku modules.
+// 负责角色聊天分支持久化与当前打开分支的同步。Shujuku 协议转换仍委托给现有 Shujuku 模块。
 
 import { getSillyTavernContextSnapshot } from '../../host/context.js';
 import { applyCurrentShujukuV2CellChanges } from '../../shujuku/deepClean/replay.js';
@@ -9,7 +9,7 @@ export function currentOpenCharacterBranch(context) {
     const groupId = context?.groupId;
     if (groupId !== null && groupId !== undefined && String(groupId) !== '') return null;
     if (!Array.isArray(context?.characters)) {
-        throw new Error('Deep Clean current Character Chat context is unavailable');
+        throw new Error('无法获取当前角色卡对话的上下文');
     }
     const hasCharacter = context?.characterId !== null
         && context?.characterId !== undefined
@@ -19,12 +19,12 @@ export function currentOpenCharacterBranch(context) {
         && String(context.chatId) !== '';
     if (!hasCharacter && !hasChat) return null;
     if (!hasCharacter || !hasChat) {
-        throw new Error('Deep Clean current Character Chat identity is incomplete');
+        throw new Error('当前角色卡对话的身份信息不完整');
     }
     const characterIndex = Number(context.characterId);
     const character = Number.isInteger(characterIndex) ? context.characters[characterIndex] : null;
     if (!isRecord(character) || typeof character.avatar !== 'string' || !character.avatar) {
-        throw new Error('Deep Clean current Character Chat avatar is unavailable');
+        throw new Error('无法获取当前角色卡对话的头像');
     }
     return { characterKey: character.avatar, chatId: String(context.chatId) };
 }
@@ -33,7 +33,7 @@ function currentBranchSnapshot(context, characterKey, chatId) {
     const current = currentOpenCharacterBranch(context);
     if (!current || current.characterKey !== characterKey || current.chatId !== chatId) return null;
     if (!Array.isArray(context.chat) || !isRecord(context.chatMetadata)) {
-        throw new Error(`Deep Clean current Chat live owner is invalid: ${characterKey}/${chatId}`);
+        throw new Error(`当前对话的归属无效：${characterKey}/${chatId}`);
     }
     return [
         {
@@ -50,13 +50,13 @@ function syncCurrentBranchLiveShujukuChanges(characterKey, chatId, branch, shuju
     const current = currentOpenCharacterBranch(context);
     if (!current || current.characterKey !== characterKey || current.chatId !== chatId) return;
     if (!Array.isArray(context.chat)) {
-        throw new Error(`Deep Clean current Chat live owner is invalid after save: ${characterKey}/${chatId}`);
+        throw new Error(`保存后当前对话的归属无效：${characterKey}/${chatId}`);
     }
     for (const persistedIndex of shujukuMessageIndexes) {
         const liveMessage = context.chat[persistedIndex - 1];
         const savedMessage = branch[persistedIndex];
         if (!Number.isInteger(persistedIndex) || !isRecord(liveMessage) || !isRecord(savedMessage)) {
-            throw new Error(`Deep Clean current Chat live Shujuku Message is unavailable after save: ${characterKey}/${chatId}/${persistedIndex}`);
+            throw new Error(`保存后无法找到当前对话的数据库消息：${characterKey}/${chatId}/${persistedIndex}`);
         }
         if (Object.prototype.hasOwnProperty.call(savedMessage, 'TavernDB_ACU_IsolatedData')) {
             liveMessage.TavernDB_ACU_IsolatedData = cloneJson(savedMessage.TavernDB_ACU_IsolatedData);
@@ -90,7 +90,7 @@ function syncCurrentBranchLiveChanges(characterKey, chatId, branch, ordinaryChan
     const current = currentOpenCharacterBranch(context);
     if (!current || current.characterKey !== characterKey || current.chatId !== chatId) return;
     if (!Array.isArray(context.chat)) {
-        throw new Error(`Deep Clean current Chat live owner is invalid after save: ${characterKey}/${chatId}`);
+        throw new Error(`保存后当前对话的归属无效：${characterKey}/${chatId}`);
     }
     for (const change of ordinaryChanges) {
         const persistedIndex = change.locator.messageIndex;
@@ -98,14 +98,14 @@ function syncCurrentBranchLiveChanges(characterKey, chatId, branch, ordinaryChan
         const liveMessage = context.chat[liveIndex];
         const savedMessage = branch[persistedIndex];
         if (!Number.isInteger(persistedIndex) || !isRecord(liveMessage) || !isRecord(savedMessage)) {
-            throw new Error(`Deep Clean current Chat live Message is unavailable after save: ${characterKey}/${chatId}/${persistedIndex}`);
+            throw new Error(`保存后无法找到当前对话的消息：${characterKey}/${chatId}/${persistedIndex}`);
         }
         if (change.kind === 'user-message') {
             liveMessage.mes = savedMessage.mes;
         } else if (Number.isInteger(change.locator.swipeIndex)) {
             const swipeIndex = change.locator.swipeIndex;
             if (!Array.isArray(liveMessage.swipes) || !Array.isArray(savedMessage.swipes)) {
-                throw new Error(`Deep Clean current Chat live Swipe owner is unavailable after save: ${characterKey}/${chatId}/${persistedIndex}/${swipeIndex}`);
+                throw new Error(`保存后无法找到当前对话的 Swipe 归属：${characterKey}/${chatId}/${persistedIndex}/${swipeIndex}`);
             }
             liveMessage.swipes[swipeIndex] = savedMessage.swipes[swipeIndex];
             if (swipeIndex === liveMessage.swipe_id) liveMessage.mes = savedMessage.mes;
@@ -118,7 +118,7 @@ function syncCurrentBranchLiveChanges(characterKey, chatId, branch, ordinaryChan
 
 function validateChatHeader(branch, characterKey, chatId) {
     if (!Array.isArray(branch) || !isRecord(branch[0]) || !isRecord(branch[0].chat_metadata)) {
-        throw new Error(`Deep Clean Chat Branch header is invalid: ${characterKey}/${chatId}`);
+        throw new Error(`对话分支头信息无效：${characterKey}/${chatId}`);
     }
 }
 
@@ -128,24 +128,25 @@ function prepareOrdinaryChatChanges(branch, changes) {
         const locator = change.locator;
         const index = locator.messageIndex;
         const message = Number.isInteger(index) ? branch[index] : null;
-        if (!isRecord(message) || message.is_system === true) {
-            throw new Error(`Deep Clean Chat message locator is invalid: ${locator.characterKey}/${locator.chatId}/${index}`);
+        // 被 /hide 宏隐藏的楼层是 is_system:true 的普通消息；深度净化仍必须处理它们。
+        if (!isRecord(message)) {
+            throw new Error(`对话消息定位无效：${locator.characterKey}/${locator.chatId}/${index}`);
         }
         if (change.kind === 'user-message') {
             if (message.is_user !== true || message.mes !== change.originalText) {
-                throw new Error(`Deep Clean User Message changed after Freeze: ${locator.characterKey}/${locator.chatId}/${index}`);
+                throw new Error(`冻结后用户消息发生变化：${locator.characterKey}/${locator.chatId}/${index}`);
             }
             actions.push(() => { message.mes = change.reviewedText; });
             continue;
         }
         if (change.kind !== 'assistant-swipe' || message.is_user !== false) {
-            throw new Error(`Deep Clean Assistant Swipe locator is invalid: ${locator.characterKey}/${locator.chatId}/${index}`);
+            throw new Error(`AI 回复 Swipe 定位无效：${locator.characterKey}/${locator.chatId}/${index}`);
         }
         if (Number.isInteger(locator.swipeIndex)) {
             if (!Array.isArray(message.swipes)
                 || typeof message.swipes[locator.swipeIndex] !== 'string'
                 || message.swipes[locator.swipeIndex] !== change.originalText) {
-                throw new Error(`Deep Clean Assistant Swipe changed after Freeze: ${locator.characterKey}/${locator.chatId}/${index}/${locator.swipeIndex}`);
+                throw new Error(`冻结后 AI 回复 Swipe 发生变化：${locator.characterKey}/${locator.chatId}/${index}/${locator.swipeIndex}`);
             }
             actions.push(() => {
                 message.swipes[locator.swipeIndex] = change.reviewedText;
@@ -154,7 +155,7 @@ function prepareOrdinaryChatChanges(branch, changes) {
             continue;
         }
         if (locator.branch !== 'main' || message.swipes !== undefined || message.mes !== change.originalText) {
-            throw new Error(`Deep Clean Assistant main branch changed after Freeze: ${locator.characterKey}/${locator.chatId}/${index}`);
+            throw new Error(`冻结后 AI 回复主分支发生变化：${locator.characterKey}/${locator.chatId}/${index}`);
         }
         actions.push(() => { message.mes = change.reviewedText; });
     }
@@ -195,7 +196,7 @@ export async function applyBranchUnit(fetchImpl, context, characterKey, chatId, 
             `Deep Clean Shujuku V1 migration save failed for ${characterKey}/${chatId}`,
         );
         if (migrationResult?.ok !== true) {
-            throw new Error(`Deep Clean Shujuku V1 migration save was not confirmed: ${characterKey}/${chatId}`);
+            throw new Error(`数据库 V1 迁移未确认保存：${characterKey}/${chatId}`);
         }
         if (liveBranch) {
             syncCurrentBranchLiveShujukuChanges(
@@ -225,7 +226,7 @@ export async function applyBranchUnit(fetchImpl, context, characterKey, chatId, 
             `Deep Clean Chat Branch save failed for ${characterKey}/${chatId}`,
         );
         if (mutationResult?.ok !== true) {
-            throw new Error(`Deep Clean Chat Branch save was not confirmed: ${characterKey}/${chatId}`);
+            throw new Error(`对话分支未确认保存：${characterKey}/${chatId}`);
         }
         if (liveBranch) syncCurrentBranchLiveChanges(characterKey, chatId, migratedBranch, ordinary, shujukuMessageIndexes);
         return;
@@ -239,6 +240,6 @@ export async function applyBranchUnit(fetchImpl, context, characterKey, chatId, 
         { avatar_url: characterKey, file_name: chatId, chat: branch, force: false },
         `Deep Clean Chat Branch save failed for ${characterKey}/${chatId}`,
     );
-    if (result?.ok !== true) throw new Error(`Deep Clean Chat Branch save was not confirmed: ${characterKey}/${chatId}`);
+    if (result?.ok !== true) throw new Error(`对话分支未确认保存：${characterKey}/${chatId}`);
     if (liveBranch) syncCurrentBranchLiveChanges(characterKey, chatId, branch, ordinary, shujukuMessageIndexes);
 }

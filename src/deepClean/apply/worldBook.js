@@ -1,11 +1,12 @@
-// Owns external World Book entry persistence and World Info cache synchronization.
+// 负责外部世界书条目的持久化与世界书信息缓存同步。
 
 import { getAppContext } from '../../host/appContext.js';
 import { isRecord, postJson } from './io.js';
+import { syncEmbeddedWorldBookEntries } from './character.js';
 
 export async function applyWorldBookUnit(fetchImpl, context, worldBookKey, changes) {
     const setWorldInfoCache = getAppContext().setWorldInfoCache;
-    if (typeof setWorldInfoCache !== 'function') throw new Error('Deep Clean World Book cache owner is unavailable');
+    if (typeof setWorldInfoCache !== 'function') throw new Error('无法获取世界书缓存的归属');
     const worldBook = await postJson(
         fetchImpl,
         context,
@@ -14,12 +15,12 @@ export async function applyWorldBookUnit(fetchImpl, context, worldBookKey, chang
         `Deep Clean World Book read failed for ${worldBookKey}`,
     );
     if (!isRecord(worldBook) || !isRecord(worldBook.entries)) {
-        throw new Error(`Deep Clean World Book response is invalid for ${worldBookKey}`);
+        throw new Error(`世界书数据无效：${worldBookKey}`);
     }
     for (const change of changes) {
         const entry = worldBook.entries[change.locator.entryKey];
         if (!isRecord(entry) || entry.content !== change.originalText) {
-            throw new Error(`Deep Clean World Book entry changed after Freeze: ${worldBookKey}/${change.locator.entryKey}`);
+            throw new Error(`冻结后世界书条目发生变化：${worldBookKey}/${change.locator.entryKey}`);
         }
         entry.content = change.reviewedText;
     }
@@ -30,6 +31,7 @@ export async function applyWorldBookUnit(fetchImpl, context, worldBookKey, chang
         { name: worldBookKey, data: worldBook },
         `Deep Clean World Book save failed for ${worldBookKey}`,
     );
-    if (saved?.ok !== true) throw new Error(`Deep Clean World Book save was not confirmed: ${worldBookKey}`);
+    if (saved?.ok !== true) throw new Error(`世界书未确认保存：${worldBookKey}`);
     setWorldInfoCache(worldBookKey, worldBook);
+    await syncEmbeddedWorldBookEntries(fetchImpl, context, worldBookKey, worldBook.entries);
 }

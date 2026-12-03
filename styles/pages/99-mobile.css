@@ -1,0 +1,368 @@
+/* 手机端排版收尾：标题降档 + 提交反馈表单单列化。
+   放在样式表最后加载，统一压过各页桌面标题字号与两栏表单声明。 */
+
+@media (max-width: 600px) {
+    /* 五个页签共用同一条画布留白：左右从 6px 提到 12px，与上下一致。
+       首页规则卡、反馈正文沿用同一变量，避免各页自己漂移。 */
+    #blai-purifier-popup.blai-app-shell {
+        --blai-mobile-canvas-inset: var(--blai-space-12);
+    }
+
+    :is(#blai-purifier-popup.blai-app-shell .blai-ai-settings,
+        #blai-purifier-popup.blai-app-shell .blai-clean-page,
+        #blai-purifier-popup.blai-app-shell .blai-tools-page) {
+        padding: var(--blai-mobile-canvas-inset);
+        box-sizing: border-box;
+    }
+
+    #blai-purifier-popup.blai-app-shell .blai-home-page .blai-home-rules {
+        --blai-mobile-content-margin: var(--blai-mobile-canvas-inset);
+    }
+
+    /* 反馈页每个标签页只有一个模块，正文直接铺满容器色，不再露出画布灰边；
+       内边距沿用五个页签共用的画布留白，视觉上内容与容器同色。 */
+    #blai-purifier-popup.blai-app-shell .blai-feedback-page .blai-feedback-workspace-content {
+        --blai-mobile-content-margin: 0;
+        padding: var(--blai-mobile-canvas-inset);
+        border-radius: 0;
+        background: var(--bg-surface);
+        box-sizing: border-box;
+    }
+
+    #blai-purifier-popup.blai-app-shell .blai-global-heading {
+        font-size: var(--blai-fs-title);
+    }
+
+    /* AI / 工具 / 净化三页的容器标题要比容器内次级标题（12px）大一点，层级才清楚。 */
+    #blai-purifier-popup.blai-app-shell :is(.blai-ai-section-header h2, .blai-clean-section-header h2, .blai-clean-danger-header h2, .blai-tools-section-header h2) {
+        font-size: var(--blai-fs-title);
+    }
+
+    #blai-purifier-popup.blai-app-shell :is(.blai-feedback-local-heading h2, .blai-feedback-diagnostics-intro h2) {
+        font-size: var(--blai-fs-sub);
+    }
+
+    #blai-purifier-popup.blai-app-shell :is(.blai-feedback-fieldset legend, .blai-feedback-control > span, .blai-feedback-attachments h3, .blai-feedback-preview h3, .blai-feedback-file-copy > span, .blai-feedback-diagnostic-record h3) {
+        font-size: var(--blai-mobile-type-small);
+    }
+
+    /* 提交反馈：隐私说明、状态与按钮各占整行，附件按钮铺满，
+       避免桌面端的「左说明 + 右按钮」在窄屏把文字挤成窄列。 */
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-footer {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--blai-space-10);
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-footer .blai-feedback-privacy {
+        min-height: 0;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--blai-space-8);
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-status {
+        min-height: 0;
+        text-align: left;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-status:empty {
+        display: none;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-primary {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-file-picker {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--blai-space-10);
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-file-trigger {
+        width: 100%;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-confirm {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-preview .blai-feedback-primary {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* 扫描发现的非标题偏大项：下拉标签、净化按钮标签、版本数值。 */
+    #blai-purifier-popup .blai-native-select-trigger {
+        font-size: var(--blai-fs-body);
+    }
+
+    #blai-purifier-popup .blai-clean-toolbar-button-label {
+        font-size: var(--blai-fs-body);
+    }
+
+    #blai-purifier-popup .blai-tools-version-value {
+        font-size: var(--blai-fs-body);
+    }
+
+    /* 手机单列时不该沿用桌面「两栏等高」：标签少时首卡会被撑到 400px+，
+       内部留出一大片空白。改成按内容高度排布，不必新增标签页层级。 */
+    #blai-purifier-popup .blai-clean-primary-column > .blai-clean-section {
+        grid-template-rows: auto auto auto auto;
+        align-content: start;
+    }
+
+    #blai-purifier-popup .blai-clean-primary-column > .blai-clean-section > .blai-clean-group-list {
+        min-height: 0;
+    }
+
+    /* AI 改写吐司：手机端随 5 档字号同步加大，标题用次级、正文用正文档。 */
+    #blai-ai-toast-container > .blai-ai-rewrite-toast,
+    #blai-ai-toast-container > .blai-ai-rewrite-toast > .toast-title {
+        font-size: var(--blai-fs-sub);
+    }
+
+    #blai-ai-toast-container > .blai-ai-rewrite-toast > .toast-message {
+        font-size: var(--blai-fs-body);
+    }
+
+    /* 手机端弹窗遮罩去掉实时模糊，软键盘与长列表滚动时不再重绘整屏。 */
+    .blai-modal-shell:not(#blai-tour-layer) {
+        backdrop-filter: none;
+    }
+
+    /* 触屏没有真正的悬停，点击后 :hover 会粘到下一次点击；过去在这里用
+       background-color: transparent !important 抹底色，把主按钮的填充色也一起抹掉了。
+       现在这类抑制只在真有 hover 能力的细指针窄窗口生效：触屏端不套用，
+       按钮保留自身底色与 .is-active / [aria-pressed] 的真实选中态。 */
+    @media (hover: hover) and (pointer: fine) {
+        :is(#blai-purifier-popup, .blai-modal-shell)
+            :is(button, a, label, [role="button"]):not(.is-active):not(.active):not(.blai-active):not([aria-pressed="true"]):not([class*="primary-action"]):not([class*="primary-btn"]):not(.blai-preset-select-trigger):not(.blai-preset-actions-toggle):hover:not(:active) {
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        :is(#blai-purifier-popup, .blai-modal-shell) .blai-proxy-field:hover {
+            border-color: var(--border-color) !important;
+            background-color: var(--blai-input-bg) !important;
+            box-shadow: none !important;
+        }
+
+        /* 自绘下拉：悬停只退回默认描边与底色，不消除边框。 */
+        :is(#blai-purifier-popup, .blai-modal-shell) .blai-native-select-trigger:hover {
+            border-color: var(--blai-dropdown-border, var(--border-color)) !important;
+            background-color: var(--blai-dropdown-bg, var(--bg-surface)) !important;
+            box-shadow: none !important;
+        }
+    }
+
+    /* 手机端不再给无边框按钮画 inset ring：底部导航、图标按钮、工具按钮点击时
+       只保留按下位移与文字/图标色，不再冒出一圈高亮边框。
+       有边框的 proxy-field / replacement chip 仍保留一层内描边选中态。 */
+    :is(#blai-purifier-popup, .blai-modal-shell) button:focus-visible {
+        outline: none !important;
+    }
+
+    /* 只有本身带 .field（有边框）的 proxy-field 才保留内描边选中态。
+       绑定页的 .blai-tools-binding-main-action 只有 .blai-proxy-field，没有 .field，
+       过去这条会给它画出无边框元素的直角框；排除后点击只留底色与按下位移。 */
+    :is(#blai-purifier-popup, .blai-modal-shell) .field.blai-proxy-field:is(:focus-visible, :active, .is-active),
+    .blai-regex-replacement-chip.is-active {
+        border-color: var(--blai-border-highlight) !important;
+        background-color: var(--bg-surface) !important;
+        outline: none !important;
+        box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
+    }
+
+    /* 输入框/文本域/下拉：焦点态保留控件边框作为背景框，叠加单层内描边。
+       之前把 border-color 压成 transparent 会让 1px 边框整圈消失，看着像控件没了。 */
+    /* 复选框不走文本框焦点底色：否则已勾选的原生勾会被浅底盖成「空框」。
+       定位改写项只给 del/ins 淡底，复选框保持原生勾选态。 */
+    :is(#blai-purifier-popup, .blai-modal-shell) :is(input:not([type="checkbox"]), textarea, select):is(:focus, :focus-visible) {
+        border-color: var(--blai-border-highlight) !important;
+        background-color: var(--bg-surface) !important;
+        outline: none !important;
+        box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
+    }
+
+    /* 步骤导航箭头缩到与周围控件同档，不再用放大的 18px 图标。 */
+    #blai-deep-clean-workspace :is(.blai-deep-clean-preview-bar [data-deep-clean-preview-nav], .blai-deep-clean-preview-nav-strip [data-deep-clean-preview-nav], .blai-deep-clean-preview-change-nav button, .blai-deep-clean-review-navigation button) {
+        font-size: var(--blai-fs-control);
+        line-height: 1;
+    }
+
+    .blai-diff-related-mode .blai-diff-change:hover,
+    .blai-diff-related-mode .blai-diff-change-selected {
+        outline: none !important;
+        box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   手机端表面分区（本文件最后加载，统一压过各页声明）：
+   外壳已由 layouts/00-shell.css 改为 --bg-base 画布色，模块卡保持 --bg-surface。
+   两个全屏弹窗按「一页」处理：整窗画布底 + 顶栏/内部模块容器色，
+   不叠「容器卡 + 画布底 + 容器段」三层。背景色只用实色令牌，不靠透明度。
+   --------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+    /* 大弹窗语义类：手机端统一整屏，宽高不再按 ID 写死。 */
+    .blai-modal.blai-modal-shell {
+        padding: 0;
+        align-items: stretch;
+        justify-content: stretch;
+    }
+    .blai-modal.blai-modal-shell > .blai-modal-card {
+        width: 100vw;
+        max-width: 100vw;
+        height: var(--blai-viewport-h);
+        max-height: var(--blai-viewport-h);
+        margin: 0;
+        padding: max(var(--blai-space-14), env(safe-area-inset-top)) max(var(--blai-space-14), env(safe-area-inset-right)) max(var(--blai-space-14), env(safe-area-inset-bottom)) max(var(--blai-space-14), env(safe-area-inset-left));
+        border: 0;
+        border-radius: 0;
+        box-sizing: border-box;
+    }
+
+    /* 编辑分组 / 编辑规则：卡片四角必须为直角并铺满视口。
+       基础层里带 ID 的卡片规则（圆角 + 16px 内边距）特异性高于上面的语义类，
+       必须在最后用同等 ID 链覆盖，否则手机端仍会露出四角与画布底。 */
+    #blai-rule-edit-modal.blai-modal-shell,
+    #blai-subrule-edit-modal.blai-modal-shell {
+        padding: 0;
+        align-items: stretch;
+        justify-content: stretch;
+    }
+    #blai-rule-edit-modal.blai-modal-shell > .blai-edit-modal-card,
+    #blai-subrule-edit-modal.blai-modal-shell > .blai-subrule-modal-card {
+        --blai-modal-pad-x: var(--blai-space-14);
+        --blai-modal-pad-y: max(var(--blai-space-14), env(safe-area-inset-top), env(safe-area-inset-bottom));
+        width: 100vw;
+        max-width: 100vw;
+        height: var(--blai-viewport-h);
+        max-height: var(--blai-viewport-h);
+        margin: 0;
+        padding: var(--blai-modal-pad-y) var(--blai-modal-pad-x);
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        box-sizing: border-box;
+    }
+    :is(#blai-rule-edit-modal .blai-edit-modal-head, #blai-subrule-edit-modal .blai-subrule-modal-header) {
+        border-radius: 0;
+        /* 上下对齐：顶部含安全区，底部用同一 token 基准，不让下方多出一截。 */
+        padding-top: max(var(--blai-modal-head-pad-y), env(safe-area-inset-top));
+        padding-bottom: var(--blai-modal-head-pad-y);
+    }
+    :is(#blai-rule-edit-modal .blai-modal-actions, #blai-subrule-edit-modal .blai-subrule-footer) {
+        border-radius: 0;
+        padding-bottom: max(var(--blai-space-12), env(safe-area-inset-bottom));
+    }
+
+    /* 净化对比弹窗：去掉半透明遮罩与容器卡两层，整窗直接是画布底。 */
+    #blai-diff-modal {
+        background: var(--bg-base);
+        padding: 0;
+    }
+
+    #blai-diff-modal > .blai-diff-modal-card {
+        width: 100%;
+        max-width: none;
+        height: var(--blai-viewport-h);
+        max-height: var(--blai-viewport-h);
+        border: 0;
+        border-radius: 0;
+        background: var(--bg-base);
+        box-shadow: none;
+        /* 压掉 01-diff-polish.css 固定的 10px 上内边距：顶栏必须真正贴视口顶部，
+           否则标题上方会漏出一条画布色空白。只保留刘海安全区，左右/底部不动。 */
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    /* 顶栏与正文同为画布底，靠 12px 固定空隙分开，不画边框。 */
+    #blai-diff-modal .blai-diff-sticky-head {
+        background: var(--bg-base);
+    }
+
+    /* 深度清理工作区：整窗画布底，顶栏同色 + 12px 空隙，内容区画布底，
+       内部模块卡容器色且标题随卡包裹——只两层，不叠第三层。 */
+    #blai-deep-clean-workspace,
+    #blai-deep-clean-workspace.blai-modal-shell,
+    #blai-deep-clean-backdrop.blai-modal-shell {
+        background: var(--bg-base);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-header {
+        background: var(--bg-base);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-content {
+        background: var(--bg-base);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-section {
+        border: 0;
+        border-radius: var(--blai-radius-lg);
+        background: var(--bg-surface);
+    }
+
+    /* 处理范围（.blai-deep-clean-resources）是同级模块，之前漏了容器色：
+       补齐实色容器底并去掉边框，与处理设置同构，标题随卡包裹。 */
+    #blai-deep-clean-workspace .blai-deep-clean-resources {
+        border: 0;
+        border-radius: var(--blai-radius-lg);
+        background: var(--bg-surface);
+    }
+}
+
+/* ---------------------------------------------------------------------------
+ * 弹窗叠层：同一时刻只保留最先打开那一层的压暗与模糊。
+ * modalScrim.js 给后开的遮罩打上 .blai-scrim-suppressed，这里统一撤掉它的
+ * 背景/模糊；放在最后是因为深度清理与透视弹窗各自还写了 id 级遮罩规则。
+ * --------------------------------------------------------------------------- */
+.blai-modal-shell.blai-scrim-suppressed {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+#blai-deep-clean-backdrop.blai-modal-shell.blai-scrim-suppressed,
+#blai-deep-clean-reverted-backdrop.blai-modal-shell.blai-scrim-suppressed,
+#blai-diff-modal.blai-scrim-suppressed,
+#blai-rule-transfer-modal.blai-scrim-suppressed {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * 触控热区：可点区域补到 44px，但不改变视觉尺寸。
+ * 菜单项用 32px 真实行高（贴近电脑端 28px，间距不空），不再用伪元素向外扩——
+ * 绝对定位伪元素会超出菜单项、把 scrollHeight 撑大约 4px，即便内容装得下也会冒出滚动条。
+ * 32px 在手机上足够点击，且 7 项菜单远低于 max-height，不会触发滚动。
+ * --------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+    :is(#blai-purifier-popup, .blai-modal-shell, body) .blai-portal-menu :is(button, [role="menuitem"], [role="option"]) {
+        box-sizing: border-box;
+        min-height: var(--blai-size-32);
+    }
+
+    :is(#blai-purifier-popup, .blai-modal-shell, body) :is(.blai-icon-btn, .blai-preset-actions-toggle, .blai-subrule-mini-btn, .blai-global-icon-button, .blai-home-card-pencil, .blai-home-card-menu-toggle) {
+        position: relative;
+    }
+
+    :is(#blai-purifier-popup, .blai-modal-shell, body) :is(.blai-icon-btn, .blai-preset-actions-toggle, .blai-subrule-mini-btn, .blai-global-icon-button, .blai-home-card-pencil, .blai-home-card-menu-toggle)::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: var(--blai-size-44);
+        height: var(--blai-size-44);
+        transform: translate(-50%, -50%);
+        pointer-events: auto;
+    }
+}

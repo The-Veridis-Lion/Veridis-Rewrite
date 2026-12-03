@@ -1,11 +1,29 @@
-// Owns persisted Veridis settings defaults and pure setting normalizers only.
+// 只负责持久化的 Veridis 设置默认值与纯设置规范化器。
 export const legacyExtensionName = "ultimate_purifier";
 export const extensionName = "ultimate_purifier_ai_rewrite";
 export const modifiedExtensionName = "ultimate_purifier_ai_rewrite_modified";
 export const minTrackedDiffMessages = 1;
 export const defaultTrackedDiffMessages = 3;
 export const maxTrackedDiffMessages = 20;
+export const diffLineHeightOptions = [1.5, 1.8];
+export const diffParagraphGapOptions = [4, 8, 12];
+/* 字号存档位而非 px：桌面与手机各自映射到语义字号刻度，主题改字号时不会失真。 */
+export const diffFontSizeOptions = ['small', 'medium', 'large'];
+export const diffFontSizeLabels = { small: '小', medium: '中', large: '大' };
 export const aiRewritePromptProtocolVersion = 8;
+
+export function normalizeDiffLineHeight(value) {
+    return diffLineHeightOptions.includes(Number(value)) ? Number(value) : diffLineHeightOptions[0];
+}
+
+export function normalizeDiffParagraphGap(value) {
+    const gap = Number(value);
+    return diffParagraphGapOptions.includes(gap) ? gap : 8;
+}
+
+export function normalizeDiffFontSize(value) {
+    return diffFontSizeOptions.includes(value) ? value : 'medium';
+}
 
 export const previousDefaultAiRewritePrompt = `身份确认: 你是文本改写助手。你需要严格按照以下的要求修改指定的文本。
 
@@ -116,7 +134,7 @@ export const tongYong14AiRewritePrompt = `身份确认: 你是文本改写助手
 严格输出一个 JSON 对象。键必须恰好为所有 <rewrite_target> 的 id，值必须是对应目标改写后的完整结果；不得遗漏、增加或重复 id，不得返回标签外文本。
 {"hit-1":"改写后的完整句子","hit-2":"改写后的完整句子"}`;
 
-// Protocol 6's shipped built-in prompt is retained only for exact migration recognition.
+// 协议 6 随附的内置提示词仅保留用于精确的迁移识别。
 export const protocol6AiRewritePrompt = `身份确认: 你是文本改写助手。你需要严格按照以下要求修改指定文本。
 
 【任务说明】\x20
@@ -153,7 +171,7 @@ export const protocol6AiRewritePrompt = `身份确认: 你是文本改写助手�
 严格输出一个 JSON 对象。键必须恰好为所有 <rewrite_target> 的 id，值必须是对应目标改写后的完整结果；不得遗漏、增加或重复 id，不得返回标签外文本。
 {"hit-1":"改写后的完整句子","hit-2":"改写后的完整句子"}`;
 
-// Protocol 7's shipped built-in prompt is retained only for exact migration recognition.
+// 协议 7 随附的内置提示词仅保留用于精确的迁移识别。
 export const protocol7AiRewritePrompt = `身份确认: 你是文本改写助手。你需要严格按照以下要求修改指定文本。
 
 【任务说明】\x20
@@ -243,7 +261,7 @@ export function migrateKnownAiRewritePrompt(promptTemplate) {
         : String(promptTemplate || '');
 }
 
-export function needsCustomGlobalPromptMigrationConfirmation(aiRewrite) {
+export function needsPromptMigrationConfirm(aiRewrite) {
     if (!aiRewrite || typeof aiRewrite !== 'object') return false;
     const promptTemplate = String(aiRewrite.promptTemplate || '');
     return aiRewrite.globalPromptMigrationDecisionMade !== true
@@ -276,6 +294,7 @@ export const defaultAiRewriteSettings = {
     apiKey: "",
     model: "",
     modelOptions: [],
+    manualModels: [],
     apiPresets: {},
     activeApiPreset: "",
     temperature: 0.3,
@@ -291,13 +310,32 @@ export const defaultAiRewriteSettings = {
     maxItemsPerRequest: 20,
     maxItemsDefault20Applied: true,
     maxContextChars: 12000,
-    xmlScopeTag: "content",
     protectXmlComments: false,
     promptTemplate: defaultAiRewritePrompt,
     promptProtocolVersion: aiRewritePromptProtocolVersion,
     globalPromptMigrationDecisionMade: true,
     gemini31TemperatureMigrationApplied: true,
+    // 附加参数（对应酒馆原生 API 设置的「附加参数」）：YAML 文本，随全局设置持久化。
+    customIncludeBody: "",
+    customExcludeBody: "",
+    customIncludeHeaders: "",
 };
+
+/** AI 数值设置的唯一取值域：迁移、预设、运行时都按这里归一。 */
+export const AI_NUMERIC_LIMITS = Object.freeze({
+    timeoutMs: Object.freeze({ min: 1000, max: 120000 }),
+    maxRetries: Object.freeze({ min: 0, max: 5 }),
+    maxItemsPerRequest: Object.freeze({ min: 1, max: Infinity }),
+    maxContextChars: Object.freeze({ min: 1000, max: 60000 }),
+});
+
+export function normalizeAiNumericSetting(key, value) {
+    const limit = AI_NUMERIC_LIMITS[key];
+    if (!limit) return value;
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return defaultAiRewriteSettings[key];
+    return Math.min(Math.max(Math.round(parsed), limit.min), limit.max);
+}
 
 export function normalizeAiSamplingSettings(value = {}) {
     const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -318,6 +356,9 @@ export function normalizeAiSamplingSettings(value = {}) {
     };
 }
 
+/** 采样字段清单由归一化函数派生，新增字段时不用再改事件层。 */
+export const AI_SAMPLING_KEYS = Object.freeze(Object.keys(normalizeAiSamplingSettings({})));
+
 export const defaultSettings = {
     rules: [],
     presets: {},
@@ -332,13 +373,23 @@ export const defaultSettings = {
     scopeTagMode: "protect",
     enableVisualDiff: true,
     diffViewMode: "snippet",
+    diffRelatedRuleEnabled: false,
+    diffLineHeight: 1.5,
+    diffParagraphGap: 8,
+    diffFontSize: 'medium',
     diffButtonInExtraMenu: false,
     showBottomDiffButton: true,
     diffTrackedMessageLimit: defaultTrackedDiffMessages,
     themeMode: "auto",
-    logLevel: 2,  // 0=off, 1=error, 2=warn(default), 3=info, 4=debug
+    regexHighlightEnabled: true,
+    subruleMoveActionsCollapsed: true,
+    subruleEditorMode: "simple",
+    subruleTestPanelOpen: false,
+    logLevel: 2,  // 0=关闭, 1=错误, 2=警告(默认), 3=信息, 4=调试
     skipUserMessages: false,
     showComposerAiRewriteButton: false,
+    miniModeEnabled: false,
+    miniModeActive: false,
     shujukuAutoProgramRewriteEnabled: false,
     zhVariantCompatEnabled: false,
     zhVariantCompatOptions: { tw: true, hk: true },

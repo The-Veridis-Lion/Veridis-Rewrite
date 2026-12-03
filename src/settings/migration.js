@@ -1,16 +1,16 @@
 /**
- * Owns settings import, normalization, and release-to-release data migration.
+ * 负责设置导入、规范化，以及版本间的数据迁移。
  */
 import * as extensionsModule from "../../../../../extensions.js";
 import { saveSettingsDebounced } from "../../../../../../script.js";
 
-import { aiRewritePromptProtocolVersion, applyGemini31TemperatureMigration, defaultAiRewriteSettings, defaultSettings, extensionName, modifiedExtensionName, legacyExtensionName, isKnownBuiltInAiRewritePrompt, migrateKnownAiRewritePrompt, needsCustomGlobalPromptMigrationConfirmation, normalizeAiSamplingSettings, normalizeDiffTrackedMessageLimit, normalizeShujukuAutoProgramRewriteEnabled, resolveCustomGlobalPromptMigration } from './defaults.js';
+import { aiRewritePromptProtocolVersion, applyGemini31TemperatureMigration, defaultAiRewriteSettings, defaultSettings, extensionName, modifiedExtensionName, legacyExtensionName, isKnownBuiltInAiRewritePrompt, migrateKnownAiRewritePrompt, needsPromptMigrationConfirm, normalizeAiNumericSetting, normalizeAiSamplingSettings, normalizeDiffFontSize, normalizeDiffLineHeight, normalizeDiffParagraphGap, normalizeDiffTrackedMessageLimit, normalizeShujukuAutoProgramRewriteEnabled, resolveCustomGlobalPromptMigration } from './defaults.js';
 import { markRulesDataDirty } from '../rules/state.js';
 import { logger } from '../log.js';
 import { cleanupInvalidPresetBindings } from '../presets/bindings.js';
-import { buildPresetEntry, getCurrentPresetAiRewriteSettings, getPresetAiRewriteSettings, getPresetRules } from '../presets/model.js';
+import { buildPresetEntry, getActivePresetAiSettings, getPresetAiRewriteSettings, getPresetRules } from '../presets/model.js';
 import { normalizeRuleActivationSafety } from '../rules/model.js';
-import { mergeScopeTagsWithBuiltins, normalizeOptionalXmlTagNameInput, normalizeScopeTagBuiltinDismissedList, normalizeScopeTagCollapsedGroupList, normalizeScopeTagGroupList } from '../scope/model.js';
+import { mergeScopeTagsWithBuiltins, normalizeScopeTagBuiltinDismissedList, normalizeCollapsedGroupList, normalizeScopeTagGroupList, normalizeScopeTagMode } from '../scope/model.js';
 import { normalizeZhVariantSettings, restoreZhDictionaryPackageFromCache } from '../zh/dictionary.js';
 
 const { extension_settings } = extensionsModule;
@@ -35,8 +35,10 @@ function normalizeAiApiPresetEntry(value) {
         modelOptions: Array.isArray(value.modelOptions)
             ? [...new Set(value.modelOptions.map((model) => String(model || '').trim()).filter(Boolean))]
             : [],
+        manualModels: Array.isArray(value.manualModels)
+            ? [...new Set(value.manualModels.map((model) => String(model || '').trim()).filter(Boolean))]
+            : [],
         ...normalizeAiSamplingSettings(value),
-        xmlScopeTag: normalizeOptionalXmlTagNameInput(value.xmlScopeTag, defaultAiRewriteSettings.xmlScopeTag),
     };
 }
 
@@ -68,6 +70,9 @@ function normalizeAiRewriteSettings(settings) {
     next.modelOptions = Array.isArray(next.modelOptions)
         ? [...new Set(next.modelOptions.map((value) => String(value || '').trim()).filter(Boolean))]
         : [];
+    next.manualModels = Array.isArray(next.manualModels)
+        ? [...new Set(next.manualModels.map((value) => String(value || '').trim()).filter(Boolean))]
+        : [];
     next.apiPresets = normalizeAiApiPresets(next.apiPresets);
     next.activeApiPreset = String(next.activeApiPreset || '').trim();
     if (!Object.prototype.hasOwnProperty.call(next.apiPresets, next.activeApiPreset)) next.activeApiPreset = '';
@@ -82,19 +87,18 @@ function normalizeAiRewriteSettings(settings) {
         || savedPromptTemplate === defaultAiRewriteSettings.promptTemplate
         || current.globalPromptMigrationDecisionMade === true;
     Object.assign(next, normalizeAiSamplingSettings(next));
-    const normalizedTimeoutMs = Number.isFinite(Number(next.timeoutMs)) ? Math.min(Math.max(Math.round(Number(next.timeoutMs)), 1000), 120000) : defaultAiRewriteSettings.timeoutMs;
+    const normalizedTimeoutMs = normalizeAiNumericSetting('timeoutMs', next.timeoutMs);
     next.timeoutMs = current.timeoutDefault120sApplied !== true && normalizedTimeoutMs === 20000
         ? defaultAiRewriteSettings.timeoutMs
         : normalizedTimeoutMs;
     next.timeoutDefault120sApplied = true;
-    next.maxRetries = Number.isFinite(Number(next.maxRetries)) ? Math.min(Math.max(Math.round(Number(next.maxRetries)), 0), 5) : defaultAiRewriteSettings.maxRetries;
-    const normalizedMaxItems = Number.isFinite(Number(next.maxItemsPerRequest)) ? Math.max(Math.round(Number(next.maxItemsPerRequest)), 1) : defaultAiRewriteSettings.maxItemsPerRequest;
+    next.maxRetries = normalizeAiNumericSetting('maxRetries', next.maxRetries);
+    const normalizedMaxItems = normalizeAiNumericSetting('maxItemsPerRequest', next.maxItemsPerRequest);
     next.maxItemsPerRequest = current.maxItemsDefault20Applied !== true && normalizedMaxItems === 8
         ? defaultAiRewriteSettings.maxItemsPerRequest
         : normalizedMaxItems;
     next.maxItemsDefault20Applied = true;
-    next.maxContextChars = Number.isFinite(Number(next.maxContextChars)) ? Math.min(Math.max(Math.round(Number(next.maxContextChars)), 1000), 60000) : defaultAiRewriteSettings.maxContextChars;
-    next.xmlScopeTag = normalizeOptionalXmlTagNameInput(next.xmlScopeTag, defaultAiRewriteSettings.xmlScopeTag);
+    next.maxContextChars = normalizeAiNumericSetting('maxContextChars', next.maxContextChars);
     next.protectXmlComments = next.protectXmlComments === true;
     settings.aiRewrite = next;
 }
@@ -123,7 +127,7 @@ export function maybeImportModifiedSettingsIntoSharedNamespace() {
 
     extension_settings[extensionName] = clonePlain(modifiedSettings);
     modifiedSettingsImportedThisBoot = true;
-    logger.info('[屏蔽词净化助手 AI 改写版] 已将旧改版设置导入共享设置命名空间');
+    logger.info('[词汇映射] 已将旧改版设置导入共享设置命名空间');
     return true;
 }
 
@@ -147,6 +151,10 @@ export function maybeCopyLegacySettings() {
         'scopeTagMode',
         'enableVisualDiff',
         'diffViewMode',
+        'diffRelatedRuleEnabled',
+        'diffLineHeight',
+        'diffParagraphGap',
+        'diffFontSize',
         'diffButtonInExtraMenu',
         'showBottomDiffButton',
         'diffTrackedMessageLimit',
@@ -165,7 +173,7 @@ export function maybeCopyLegacySettings() {
     settings.guidedTourSeen = { main: true, deepClean: true };
     settings.legacySettingsCopied = true;
     legacySettingsCopiedThisBoot = true;
-    logger.info('[屏蔽词净化助手 AI 改写版] 已复制旧版设置到独立命名空间');
+    logger.info('[词汇映射] 已复制旧版设置到独立命名空间');
 }
 
 export function ensureSettingsShape() {
@@ -178,19 +186,30 @@ export function ensureSettingsShape() {
     if (!settings.characterBindings || typeof settings.characterBindings !== 'object') settings.characterBindings = {};
     if (!settings.chatCompletionPresetBindings || typeof settings.chatCompletionPresetBindings !== 'object') settings.chatCompletionPresetBindings = {};
     settings.scopeTagGroups = normalizeScopeTagGroupList(settings.scopeTagGroups);
-    settings.scopeTagCollapsedGroups = normalizeScopeTagCollapsedGroupList(settings.scopeTagCollapsedGroups, settings.scopeTagGroups);
+    settings.scopeTagCollapsedGroups = normalizeCollapsedGroupList(settings.scopeTagCollapsedGroups, settings.scopeTagGroups);
     settings.scopeTagBuiltinDismissed = normalizeScopeTagBuiltinDismissedList(settings.scopeTagBuiltinDismissed);
     settings.scopeTags = mergeScopeTagsWithBuiltins(settings.scopeTags, settings.scopeTagBuiltinDismissed);
-    if (!['protect', 'cleanse-inside'].includes(settings.scopeTagMode)) settings.scopeTagMode = 'protect';
+    settings.scopeTagMode = normalizeScopeTagMode(settings.scopeTagMode);
     settings.enableVisualDiff = true;
     if (!['snippet', 'full'].includes(settings.diffViewMode)) settings.diffViewMode = 'snippet';
+    if (settings.diffRelatedRuleEnabled === undefined) settings.diffRelatedRuleEnabled = false;
+    settings.diffLineHeight = normalizeDiffLineHeight(settings.diffLineHeight);
+    settings.diffParagraphGap = normalizeDiffParagraphGap(settings.diffParagraphGap);
+    settings.diffFontSize = normalizeDiffFontSize(settings.diffFontSize);
     if (settings.diffButtonInExtraMenu === undefined) settings.diffButtonInExtraMenu = false;
     if (settings.showBottomDiffButton === undefined) settings.showBottomDiffButton = true;
     settings.diffTrackedMessageLimit = normalizeDiffTrackedMessageLimit(settings.diffTrackedMessageLimit);
-    if (!['auto', 'light', 'dark'].includes(settings.themeMode)) settings.themeMode = 'auto';
+    if (!['auto', 'light', 'warm', 'dark', 'dim'].includes(settings.themeMode)) settings.themeMode = 'auto';
+    if (settings.regexHighlightEnabled === undefined) settings.regexHighlightEnabled = true;
+    if (settings.subruleMoveActionsCollapsed === undefined) settings.subruleMoveActionsCollapsed = true;
+    if (!['simple', 'text', 'regex'].includes(settings.subruleEditorMode)) settings.subruleEditorMode = 'simple';
+    if (settings.subruleTestPanelOpen === undefined) settings.subruleTestPanelOpen = false;
     if (settings.logLevel === undefined) settings.logLevel = 2;
     if (settings.skipUserMessages === undefined) settings.skipUserMessages = false;
     settings.showComposerAiRewriteButton = settings.showComposerAiRewriteButton === true;
+    settings.miniModeEnabled = settings.miniModeEnabled === true;
+    // 迷你态本身跨刷新保活：球会继续显示；界面停留战况（页面/弹窗）不保存，刷新后回到默认页。
+    settings.miniModeActive = settings.miniModeActive === true && settings.miniModeEnabled === true;
     settings.shujukuAutoProgramRewriteEnabled = normalizeShujukuAutoProgramRewriteEnabled(settings.shujukuAutoProgramRewriteEnabled);
     normalizeZhVariantSettings(settings);
     if (settings.zhVariantCompatEnabled === true && !restoreZhDictionaryPackageFromCache(settings)) {
@@ -203,11 +222,11 @@ export function ensureSettingsShape() {
     cleanupInvalidPresetBindings();
 }
 
-export { needsCustomGlobalPromptMigrationConfirmation, resolveCustomGlobalPromptMigration };
+export { needsPromptMigrationConfirm, resolveCustomGlobalPromptMigration };
 
 function normalizeRuleShape(rule, index = 0) {
     if (!rule || typeof rule !== 'object') return;
-    if (!rule.name) rule.name = `合集 ${index + 1}`;
+    if (!rule.name) rule.name = `规则分组 ${index + 1}`;
     const normalizedRule = normalizeRuleActivationSafety(rule);
     if (normalizedRule.activationWarning) rule.activationWarning = normalizedRule.activationWarning;
     else delete rule.activationWarning;
@@ -262,7 +281,7 @@ function normalizePresetEntriesShape(settings) {
         settings.presets[name] = buildPresetEntry(
             rules,
             getPresetAiRewriteSettings({ ...presetEntry, aiRewrite: migratedAiRewrite })
-                || getCurrentPresetAiRewriteSettings(settings.aiRewrite)
+                || getActivePresetAiSettings(settings.aiRewrite)
         );
     });
 }
@@ -290,7 +309,7 @@ export function migrateOldData() {
             normalizeRulesListShape(settings.rules);
 
             if (Object.keys(settings.presets).length === 0) {
-                settings.presets["默认存档"] = buildPresetEntry(settings.rules, getCurrentPresetAiRewriteSettings(settings.aiRewrite));
+                settings.presets["默认存档"] = buildPresetEntry(settings.rules, getActivePresetAiSettings(settings.aiRewrite));
                 settings.activePreset = "默认存档";
             }
         }

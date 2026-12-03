@@ -1,12 +1,18 @@
-/** Owns TavernHelper config and single-request transport, abort-to-provider stop, and request errors; runtime owns orchestration, timeouts, retries, and task cancellation. */
+/** 负责 TavernHelper 配置与单次请求传输、中止到提供方的停止，以及请求错误；编排、超时、重试与任务取消由 runtime 负责。 */
 import { normalizeAiSamplingSettings } from '../settings/defaults.js';
 import { logger } from '../log.js';
+import { buildAdditionalApiParams } from './additionalParameters.js';
 import { recordAiRewriteDebug } from './debug.js';
 import { recordAiCommunicationFailure, recordAiCommunicationSuccess, snapshotAiCommunicationRequest } from './communicationMonitor.js';
 
 export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generationId = '') {
     const sampling = normalizeAiSamplingSettings(aiSettings);
+    // 附加参数：用户填的 YAML 解析成对象/数组后并入 custom_api。
+    // include body 作为基础，插件必需的 response_format 与 UI 派生的重复惩罚后置覆盖，
+    // 保证核心 JSON 输出行为不被用户参数破坏。
+    const additional = buildAdditionalApiParams(aiSettings);
     const customIncludeBody = {
+        ...(additional.custom_include_body || {}),
         response_format: { type: 'json_object' },
     };
     const customApi = {
@@ -24,6 +30,8 @@ export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generat
     };
 
     if (sampling.repetitionPenalty !== 1) customIncludeBody.repetition_penalty = sampling.repetitionPenalty;
+    if (additional.custom_exclude_body) customApi.custom_exclude_body = additional.custom_exclude_body;
+    if (additional.custom_include_headers) customApi.custom_include_headers = additional.custom_include_headers;
 
     return {
         generation_id: String(generationId || ''),
@@ -40,7 +48,7 @@ export function getTavernHelperGenerationApi() {
         const parentApi = globalThis?.parent?.TavernHelper;
         if (parentApi && typeof parentApi.generateRaw === 'function') return parentApi;
     } catch {
-        // Cross-window access can fail outside the SillyTavern host.
+        // 在 SillyTavern 宿主之外，跨窗口访问可能失败。
     }
     return null;
 }

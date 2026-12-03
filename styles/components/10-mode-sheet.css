@@ -1,0 +1,152 @@
+/* 编辑规则顶栏胶囊 + 语法模式顶部下拉面板。
+   从视口上沿向下推出，桌面端点胶囊时不用把视线移到屏幕底部；
+   动画只走 transform / opacity，遮罩用纯色令牌，不用 backdrop-filter。 */
+
+#blai-modal-sub-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    /* 「简易组合 ⌄」是一个整体：内部 4px，控件之间才用 12/8px。
+       右侧不留 padding，箭头到齿轮直接由 grid 的 column-gap 决定。 */
+    gap: var(--blai-space-4);
+    min-height: var(--blai-size-28);
+    padding: 0 0 0 var(--blai-space-8);
+    /* 语法模式只是文字+箭头按钮，不需要选中底色或描边框：
+       当前模式由标签文字本身表达，颜色保留强调色区分于普通文本。 */
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--accent-ink);
+    font-family: inherit;
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#blai-modal-sub-mode-pill .blai-subrule-mode-pill-arrow {
+    /* 顶栏右侧文字与图标统一字号，不再单独小一号。 */
+    font-size: var(--blai-fs-control);
+    line-height: 1;
+}
+
+body.blai-mode-sheet-open {
+    overflow: hidden;
+}
+
+.blai-mode-sheet {
+    position: fixed;
+    /* 酒馆手机端 html 带 transform，fixed 的 inset:0 会拿到零高包含块；
+       显式给视口宽高，遮罩与面板才能铺满可视区。这里的宽高不参与动画。 */
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    z-index: var(--blai-z-modal-raised);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--blai-duration-base) var(--blai-ease-out),
+                visibility 0s linear var(--blai-duration-base);
+}
+
+.blai-mode-sheet.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--blai-duration-base) var(--blai-ease-out), visibility 0s;
+}
+
+.blai-mode-sheet-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--blai-scrim-color);
+}
+
+.blai-mode-sheet-panel {
+    position: relative;
+    width: min(100%, var(--blai-size-420));
+    box-sizing: border-box;
+    padding: max(var(--blai-space-14), env(safe-area-inset-top)) var(--blai-space-14) var(--blai-space-14);
+    border-radius: 0 0 var(--blai-radius-lg) var(--blai-radius-lg);
+    background: var(--bg-surface);
+    box-shadow: var(--blai-shadow-lg);
+    transform: translateY(-100%);
+    opacity: 0;
+    transition: transform var(--blai-duration-slow) var(--blai-ease-out),
+                opacity var(--blai-duration-base) var(--blai-ease-out);
+    will-change: transform, opacity;
+}
+
+.blai-mode-sheet.is-open .blai-mode-sheet-panel {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.blai-mode-sheet-handle {
+    width: var(--blai-space-32);
+    height: var(--blai-space-4);
+    margin: 0 auto var(--blai-space-8);
+    border-radius: var(--blai-radius-full);
+    background: var(--border-color);
+}
+
+.blai-mode-sheet-options {
+    display: grid;
+    gap: var(--blai-space-8);
+}
+
+.blai-mode-sheet-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border: var(--blai-border-1) solid var(--blai-border-soft);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.blai-mode-sheet-option.is-active {
+    border-color: var(--blai-border-highlight);
+    background: var(--blai-dropdown-active-bg);
+    color: var(--blai-dropdown-active-ink);
+}
+
+.blai-mode-sheet-option-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.3;
+}
+
+.blai-mode-sheet-option-desc {
+    display: block;
+    margin-top: var(--blai-space-2);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.4;
+}
+
+.blai-mode-sheet-option.is-active .blai-mode-sheet-option-desc {
+    color: var(--blai-dropdown-active-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blai-mode-sheet,
+    .blai-mode-sheet-panel {
+        transition: none;
+    }
+}

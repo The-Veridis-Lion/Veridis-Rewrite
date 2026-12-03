@@ -1,8 +1,9 @@
-/** Owns queued host chat persistence, not message transformation. */
+/** 负责排队的宿主聊天持久化，不负责消息转换。 */
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';
 import { getSillyTavernContextSnapshot } from '../host/context.js';
 import { isTauriTavernHost } from '../integrations/tauriTavern.js';
+import { showAlertModal } from '../ui/notifications.js';
 
 /**
  * 排队执行增量聊天保存。
@@ -37,7 +38,7 @@ function notifyChatSaveFailure(error) {
     logger.error(`增量存盘失败`, error);
     try {
         setTimeout(() => {
-            alert('屏蔽词净化助手：聊天保存失败。请先不要继续大量编辑，建议检查 SillyTavern 控制台与聊天文件权限后再重试。');
+            showAlertModal('词汇映射：聊天保存失败。请先不要继续大量编辑，建议检查 SillyTavern 控制台与聊天文件权限后再重试。');
         }, 0);
     } catch (notifyError) {
         logger.warn('聊天保存失败提示弹出失败', notifyError);

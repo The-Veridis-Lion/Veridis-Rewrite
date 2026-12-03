@@ -1,20 +1,20 @@
-// Owns Deep Clean user-action bindings and delegates lifecycle and review mutations to the existing Deep Clean owners.
+// 负责深度净化的用户操作绑定，并把生命周期与复核变更委托给现有深度净化负责人。
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
+import { showConfirmModal } from '../ui/notifications.js';
 import { deepCleanRuntimeState } from './state.js';
 import { logger } from '../log.js';
 import {
-    chooseDeepCleanQuickSelection,
     getDeepCleanInitialSelection,
     getDeepCleanLookaheadProgress,
     getDeepCleanReviewSession,
     requestDeepCleanStop,
     setDeepCleanFinalSelection,
     setDeepCleanLocalOption,
-    setDeepCleanSpecifiedCharacters,
     runDeepCleanProgramProcessing,
     runDeepCleanScan,
     runDeepCleanApply,
+    returnToDeepCleanSelection,
     startDeepCleanRun,
 } from './lifecycle.js';
 import {
@@ -30,21 +30,22 @@ import {
     openDeepCleanInitialSelection,
     renderDeepCleanInitialSelection,
     renderDeepCleanScanProgress,
-    renderDeepCleanScanResult,
     renderDeepCleanBatchProgress,
     renderDeepCleanLookaheadProgress,
     renderDeepCleanReview,
     renderDeepCleanApplyProgress,
     renderDeepCleanComplete,
-    renderDeepCleanStopped,
-    showDeepCleanInitialSelectionError,
+    renderDeepCleanPreview,
+    renderDeepCleanScanResult,
+    showInitialSelectionError,
 } from './view.js';
+import { bindDeepCleanPreviewEvents } from './events/events-01-preview.js';
 
 export function bindDeepCleanEvents() {
 const showReviewError = (error) => {
     logger.error('[Deep Clean] Review comparison failed', error);
     if (getDeepCleanReviewSession()) requestDeepCleanStop();
-    showDeepCleanInitialSelectionError(error);
+    showInitialSelectionError(error);
 };
 const withReadyReview = async (action) => {
     const session = getDeepCleanReviewSession();
@@ -57,13 +58,17 @@ const withReadyReview = async (action) => {
 const renderDeepCleanSelection = (selection = getDeepCleanInitialSelection()) => {
     renderDeepCleanInitialSelection(selection, getAppContext().extension_settings[extensionName]?.presets || {});
 };
+// 停止后不再进入「已停止」死胡同：回到保留选择的资源页，继续扫描或返回都可用。
+const handleDeepCleanStopped = () => {
+    const selection = returnToDeepCleanSelection();
+    if (selection) renderDeepCleanSelection(selection);
+    else closeDeepCleanInitialSelection();
+};
 const updateDeepCleanFinalSelection = (kind, value, checked) => {
     const selection = getDeepCleanInitialSelection();
     if (!selection) return;
     const propertyByKind = {
-        character: 'characterKeys',
         chat: 'chatKeys',
-        persona: 'personaKeys',
         'world-book': 'worldBookKeys',
     };
     const current = selection[propertyByKind[kind]] || [];
@@ -76,26 +81,49 @@ const updateDeepCleanFinalSelection = (kind, value, checked) => {
 $(document).off('click', '#blai-deep-clean-btn').on('click', '#blai-deep-clean-btn', async () => {
     const activeSession = getDeepCleanReviewSession();
     const activePhase = ['frozen', 'scan-result', 'batch-processing', 'review', 'apply', 'stopping'].includes(deepCleanRuntimeState.deepCleanPhase);
-    openDeepCleanInitialSelection({ preserveContent: activePhase || deepCleanRuntimeState.deepCleanPhase === 'initial-selection' });
+    openDeepCleanInitialSelection({ preserveContent: activePhase || Boolean(activeSession) });
     if (activeSession) {
         await withReadyReview(session => renderDeepCleanReview(session, getDeepCleanLookaheadProgress()));
         return;
     }
-    if (deepCleanRuntimeState.deepCleanPhase === 'initial-selection') {
-        renderDeepCleanSelection();
+    if (activePhase) {
+        const previewSession = deepCleanRuntimeState.deepCleanSelection?.previewSession;
+        if (previewSession) renderDeepCleanPreview(previewSession);
         return;
     }
-    if (activePhase) return;
+    // 每次进入初始选择都重新读取资源清单：绑定的世界书/知识书可能在外部变动过，不能复用旧快照。
     try {
         renderDeepCleanSelection(await startDeepCleanRun());
     } catch (error) {
         logger.error('[Deep Clean] 读取 Initial Selection 资源失败', error);
-        showDeepCleanInitialSelectionError(error);
+        showInitialSelectionError(error);
     }
 });
 
-$(document).off('click', '#blai-deep-clean-close').on('click', '#blai-deep-clean-close', () => {
+const confirmDiscardDeepClean = (action = 'close') => {
+    const phase = deepCleanRuntimeState.deepCleanPhase;
+    const inProgress = ['frozen', 'scan-result', 'batch-processing', 'review', 'apply', 'stopping'].includes(phase);
+    if (action === 'stop') {
+        return showConfirmModal(
+            '停止后本次清理不会写入任何内容，扫描与审核结果将丢弃。确定停止吗？',
+            { okText: '停止' },
+        );
+    }
+    return showConfirmModal(
+        inProgress
+            ? '深度清理尚未完成，关闭后会丢失本次扫描、预览与审核结果。确定关闭吗？'
+            : '确定关闭深度清理吗？',
+        { okText: '关闭' },
+    );
+};
+
+$(document).off('click', '#blai-deep-clean-close').on('click', '#blai-deep-clean-close', async function() {
+    if ($(this).hasClass('blai-deep-clean-header-icon') && !await confirmDiscardDeepClean()) return;
     closeDeepCleanInitialSelection();
+});
+
+$(document).off('click', '#blai-deep-clean-back-to-selection').on('click', '#blai-deep-clean-back-to-selection', () => {
+    renderDeepCleanSelection(returnToDeepCleanSelection());
 });
 
 $(document).off('click', '#blai-deep-clean-scan').on('click', '#blai-deep-clean-scan', async () => {
@@ -104,14 +132,14 @@ $(document).off('click', '#blai-deep-clean-scan').on('click', '#blai-deep-clean-
             onProgress: renderDeepCleanScanProgress,
         });
         if (run?.scanResult) renderDeepCleanScanResult(run.scanResult);
-        else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') renderDeepCleanStopped();
+        else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') handleDeepCleanStopped();
     } catch (error) {
         logger.error('[Deep Clean] scan failed', error);
-        showDeepCleanInitialSelectionError(error);
+        showInitialSelectionError(error);
     }
 });
 
-$(document).off('click', '#blai-deep-clean-process-program').on('click', '#blai-deep-clean-process-program', async () => {
+const startDeepCleanProcessing = async () => {
     try {
         const result = await runDeepCleanProgramProcessing({
             onProgress: renderDeepCleanBatchProgress,
@@ -119,12 +147,20 @@ $(document).off('click', '#blai-deep-clean-process-program').on('click', '#blai-
         });
         if (result?.complete) renderDeepCleanComplete(result.summary);
         else if (result) renderDeepCleanReview(result, getDeepCleanLookaheadProgress());
-        else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') renderDeepCleanStopped();
+        else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') handleDeepCleanStopped();
     } catch (error) {
         logger.error('[Deep Clean] Batch processing failed', error);
-        showDeepCleanInitialSelectionError(error);
+        showInitialSelectionError(error);
     }
+};
+
+$(document).off('click', '#blai-deep-clean-process-program').on('click', '#blai-deep-clean-process-program', async () => {
+    const affected = Number(deepCleanRuntimeState.deepCleanSelection?.run?.scanResult?.affectedItemCount) || 0;
+    if (!await showConfirmModal(`本次将处理 ${affected} 个命中内容项并写回正式数据，操作不可撤销。确定执行清理吗？`, { okText: '执行' })) return;
+    startDeepCleanProcessing();
 });
+
+    bindDeepCleanPreviewEvents({ startDeepCleanProcessing });
 
 const focusDeepCleanReviewBlock = (blockIndex, branch) => {
     const target = document.querySelector(`[data-deep-clean-review-block-branch="${branch}"][data-deep-clean-review-block-index="${blockIndex}"]`);
@@ -196,10 +232,11 @@ $(document).off('click', '[data-deep-clean-review-nav]').on('click', '[data-deep
     });
 });
 
-$(document).off('click', '#blai-deep-clean-stop').on('click', '#blai-deep-clean-stop', function() {
+$(document).off('click', '#blai-deep-clean-stop').on('click', '#blai-deep-clean-stop', async function() {
+    if ($(this).hasClass('blai-deep-clean-header-icon') && !await confirmDiscardDeepClean('stop')) return;
     $(this).prop('disabled', true);
     const stoppedPhase = requestDeepCleanStop();
-    if (stoppedPhase === 'stopped') renderDeepCleanStopped();
+    if (stoppedPhase === 'stopped') handleDeepCleanStopped();
 });
 
 $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean-apply', async function() {
@@ -213,52 +250,13 @@ $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean
             onProgress: renderDeepCleanApplyProgress,
             onLookaheadProgress: renderDeepCleanLookaheadProgress,
         });
-        if (result?.stopped) renderDeepCleanStopped();
+        if (result?.stopped) handleDeepCleanStopped();
         else if (result?.nextSession) renderDeepCleanReview(result.nextSession, getDeepCleanLookaheadProgress());
         else if (result?.complete) renderDeepCleanComplete(result.summary);
     } catch (error) {
         logger.error('[Deep Clean] apply failed', error);
-        showDeepCleanInitialSelectionError(error);
+        showInitialSelectionError(error);
     }
-});
-
-$(document).off('click', '[data-deep-clean-quick]').on('click', '[data-deep-clean-quick]', function() {
-    const quickSelection = String($(this).attr('data-deep-clean-quick') || '');
-    const selection = getDeepCleanInitialSelection();
-    if (quickSelection === 'specified-characters' && selection?.quickSelection === quickSelection) return;
-    const nextSelection = chooseDeepCleanQuickSelection(quickSelection);
-    const preferredTab = quickSelection === 'current-chat'
-        ? 'chat'
-        : (quickSelection === 'current-character' || quickSelection === 'specified-characters' || quickSelection === 'all-tavern'
-            ? 'character'
-            : null);
-    if (preferredTab) {
-        const searchByTab = {
-            character: 'characters',
-            chat: 'chats',
-        };
-        $('#blai-deep-clean-workspace').attr('data-deep-clean-active-resource', preferredTab);
-        $(`[data-deep-clean-search="${searchByTab[preferredTab] || ''}"]`).val('');
-    }
-    renderDeepCleanSelection(nextSelection);
-});
-
-$(document).off('click', '[data-deep-clean-resource-tab]').on('click', '[data-deep-clean-resource-tab]', function() {
-    const activeTab = String($(this).attr('data-deep-clean-resource-tab') || 'character');
-    $('#blai-deep-clean-workspace').attr('data-deep-clean-active-resource', activeTab);
-    renderDeepCleanSelection();
-});
-
-$(document).off('change', '[data-deep-clean-specified]').on('change', '[data-deep-clean-specified]', function() {
-    const selection = getDeepCleanInitialSelection();
-    if (!selection) return;
-    const characterKey = decodeURIComponent(String($(this).attr('data-deep-clean-value') || ''));
-    const next = this.checked
-        ? (selection.specifiedCharacterKeys.includes(characterKey)
-            ? selection.specifiedCharacterKeys
-            : [...selection.specifiedCharacterKeys, characterKey])
-        : selection.specifiedCharacterKeys.filter((item) => item !== characterKey);
-    renderDeepCleanSelection(setDeepCleanSpecifiedCharacters(next));
 });
 
 $(document).off('change', '[data-deep-clean-resource]').on('change', '[data-deep-clean-resource]', function() {
@@ -273,7 +271,6 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
     const selection = getDeepCleanInitialSelection();
     const propertyByKind = {
         chat: 'chatKeys',
-        persona: 'personaKeys',
         'world-book': 'worldBookKeys',
     };
     const property = propertyByKind[kind];
@@ -288,8 +285,12 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
 });
 
 $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-clean-option]', function() {
-    const selection = setDeepCleanLocalOption(String($(this).attr('data-deep-clean-option') || ''), $(this).val());
-    if (selection && this instanceof HTMLInputElement && this.type === 'radio') renderDeepCleanSelection(selection);
+    const option = String($(this).attr('data-deep-clean-option') || '');
+    // 复选框传 checked 布尔值；单选/下拉传 value。
+    const value = this instanceof HTMLInputElement && this.type === 'checkbox' ? this.checked : $(this).val();
+    const selection = setDeepCleanLocalOption(option, value);
+    if (selection && option === 'includeHidden') renderDeepCleanSelection(selection);
+    else if (selection && this instanceof HTMLInputElement && this.type === 'radio') renderDeepCleanSelection(selection);
 });
 
 $(document).off('click', '[data-deep-clean-option-choice]').on('click', '[data-deep-clean-option-choice]', function() {

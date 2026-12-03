@@ -1,0 +1,295 @@
+/* 深度净化响应式：900 / 600 / 920 / 700 四档媒体查询。深度净化静态样式留在 03-clean.css。 */
+
+
+@media (max-width: 900px) {
+#blai-deep-clean-workspace .blai-deep-clean-header {
+    min-height: var(--blai-size-44);
+    /* 左右留白统一走 --blai-modal-head-pad-x，不再按断点写死 16px。 */
+    padding-inline: var(--blai-modal-head-pad-x);
+}
+
+/* 窄屏把左右两栏改为上下堆叠，设置在上、处理文件在下。 */
+#blai-deep-clean-workspace .blai-deep-clean-two-column {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-12);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-selection-scroll {
+    padding: var(--blai-space-6) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing-main {
+    grid-row: 2;
+    padding: var(--blai-space-20);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing > .blai-deep-clean-batch-summary {
+    grid-row: 1;
+    max-height: 30dvh;
+    border-left: 0;
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-head {
+    padding: var(--blai-space-10) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-body {
+    padding: var(--blai-space-12) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-status {
+    margin-top: var(--blai-space-10);
+    padding: var(--blai-space-8) 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-contents {
+    margin-top: var(--blai-space-10);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-area {
+    grid-row: 2;
+    border-right: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-main > .blai-deep-clean-batch-summary {
+    grid-row: 1;
+    max-height: var(--blai-size-180);
+    border-left: 0;
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+}
+}
+
+@media (max-width: 600px) {
+/* 手机端深度净化铺满可视区：与编辑规则的手机全屏档一致，去掉桌面居中卡片的尺寸/边框/圆角。 */
+#blai-deep-clean-workspace {
+    top: 0;
+    left: 0;
+    transform: none;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    max-width: 100vw;
+    max-height: var(--blai-viewport-h);
+    border: 0;
+    border-radius: 0;
+}
+
+/* 手机端标题与说明改为上下两行：标题独占一行不换行，说明退到浅字小字。
+   行距仍走顶栏 row-gap（8px < pad-y 12px），不因换行改成 2px 而破坏规则。 */
+#blai-deep-clean-workspace .blai-deep-clean-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--blai-modal-head-row-gap);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header #blai-deep-clean-description {
+    font-size: var(--blai-font-9);
+    line-height: 1.25;
+}
+
+/* 扫描结果的说明很短，手机端也同行省略；两行会把标题顶到顶栏上沿、把正文推远。 */
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-result) .blai-deep-clean-heading {
+    flex-direction: row;
+    align-items: center;
+}
+
+#blai-deep-clean-workspace:has(> .blai-deep-clean-content > .blai-deep-clean-result) .blai-deep-clean-header #blai-deep-clean-description {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-selection-scroll {
+    padding: var(--blai-space-10) var(--blai-space-12);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-header h3 {
+    font-size: var(--blai-font-13);
+}
+
+/* 窄屏下「规则预设 + 处理模式」并排会把选项压成 56px 宽、文字竖排，改为整列堆叠。 */
+#blai-deep-clean-workspace .blai-deep-clean-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-10);
+}
+
+/* 两个模式选项仍并排一行：外层已单列，宽度足够，不必再各自占满一行。 */
+#blai-deep-clean-workspace .blai-deep-clean-mode-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-2);
+}
+
+}
+
+@media (max-width: 600px) {
+#blai-deep-clean-workspace .blai-deep-clean-resource-list {
+    max-height: var(--blai-size-200);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-resource-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--blai-space-9);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-search-field {
+    width: 100%;
+    min-width: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-choice-copy {
+    display: grid;
+    gap: var(--blai-space-3);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-selection-actions {
+    min-height: var(--blai-size-56);
+    padding: var(--blai-space-9) var(--blai-space-14);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing-main {
+    padding: var(--blai-space-16) var(--blai-space-14);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing-intro {
+    margin-bottom: var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-processing-intro h3 {
+    font-size: var(--blai-font-18);
+}
+
+/* 指标桌面与窄容器都保持 3 列并排，只收紧列间距与内边距，不退回逐条分隔线。 */
+#blai-deep-clean-workspace .blai-deep-clean-scan-metrics {
+    gap: var(--blai-space-10) var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-result {
+    padding: var(--blai-space-6) var(--blai-space-16) var(--blai-space-16);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-complete-state {
+    width: 100%;
+    padding: var(--blai-space-12) var(--blai-space-14);
+    place-content: start start;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-completion-metrics, #blai-deep-clean-workspace .blai-deep-clean-completion-metrics.is-ai {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--blai-space-13);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-review-head, .blai-deep-clean-review-scroll) {
+    padding-inline: var(--blai-space-14);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--blai-space-10);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-views {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-navigation {
+    padding-inline: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-navigation button {
+    font-size: var(--blai-fs-control-icon);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-apply {
+    padding: var(--blai-space-10) var(--blai-space-14);
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--blai-space-9);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-apply button {
+    width: 100%;
+}
+}
+
+@media (max-width: 920px) {
+#blai-purifier-popup .blai-clean-columns {
+    grid-template-columns: minmax(0, 1.58fr) minmax(250px, 1fr);
+    gap: var(--blai-column-gap);
+}
+
+#blai-purifier-popup .blai-clean-mode-card {
+    min-height: var(--blai-size-96);
+    padding-inline: var(--blai-space-13);
+}
+
+#blai-purifier-popup .blai-clean-mode-title > i {
+    width: var(--blai-size-19);
+    font-size: var(--blai-font-16);
+}
+}
+
+@media (max-width: 700px) {
+#blai-purifier-popup .blai-clean-page {
+    gap: var(--blai-space-20);
+    padding: var(--blai-space-12) var(--blai-space-6) var(--blai-page-bottom-gap);
+    box-sizing: border-box;
+}
+
+#blai-purifier-popup .blai-clean-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-28);
+}
+
+#blai-purifier-popup .blai-clean-mode-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-8);
+}
+
+#blai-purifier-popup .blai-clean-mode-card {
+    min-height: var(--blai-size-84);
+    padding: var(--blai-space-11);
+}
+
+#blai-purifier-popup .blai-clean-mode-title > i {
+    width: var(--blai-size-17);
+    font-size: var(--blai-font-15);
+}
+
+#blai-purifier-popup .blai-clean-mode-copy {
+    gap: var(--blai-space-3);
+}
+
+#blai-purifier-popup .blai-clean-mode-copy strong {
+    font-size: var(--blai-font-12);
+}
+
+#blai-purifier-popup .blai-clean-mode-desc {
+    font-size: var(--blai-font-10);
+    line-height: 1.4;
+}
+
+#blai-purifier-popup .blai-clean-group-list {
+    max-height: none;
+    overflow: visible;
+}
+
+#blai-purifier-popup .blai-clean-secondary-column {
+    gap: var(--blai-space-28);
+}
+}

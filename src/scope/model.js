@@ -1,7 +1,14 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 
-// Scope Tag parsing, normalization, and protection semantics.
+// 作用域标签的解析、规范化与保护语义。
+
+export const SCOPE_TAG_MODES = Object.freeze({ PROTECT: 'protect', CLEANSE_INSIDE: 'cleanse-inside' });
+
+/** 作用域模式只有两态；任何其它值（含 undefined）一律回退 protect。 */
+export function normalizeScopeTagMode(value) {
+    return value === SCOPE_TAG_MODES.CLEANSE_INSIDE ? SCOPE_TAG_MODES.CLEANSE_INSIDE : SCOPE_TAG_MODES.PROTECT;
+}
 
 export function collectMvuStatusPlaceholderRanges(text) {
     const source = String(text ?? '');
@@ -79,7 +86,7 @@ export function normalizeScopeTagGroupList(entries) {
     return groups.length > 0 ? groups : [{ id: DEFAULT_SCOPE_TAG_GROUP_ID, name: DEFAULT_SCOPE_TAG_GROUP_NAME }];
 }
 
-export function normalizeScopeTagCollapsedGroupList(entries, groups = []) {
+export function normalizeCollapsedGroupList(entries, groups = []) {
     if (!Array.isArray(entries)) return [];
     const validGroupIds = new Set(normalizeScopeTagGroupList(groups).map((group) => group.id));
     const seen = new Set();
@@ -132,19 +139,6 @@ export function parseScopeTagInput(input) {
     };
 }
 
-export function normalizeXmlTagNameInput(input, fallbackTagName = 'content') {
-    const parsed = parseScopeTagInput(input);
-    if (parsed.ok) return parsed.value.tagName;
-
-    const fallback = parseScopeTagInput(fallbackTagName);
-    return fallback.ok ? fallback.value.tagName : 'content';
-}
-
-export function normalizeOptionalXmlTagNameInput(input, fallbackTagName = 'content') {
-    if (typeof input === 'string' && input.trim() === '') return '';
-    return normalizeXmlTagNameInput(input, fallbackTagName);
-}
-
 function normalizeScopeTagLabel(label) {
     return String(label ?? '').trim().replace(/\s+/g, ' ');
 }
@@ -179,7 +173,7 @@ export function formatScopeTagInput(scopeTag) {
     return label ? `${startTag}${SCOPE_TAG_LABEL_SEPARATOR}${label}` : startTag;
 }
 
-export function getBuiltinScopeTagKeyForStartTag(startTag = '') {
+export function getBuiltinStartTagKey(startTag = '') {
     return normalizeScopeTagBuiltinKey('', String(startTag ?? '').trim());
 }
 
@@ -272,6 +266,20 @@ export function mergeScopeTagsWithBuiltins(entries, dismissedBuiltinKeys = []) {
     });
 
     return merged;
+}
+
+// 在 fromIndex 之后找最早出现的 scope tag；同一位置多个标签时取 startTag 更长的（更具体）。
+// 规则引擎（applyScopedCompiledReplacements）与 AI 改写分组（collectScopeRanges）共用，避免两处实现漂移。
+export function findNextScopeTagMatch(text, fromIndex, scopeTags) {
+    let nextMatch = null;
+    for (const scopeTag of scopeTags) {
+        const startIndex = text.indexOf(scopeTag.startTag, fromIndex);
+        if (startIndex < 0) continue;
+        if (!nextMatch || startIndex < nextMatch.index || (startIndex === nextMatch.index && scopeTag.startTag.length > nextMatch.scopeTag.startTag.length)) {
+            nextMatch = { index: startIndex, scopeTag };
+        }
+    }
+    return nextMatch;
 }
 
 export function isCotScopeSkippingEnabled(settings = null) {

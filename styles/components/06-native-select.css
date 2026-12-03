@@ -1,0 +1,158 @@
+/* 原生 select 自绘化：数据锚点 select + 自绘触发器 + body 浮层菜单。
+   视觉沿用 --blai-dropdown-* 图1令牌；浮层由 popover.js 挂到 body，
+   因此菜单自身必须带上令牌定义，不能依赖 #blai-purifier-popup 祖先。 */
+
+.blai-native-select-wrap {
+    position: relative;
+    display: block;
+    min-width: 0;
+}
+
+/* 原生 select 只做数据锚点：保留 value / change / options 供业务读写，视觉完全隐藏。
+   display:none 下 .val() / change / options 操作完全正常，只需一条强制声明对抗主题。 */
+.blai-native-select-anchor {
+    display: none !important;
+}
+
+/* 触发器视觉与原生输入框一致：白底、1px 边框、圆角 10、图1字号。 */
+.blai-native-select-trigger {
+    --blai-dropdown-bg: var(--bg-surface);
+    --blai-dropdown-ink: var(--text-main);
+    --blai-dropdown-border: var(--border-color);
+    --blai-dropdown-radius: var(--blai-control-radius);
+    --blai-dropdown-item-height: var(--blai-size-28);
+    --blai-dropdown-item-font: var(--blai-font-13);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-8);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--blai-size-36);
+    padding: 0 var(--blai-space-12);
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-dropdown-item-font);
+    font-weight: var(--blai-weight-normal);
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.blai-native-select-trigger:hover {
+    border-color: color-mix(in srgb, var(--blai-border-highlight) 40%, var(--border-color));
+}
+
+.blai-native-select-trigger.is-empty .blai-native-select-label {
+    color: var(--text-secondary);
+}
+
+.blai-native-select-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+}
+
+.blai-native-select-label i,
+.blai-native-select-item i {
+    flex: 0 0 auto;
+    color: var(--accent-ink);
+}
+
+/* 图标进固定列并居中，文字起点不再随字形宽度漂移。 */
+.blai-native-select-item i {
+    justify-self: center;
+    width: var(--blai-dropdown-icon-slot);
+    text-align: center;
+}
+
+.blai-native-select-caret {
+    flex: 0 0 auto;
+    font-size: var(--blai-font-10);
+    color: var(--text-secondary);
+}
+
+/* 浮层菜单：令牌自带，挂到 body 后不再依赖任何祖先变量。 */
+.blai-native-select-menu {
+    --blai-dropdown-bg: var(--bg-surface);
+    --blai-dropdown-ink: var(--text-main);
+    --blai-dropdown-border: var(--border-color);
+    --blai-dropdown-radius: var(--blai-control-radius);
+    --blai-dropdown-shadow: var(--blai-shadow-sm);
+    --blai-dropdown-item-font: var(--blai-font-13);
+    --blai-dropdown-item-weight: var(--blai-weight-normal);
+    position: fixed;
+    z-index: var(--blai-z-menu);
+    display: grid;
+    min-width: var(--blai-size-120);
+    gap: var(--blai-dropdown-gap);
+    padding: var(--blai-dropdown-pad);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    box-shadow: var(--blai-dropdown-shadow);
+    box-sizing: border-box;
+}
+
+.blai-native-select-menu[hidden] {
+    display: none;
+}
+
+.blai-native-select-item {
+    display: grid;
+    grid-template-columns: var(--blai-dropdown-icon-slot) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--blai-space-6);
+    width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    min-height: var(--blai-dropdown-item-height);
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    border: 0;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: none;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-dropdown-item-font);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.blai-native-select-item:hover,
+.blai-native-select-item[aria-selected="true"] {
+    background: var(--blai-dropdown-active-bg);
+    color: var(--blai-dropdown-active-ink);
+}
+
+.blai-native-select-item[aria-disabled="true"] {
+    background: none;
+    color: var(--text-secondary);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.blai-native-select-item-text {
+    min-width: 0;
+}
+
+/* 只有内容真的超出视口上限、菜单被强制收窄时才省略；
+   普通选项一律完整显示，不提前打省略号。 */
+.blai-native-select-menu.is-width-capped .blai-native-select-item-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.blai-native-select-group {
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+}
+

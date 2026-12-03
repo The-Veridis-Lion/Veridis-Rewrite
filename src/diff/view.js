@@ -3,7 +3,29 @@ import { getAppContext } from '../host/appContext.js';
 import { getMessageDomNode, resolveMessageIndexFromDomNode, isTrackableMessageDomNode } from '../dom/message.js';
 import { isAssistantMessage, getLatestTrackableDiffIndices } from './tracking.js';
 
-// Owns only live Diff-button DOM projection; visibility comes from tracking and settings.
+// 只负责实时 Diff 按钮的 DOM 投影；可见性来自跟踪与设置。
+// 让尾部按钮永远贴在分支计数左侧：按实际渲染宽度让位，1/3 与 99/99 共用同一套算法。
+function syncBottomDiffButtonOffset(button, swipeBlock) {
+    const apply = () => {
+        if (!button.isConnected) return;
+        const counter = swipeBlock?.querySelector('.swipes-counter') || swipeBlock;
+        if (!counter) return;
+        const b = button.getBoundingClientRect();
+        const c = counter.getBoundingClientRect();
+        if (!b.width || !c.width) return;
+
+        const style = getComputedStyle(button);
+        const currentRight = parseFloat(style.right) || 48;
+        const currentBottom = parseFloat(style.bottom) || 6;
+        const nextRight = Math.max(8, currentRight + (b.right - (c.left - 8)));
+        const nextBottom = Math.max(0, currentBottom + ((b.top + b.height / 2) - (c.top + c.height / 2)));
+        button.style.setProperty('--blai-diff-swipe-offset', `${nextRight.toFixed(1)}px`);
+        button.style.setProperty('--blai-diff-bottom-offset', `${nextBottom.toFixed(1)}px`);
+    };
+    apply();
+    requestAnimationFrame(apply);
+}
+
 export function ensureMessageDiffButton(index, messageNode) {
     if (!messageNode || !Number.isInteger(index) || index < 0) return;
     const { chat } = getAppContext();
@@ -42,7 +64,7 @@ export function ensureMessageDiffButton(index, messageNode) {
         } else if (!existing) {
             const button = document.createElement('div');
             button.className = 'mes_button blai-diff-btn blai-diff-btn-top fa-solid fa-clock-rotate-left interactable';
-            button.title = '溯源净化前文';
+            button.title = '查看净化对比';
             button.setAttribute('data-index', String(index));
             button.setAttribute('tabindex', '0');
             button.setAttribute('role', 'button');
@@ -69,13 +91,15 @@ export function ensureMessageDiffButton(index, messageNode) {
         } else if (!existingBottom && parent) {
             const btnBottom = document.createElement('div');
             btnBottom.className = 'blai-diff-btn blai-diff-btn-bottom fa-solid fa-clock-rotate-left interactable';
-            btnBottom.title = '溯源净化前文 (尾部触发)';
+            btnBottom.title = '查看净化对比（尾部触发）';
             btnBottom.setAttribute('data-index', String(index));
             btnBottom.setAttribute('tabindex', '0');
             btnBottom.setAttribute('role', 'button');
             parent.insertBefore(btnBottom, swipeBlock);
+            syncBottomDiffButtonOffset(btnBottom, swipeBlock);
         } else if (existingBottom) {
             existingBottom.setAttribute('data-index', String(index));
+            syncBottomDiffButtonOffset(existingBottom, swipeBlock);
         }
     }
 }
