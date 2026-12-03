@@ -1,6 +1,6 @@
 /*
- * Owns OpenCC dictionary-package settings normalization, cache/download/integrity verification,
- * and installation of the verified runtime dictionary index. It does not own Rule matching or text conversion behavior.
+ * 负责 OpenCC 字典包的设置规范化、缓存/下载/完整性校验，
+ * 以及安装通过校验的运行时字典索引。它不负责规则匹配或文本转换行为。
  */
 
 import { extensionName } from '../settings/defaults.js';
@@ -100,14 +100,6 @@ function writeCachedPackage(packagePayload) {
     const storage = getStorage();
     if (!storage) throw new Error('无法访问浏览器本地缓存，词典包不能持久保存。');
     storage.setItem(CACHE_KEY, JSON.stringify(packagePayload));
-}
-
-export function removeZhDictionaryPackage(settings = getSettings()) {
-    const storage = getStorage();
-    if (storage) storage.removeItem(CACHE_KEY);
-    zhRuntimeState.zhVariantDictionary = null;
-    settings.zhVariantCompatEnabled = false;
-    updateSettingsDictionaryMeta(null, 'missing', '', settings);
 }
 
 function updateSettingsDictionaryMeta(meta, status = 'verified', error = '', targetSettings = getSettings()) {
@@ -591,5 +583,4 @@ export function markZhDictionaryInstallFailed(error) {
     zhRuntimeState.zhVariantDictionary = null;
     return message;
 }
-
 

@@ -47,10 +47,6 @@ export function recordAiCommunicationFailure({ startedAt, endedAt, requestJson, 
     });
 }
 
-export function getAiCommunicationRecords() {
-    return aiCommunicationRecords.slice();
-}
-
 export function formatAiCommunicationRecords() {
     if (aiCommunicationRecords.length === 0) return '暂无通信记录。';
     return aiCommunicationRecords.map((record) => {
@@ -92,7 +88,8 @@ export function clearAiCommunicationRecords() {
 
 export function isAiCommunicationMonitorMounted(documentRef = globalThis.document) {
     const workspace = documentRef?.getElementById?.('blai-feedback-workspace');
-    return workspace?.getAttribute?.('aria-hidden') === 'false'
+    const page = workspace?.closest?.('.page-panel[data-page="feedback"]');
+    return Boolean(page?.classList?.contains('active'))
         && workspace?.dataset?.feedbackView === 'ai-context'
-        && Boolean(documentRef.getElementById('blai-ai-monitor-output'));
+        && Boolean(documentRef?.getElementById?.('blai-ai-monitor-output'));
 }

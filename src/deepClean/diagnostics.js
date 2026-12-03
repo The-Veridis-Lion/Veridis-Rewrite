@@ -1,4 +1,4 @@
-// Owns privacy-safe Deep Clean diagnostic projection and its dedicated local retention slots.
+// 负责隐私安全的深度净化诊断投影及其专用本地保留槽位。
 export const deepCleanDiagnosticsStorageKey = 'ultimate_purifier_ai_rewrite_deep_clean_diagnostics_v1';
 const terminalStages = new Set(['read', 'scan', 'processing', 'lookahead-processing', 'direct-apply', 'review-apply', 'complete']);
 const failureCodes = new Set([
@@ -45,7 +45,6 @@ export function projectDeepCleanSafeDiagnostic(record) {
         projected.mode = {
             processingMode: ['program', 'program-ai'].includes(record.mode.processingMode) ? record.mode.processingMode : '',
             programApplyPolicy: ['direct', 'review'].includes(record.mode.programApplyPolicy) ? record.mode.programApplyPolicy : '',
-            messageAiScope: ['body', 'whole-message'].includes(record.mode.messageAiScope) ? record.mode.messageAiScope : '',
             model: String(record.mode.model || ''),
         };
     }
@@ -99,7 +98,6 @@ export function createDeepCleanSafeDiagnostic({
         record.mode = {
             processingMode: String(input.processingMode || ''),
             programApplyPolicy: String(input.programApplyPolicy || ''),
-            messageAiScope: String(input.messageAiScope || ''),
             model: String(input.aiConnection?.model || ''),
         };
         record.resources = {
@@ -153,14 +151,14 @@ function writeStore(store, storage) {
 
 export function recordDeepCleanSuccess(record, storage = globalThis.localStorage) {
     const safeRecord = projectDeepCleanSafeDiagnostic(record);
-    if (!safeRecord || safeRecord.outcome !== 'success') throw new Error('A safe Deep Clean success diagnostic is required.');
+    if (!safeRecord || safeRecord.outcome !== 'success') throw new Error('缺少可用的清理成功诊断记录。');
     const store = readDeepCleanDiagnostics(storage);
     return writeStore({ ...store, lastSuccess: safeRecord }, storage);
 }
 
 export function recordDeepCleanFailure(record, storage = globalThis.localStorage) {
     const safeRecord = projectDeepCleanSafeDiagnostic(record);
-    if (!safeRecord || safeRecord.outcome !== 'failure') throw new Error('A safe Deep Clean failure diagnostic is required.');
+    if (!safeRecord || safeRecord.outcome !== 'failure') throw new Error('缺少可用的清理失败诊断记录。');
     const store = readDeepCleanDiagnostics(storage);
     return writeStore({
         ...store,

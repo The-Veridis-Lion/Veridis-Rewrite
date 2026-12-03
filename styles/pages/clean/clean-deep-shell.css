@@ -1,0 +1,392 @@
+/* 深度净化外壳：遮罩、头部、内容区、选择与配置。标签分组样式留在 01-clean.css。 */
+
+
+/* 遮罩：与编辑规则弹窗同一套压暗+模糊，打开时盖住其余界面。独立元素而非 workspace 伪元素，
+   因为 workspace 带 transform 会让 fixed 伪元素相对自身定位、铺不满视口。
+   两层都挂 .blai-modal-shell 只为借用主题变量作用域（theme.js 已同步 data-theme），
+   壳自身的全屏 flex/padding/背景由下面的 id 规则覆盖。 */
+#blai-deep-clean-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--blai-z-modal);
+    display: none;
+    padding: 0;
+    background: var(--blai-scrim-color);
+    backdrop-filter: blur(var(--blai-scrim-blur));
+    -webkit-backdrop-filter: blur(var(--blai-scrim-blur));
+}
+
+#blai-deep-clean-backdrop.blai-is-open {
+    display: block;
+}
+
+/* 深度净化工作区：与「编辑规则集」弹窗同规格的居中大卡片——宽 560、
+   高 calc(var(--blai-viewport-h) - 28px)，层级紧贴遮罩之上。 */
+#blai-deep-clean-workspace {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: var(--blai-z-modal);
+    padding: 0;
+    width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28)));
+    max-width: var(--blai-size-560);
+    height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    min-width: 0;
+    min-height: 0;
+    display: none;
+    grid-template-rows: auto minmax(0, 1fr);
+    /* .blai-modal-shell 带入的 align/justify:center 在 grid 上会把超高的内容区
+       在行内上下居中，顶出到 header 之上——这里显式改回 stretch 让它待在自己的行里。 */
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+    /* 基础 .blai-modal-shell 的 :not(#id) 链特异性高于普通 ID 规则，
+       必须锁住画布底，否则顶栏与正文之间的空隙会漏出遮罩色。 */
+    background: var(--bg-base) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--text-main);
+    box-sizing: border-box;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    box-shadow: 0 18px 48px color-mix(in srgb, var(--bg-base) 28%, transparent);
+}
+
+#blai-deep-clean-workspace.blai-is-open {
+    display: grid;
+}
+
+/* .blai-modal-shell:not(#blai-tour-layer) 自带 (1,1,0) 的全屏背景/模糊声明。
+   这里只用同级同特异性的后置规则改外观，不抬高基础 id 选择器——否则手机端
+   (1,0,0) 的媒体查询会被压掉，铺不满屏。 */
+#blai-deep-clean-backdrop.blai-modal-shell {
+    padding: 0;
+    background: var(--blai-scrim-color);
+    backdrop-filter: blur(var(--blai-scrim-blur));
+    -webkit-backdrop-filter: blur(var(--blai-scrim-blur));
+}
+
+#blai-deep-clean-workspace.blai-modal-shell {
+    padding: 0;
+    background: var(--bg-base) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+#blai-deep-clean-workspace *, #blai-deep-clean-workspace *::before, #blai-deep-clean-workspace *::after {
+    box-sizing: border-box;
+}
+
+#blai-deep-clean-workspace [hidden] {
+    display: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header {
+    min-height: var(--blai-size-44);
+    /* 与画布同色、不画分隔线；顶栏几何与其它大弹窗共用同一组 token，
+       pad-y 12 > row-gap 8，标题到上下边缘等距，行距不再由子元素 padding 叠加。 */
+    margin-bottom: 0;
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--blai-modal-head-row-gap);
+    border: 0;
+    background: var(--bg-base);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-heading {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    /* 标题与说明的间距跟随顶栏 row-gap，单一来源。 */
+    gap: var(--blai-modal-head-row-gap);
+}
+
+/* 标题左侧返回箭头插槽：无内容时不占位，有内容时与标题垂直居中。 */
+#blai-deep-clean-workspace .blai-deep-clean-header-back {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    border: 0;
+    background: transparent;
+}
+#blai-deep-clean-workspace .blai-deep-clean-header-back:empty {
+    display: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header h2, #blai-deep-clean-workspace .blai-deep-clean-header p, #blai-deep-clean-workspace .blai-deep-clean-content p, #blai-deep-clean-workspace .blai-deep-clean-content h3, #blai-deep-clean-workspace .blai-deep-clean-content h4 {
+    margin: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header h2 {
+    color: var(--text-main);
+    font-size: var(--blai-font-15);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header #blai-deep-clean-description {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    line-height: 1.35;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header-actions {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+/* 右上角统一叉号：纯图标按钮，和导航箭头用同一套图标字号与方形触点。 */
+#blai-deep-clean-workspace .blai-deep-clean-header-icon {
+    width: var(--blai-size-32);
+    min-height: var(--blai-size-32);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-fs-control-icon);
+    box-shadow: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-header-icon:hover {
+    color: var(--text-main);
+}
+
+/* 32px 触点里的 10px 图标默认内缩 11px；把图标推到顶栏内容左右边界，
+   标题紧跟图标，而不是隔着整个按钮盒和 20px 的旧间距。 */
+#blai-deep-clean-workspace .blai-deep-clean-header-back .blai-deep-clean-header-icon {
+    justify-content: flex-start;
+    margin-right: -22px;
+}
+#blai-deep-clean-workspace .blai-deep-clean-header-actions .blai-deep-clean-header-icon {
+    justify-content: flex-end;
+}
+
+/* 内容区回画布底色，内部模块用容器色浮出——与手机端一页化同构。 */
+#blai-deep-clean-workspace .blai-deep-clean-content {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg-base);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-loading, .blai-deep-clean-error, .blai-deep-clean-empty) {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+    line-height: 1.55;
+    text-align: center;
+}
+
+/* 深度清理各阶段底栏按钮（含扫描）与其它对话框底栏共用同一组令牌：
+   字号、字重、内边距、外边距和高度不再在本页另写一套。
+   几何属性所有按钮共用；背景色单独分流，避免通用 :is() 里的复合选择器
+   抬高的特异性压过下方 primary 的主题高亮色规则。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-primary-action, .blai-deep-clean-secondary-action, .blai-deep-clean-actions button, .blai-deep-clean-selection-actions button, .blai-deep-clean-preview-actions button, .blai-deep-clean-review-apply button, .blai-deep-clean-state button) {
+    min-height: var(--blai-modal-btn-height);
+    margin: var(--blai-modal-btn-margin);
+    padding: var(--blai-modal-btn-pad);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    font: inherit;
+    font-size: var(--blai-modal-btn-font-size);
+    font-weight: var(--blai-modal-btn-font-weight);
+    box-shadow: none;
+}
+
+/* 次级按钮用表面底色；主按钮走下方 --accent-color 高亮规则。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-secondary-action, .blai-deep-clean-actions button, .blai-deep-clean-selection-actions button, .blai-deep-clean-preview-actions button, .blai-deep-clean-review-apply button, .blai-deep-clean-state button):not(.blai-deep-clean-primary-action) {
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-primary-action, #blai-deep-clean-workspace .blai-deep-clean-actions .blai-deep-clean-primary-action, #blai-deep-clean-workspace .blai-deep-clean-review-apply button:not(:disabled) {
+    border-color: var(--blai-border-highlight);
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-primary-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace button:disabled {
+    cursor: not-allowed;
+    opacity: .48;
+}
+
+/* 左右两栏：左栏设置，右栏处理的文件；沿用净化页 .blai-clean-columns 的分栏做法。 */
+#blai-deep-clean-workspace .blai-deep-clean-selection {
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow: hidden;
+    background: transparent;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-selection-scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--blai-space-12) var(--blai-space-18);
+}
+
+/* 内容从上到下排布，不左右分栏：设置区在上、处理文件在下，读起来是一条直线。 */
+#blai-deep-clean-workspace .blai-deep-clean-two-column {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-settings, .blai-deep-clean-resources) {
+    min-width: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-12);
+}
+
+/* 每个模块与工作区同色，只用边框 + 圆角 + 内边距分区。 */
+#blai-deep-clean-workspace .blai-deep-clean-section {
+    min-width: 0;
+    margin-bottom: var(--blai-space-8);
+    padding: var(--blai-space-12) var(--blai-space-14);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    background: transparent;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-section h3 {
+    margin: 0 0 var(--blai-space-8);
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.35;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-section > p {
+    margin-top: var(--blai-space-4);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    line-height: 1.5;
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-input, .blai-deep-clean-select) {
+    width: 100%;
+    min-width: 0;
+    height: var(--blai-size-34);
+    padding: var(--blai-input-pad-inline-compact);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-10);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-font-11);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--blai-space-10);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-option {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-4);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-option > :is(span, legend) {
+    padding: 0;
+    color: var(--text-main);
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-bold);
+}
+
+/* 处理模式仅两项，紧凑横排即可，不需要等宽拉伸占满整行。 */
+#blai-deep-clean-workspace .blai-deep-clean-mode-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--blai-space-6) var(--blai-space-12);
+}
+
+/* 「清理被隐藏的楼层」勾选行：与处理模式同处右侧列，文字 + 复选框一行，不加额外卡片。 */
+#blai-deep-clean-workspace .blai-deep-clean-option.blai-deep-clean-hidden-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle > span {
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-normal);
+}
+
+/* 复选框自绘：勾只用 background-image 画一份，不用伪元素——避免与主题注入的勾叠加成两个。 */
+/* 与主题其它自绘复选框同规格：15px、1.5px 边框、4px 圆角，不用偏大的 6px。 */
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle input[type="checkbox"] {
+    width: var(--blai-size-15);
+    height: var(--blai-size-15);
+    min-width: var(--blai-size-15);
+    margin: var(--blai-space-1) 0 0;
+    flex: 0 0 var(--blai-size-15);
+    appearance: none;
+    -webkit-appearance: none;
+    border: var(--blai-border-1-5) solid color-mix(in srgb, var(--text-main) 34%, var(--border-color));
+    border-radius: var(--blai-radius-4);
+    background: var(--bg-surface);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: var(--blai-size-10);
+    outline: none;
+    box-shadow: none;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+/* 主题给原生复选框注入 ::before 勾，与自绘勾叠加——先清空，再只在 :checked 上画统一字形。 */
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle input[type="checkbox"]::before,
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle input[type="checkbox"]::after {
+    content: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle input[type="checkbox"]:checked {
+    border-color: var(--blai-border-highlight);
+    background-color: var(--accent-color);
+    background-image: none;
+}
+
+/* 勾号跟随主题 accent-contrast，与通用复选框同一套 FA 字形，避免浅色主题上看不清。 */
+#blai-deep-clean-workspace .blai-deep-clean-hidden-toggle input[type="checkbox"]:checked::after {
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: var(--blai-weight-icon);
+    color: var(--accent-contrast);
+    font-size: var(--blai-font-10);
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+

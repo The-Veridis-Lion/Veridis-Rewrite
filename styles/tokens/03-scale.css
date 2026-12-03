@@ -1,0 +1,425 @@
+/* 尺寸刻度：间距、字号、圆角、边框与控件尺寸的唯一来源。
+   组件与页面样式一律 var() 引用，不再写字面量 px。
+   需要新数值时先在本表找近似值；确实没有，再在这里追加并在行尾注明用途。 */
+
+:root {
+  /* 挂在 :root 上：弹层、toast、巡览层都不在插件容器内，仍要能取到刻度。 */
+  /* 视口高度：手机端锁 small viewport；软键盘弹出时由 ui/viewportHeight.js
+     临时改成本变量的具体像素值，阻止宿主 interactive-widget=resizes-content 挤压全屏弹窗。 */
+  --blai-viewport-h: 100vh;
+  --blai-viewport-h: 100svh;
+  /* 间距：padding / margin / gap / inset 共用一套刻度。 */
+  --blai-space-neg-2: -2px;
+  --blai-space-neg-1: -1px;
+  --blai-space-1: 1px;
+  --blai-space-2: 2px;
+  --blai-space-3: 3px;
+  --blai-space-4: 4px;
+  --blai-space-5: 5px;
+  --blai-space-6: 6px;
+  --blai-space-7: 7px;
+  --blai-space-8: 8px;
+  --blai-space-9: 9px;
+  --blai-space-10: 10px;
+  --blai-space-11: 11px;
+  --blai-space-12: 12px;
+  --blai-space-13: 13px;
+  --blai-space-14: 14px;
+  --blai-space-15: 15px;
+  --blai-space-16: 16px;
+  --blai-space-17: 17px;
+  --blai-space-18: 18px;
+  --blai-space-20: 20px;
+  --blai-space-22: 22px;
+  --blai-space-24: 24px;
+  --blai-space-26: 26px;
+  --blai-space-28: 28px;
+  --blai-space-32: 32px;
+  --blai-space-34: 34px;
+  --blai-space-36: 36px;
+  --blai-space-38: 38px;
+  --blai-space-40: 40px;
+  --blai-space-44: 44px;
+  --blai-space-48: 48px;
+  --blai-space-680: 680px;
+  --blai-space-0: 0;
+
+  /* 手机端页面底部呼吸间距。底部导航在文档流里单独占位、不覆盖滚动区，
+     所以页面只需普通留白，不需要再留一整个导航高度（旧值 84px 造成大空白）。 */
+  --blai-page-bottom-gap: 24px;
+
+  /* 字号：5 档语义刻度。组件只引用语义档，档值在此唯一定义。
+     5 档 = 浅字说明 / 正文 / 容器内次级标题 / 容器标题 / 顶栏标题。
+     旧的数字 token 保留为别名指向对应档位，已有组件引用无需改动即自动收敛。 */
+  --blai-fs-note: 11px;
+  --blai-fs-body: 13px;
+  --blai-fs-sub: 14px;
+  --blai-fs-title: 15px;
+  --blai-fs-hero: 18px;
+  /* 弹窗顶栏控件：文字比正文小半档、图标比标题略大，
+     避免「标题已看清、右侧开关和叉号却像缩了一号」。 */
+  --blai-fs-control: 13px;
+  --blai-fs-control-icon: 16px;
+  /* 深度清理预览正文：连续长文按正文档读，双端同档 13px。
+     不跟随手机 --blai-fs-body 的 +1px 放大，否则手机端比桌面大。 */
+  --blai-fs-deep-preview-body: 13px;
+  /* 紧凑控件标题：比 control 小一档，避免用 calc 拼出 12px 以外的中间值。 */
+  --blai-fs-control-compact: 12px;
+  /* 等宽流程/计数文字：低于浅字档，双端固定，不跟随 5 档整体放大。 */
+  --blai-fs-mono-template: 9px;
+  --blai-fs-mono-counter: 10px;
+
+  /* 旧数字 token → 5 档别名（映射见 docs/font-convergence-plan.md）。 */
+  --blai-font-8: var(--blai-fs-note);
+  --blai-font-9: var(--blai-fs-note);
+  --blai-font-10: var(--blai-fs-note);
+  --blai-font-11: var(--blai-fs-note);
+  --blai-font-11-5: var(--blai-fs-note);
+  --blai-font-12: var(--blai-fs-body);
+  --blai-font-12-5: var(--blai-fs-body);
+  --blai-font-13: var(--blai-fs-body);
+  --blai-font-14: var(--blai-fs-sub);
+  --blai-font-15: var(--blai-fs-title);
+  --blai-font-16: var(--blai-fs-title);
+  --blai-font-17: var(--blai-fs-title);
+  --blai-font-18: var(--blai-fs-hero);
+  --blai-font-20: var(--blai-fs-hero);
+  --blai-font-22: var(--blai-fs-hero);
+  --blai-font-24: var(--blai-fs-hero);
+
+  /* 字重：正文正常 400、按钮等控件中等 500、小标题加粗 600。 */
+  --blai-weight-normal: 400;
+  --blai-weight-medium: 500;
+  --blai-weight-bold: 600;
+  /* Font Awesome 字形专用：'Font Awesome 6 Free' 的 Solid 字形必须 900 才渲染。
+     这不是正文排版字重，只用于图标伪元素，正文一律走上面两类。 */
+  --blai-weight-icon: 900;
+
+  /* 动效节奏：短、快、不回弹；参考 Material Motion 的非对称节奏——退场比进场更短。 */
+ --blai-duration-fast: 80ms;  /* 淡出、菜单、toast 退场 */
+ --blai-duration-base: 120ms; /* 弹窗遮罩淡入、有位移的过渡 */
+ --blai-duration-slow: 140ms; /* 弹卡、toast 与有位移的过渡 */
+ --blai-duration-step: 12ms;  /* 菜单项错峰，按可用方向依次长出 */
+ /* 切页用独立短时长：全屏页面淡入淡出的等待最容易被感知，缩短后仍保留 fade through。 */
+ --blai-duration-page-out: 40ms;
+ --blai-duration-page-in: 80ms;
+  --blai-modal-card-delay: 20ms; /* 弹卡比遮罩晚一拍，形成层次但不拖沓 */
+  --blai-ease-out: cubic-bezier(.22, .61, .36, 1); /* 平滑减速，不过冲回弹 */
+
+  /* 层级阶梯：全部浮层只从这里取值，不要在页面文件里写裸 z-index。
+     从低到高：组件内部 < 页面浮层 < 导览 < 主面板/弹窗 < 菜单浮层 < toast。
+     toast 必须是最高层——透视弹窗（10000000）打开时的提示也要盖得住。 */
+  --blai-z-inner: 1;              /* 组件内部：高亮覆盖层、诊断条 */
+  --blai-z-inner-raised: 3;       /* 同组件内需要再压一层的元素 */
+  --blai-z-page: 10;              /* 页面内局部浮层 */
+  --blai-z-tour: 1000001;         /* 导览遮罩 */
+  --blai-z-panel: 999999;         /* 主面板本体（.blai-purifier-popup） */
+  --blai-z-loading: 9999999;      /* 全局加载遮罩，压在主面板之上 */
+  --blai-z-shell: 10000000;       /* 大弹窗基底（透视 / 规则编辑等） */
+  --blai-z-modal: 10000005;       /* 弹窗之上的次级弹窗 */
+  --blai-z-modal-raised: 10000020;/* 弹窗内需要再抬一层的元素 */
+  --blai-z-menu: 2147483000;      /* 下拉菜单 / 省略号菜单浮层 */
+  --blai-z-toast: 2147483647;     /* toast：最高层，盖住所有弹窗 */
+
+  /* 交互控件的重复几何，收成单一出处：改写一处全站同步，避免各页写各自的字面量。 */
+  --blai-focus-offset: 2px;       /* :focus-visible 描边与控件的间距（按钮/开关/菜单项一致） */
+  --blai-ring-inset: inset 0 0 0 var(--blai-border-1); /* 1px 内描边环，颜色由使用处叠加 */
+  /* 说明按钮与说明气泡：工具页与 API 页共用同一套几何。 */
+  --blai-info-trigger-size: var(--blai-size-18);
+  --blai-info-popover-width: var(--blai-size-280);
+  --blai-info-popover-gap: var(--blai-space-8);
+  --blai-info-popover-pad: var(--blai-space-12);
+  --blai-info-popover-radius: var(--blai-radius-10);
+  /* 纯 CSS 开关：轨道与滑块尺寸只在这里定义，组件文件不再写字面量。 */
+  --blai-switch-track-width: var(--blai-size-32);
+  --blai-switch-track-height: var(--blai-size-18);
+  --blai-switch-knob-size: var(--blai-size-14);
+  /* 自绘复选框：统一尺寸/圆角/对勾字号，全部插件内 checkbox 走这组值。 */
+  --blai-checkbox-size: var(--blai-size-15);
+  --blai-checkbox-radius: var(--blai-radius-4);
+  --blai-checkbox-border-width: var(--blai-border-1-5);
+  --blai-checkbox-check-size: var(--blai-font-9);
+
+  /* 圆角；--blai-radius-full 只用于本就为圆形的元素（色点、开关轨道、进度条、滚动条、圆形图标）。 */
+  /* 语义档位：大组件（Modal 等承载内容的卡片）用 lg，输入类小控件（Button/Input）用 sm，全端同一档。 */
+  --blai-radius-lg: var(--blai-radius-10);
+  --blai-radius-sm: var(--blai-radius-6);
+  /* 输入类控件（输入框 / 文本域 / 下拉框）专用圆角：双端统一 8px，
+     不跟随 --blai-radius-lg 的卡片圆角，也不随手机断点变化。 */
+  --blai-control-radius: 8px;
+  --blai-radius-2: 2px;
+  --blai-radius-3: 3px;
+  --blai-radius-4: 4px;
+  --blai-radius-5: 5px;
+  --blai-radius-6: 6px;
+  --blai-radius-7: 7px;
+  --blai-radius-8: 8px;
+  --blai-radius-9: 9px;
+  --blai-radius-10: 10px;
+  --blai-radius-12: 12px;
+  --blai-radius-13: 13px;
+  --blai-radius-14: 14px;
+  --blai-radius-18: 18px;
+  --blai-radius-20: 20px;
+  --blai-radius-full: 999px;
+
+  /* 边框宽度。 */
+  --blai-border-1: 1px;
+  --blai-border-1-5: 1.5px;
+  --blai-border-2: 2px;
+  --blai-border-3: 3px;
+
+  /* 控件与容器尺寸：按钮、输入框、栅格列宽、面板宽度。 */
+  --blai-size-1: 1px;
+  --blai-size-3: 3px;
+  --blai-size-4: 4px;
+  --blai-size-5: 5px;
+  --blai-size-6: 6px;
+  --blai-size-7: 7px;
+  --blai-size-9: 9px;
+  --blai-size-12: 12px;
+  --blai-size-14: 14px;
+  --blai-size-15: 15px;
+  --blai-size-16: 16px;
+  --blai-size-17: 17px;
+  --blai-size-18: 18px;
+  --blai-size-19: 19px;
+  --blai-size-20: 20px;
+  --blai-size-21: 21px;
+  --blai-size-22: 22px;
+  --blai-size-24: 24px;
+  --blai-size-26: 26px;
+  --blai-size-28: 28px;
+  /* 图标操作组：控件之间统一 20px 可见间距。纯图标按钮 28px 盒装 14px 图标，
+     负 margin 抵消盒内留白，让 gap 直接落在图标边缘；开关等贴边控件不加 inset。
+     带文字的复合控件（如筛选「漏斗 全部 ⌄」）不套 inset，内部仍用 --blai-space-4。 */
+  --blai-icon-action-gap: var(--blai-space-20);
+  --blai-icon-action-inset: calc((var(--blai-size-28) - var(--blai-size-14)) / -2);
+  --blai-size-30: 30px;
+  --blai-size-32: 32px;
+  --blai-size-34: 34px;
+  --blai-size-36: 36px;
+  --blai-size-38: 38px;
+  --blai-size-40: 40px;
+  --blai-size-41: 41px;
+  --blai-size-42: 42px;
+  --blai-size-44: 44px;
+  --blai-size-45: 45px;
+  --blai-size-46: 46px;
+  --blai-size-48: 48px;
+  --blai-size-50: 50px;
+  --blai-size-52: 52px;
+  --blai-size-54: 54px;
+  --blai-size-56: 56px;
+  --blai-size-58: 58px;
+  --blai-size-62: 62px;
+  --blai-size-72: 72px;
+  --blai-size-74: 74px;
+  --blai-size-78: 78px;
+  --blai-size-80: 80px;
+  --blai-size-84: 84px;
+  --blai-size-88: 88px;
+  --blai-size-92: 92px;
+  --blai-size-96: 96px;
+  --blai-size-104: 104px;
+  --blai-size-120: 120px;
+  --blai-size-122: 122px;
+  --blai-size-132: 132px;
+  --blai-size-142: 142px;
+  --blai-size-148: 148px;
+  --blai-size-150: 150px;
+  --blai-size-152: 152px;
+  --blai-size-160: 160px;
+  --blai-size-180: 180px;
+  --blai-size-200: 200px;
+  --blai-size-208: 208px;
+  --blai-size-220: 220px;
+  --blai-size-240: 240px;
+  --blai-size-260: 260px;
+  --blai-size-280: 280px;
+  --blai-size-300: 300px;
+  --blai-size-320: 320px;
+  --blai-size-340: 340px;
+  --blai-size-360: 360px;
+  --blai-size-380: 380px;
+  --blai-size-400: 400px;
+  --blai-size-420: 420px;
+  --blai-size-440: 440px;
+  --blai-size-460: 460px;
+  --blai-size-468: 468px;
+  --blai-size-480: 480px;
+  --blai-size-520: 520px;
+  --blai-size-560: 560px;
+  --blai-size-580: 580px;
+  --blai-size-620: 620px;
+  --blai-size-640: 640px;
+  --blai-size-680: 680px;
+  --blai-size-720: 720px;
+  --blai-size-760: 760px;
+  --blai-size-860: 860px;
+  --blai-size-900: 900px;
+  --blai-size-1180: 1180px;
+  --blai-size-1440: 1440px;
+}
+
+/* 浮层 token 放在 :root，手机端才能用媒体查询只覆盖模糊而不影响压暗值。
+   加载层等特殊情况只覆盖自己的模糊令牌，不再另起一套颜色。 */
+:root {
+  --blai-scrim-alpha: 30%;
+  --blai-scrim-blur: 9px;
+  /* 遮罩用纯黑混合：深色主题下若拿 --text-main（浅色正文）去混，40% 会提亮背景而不是压暗。
+     black 是关键字不依赖主题变量，放在 :root 就能稳定求值，各浮层只引用本 token。 */
+  --blai-scrim-color: color-mix(in srgb, black var(--blai-scrim-alpha), transparent);
+  --blai-loading-blur: 5px;
+
+  /* 尺寸分两档：对话框由内容决定高度，大弹窗桌面定高、手机全屏。 */
+  --blai-dialog-w: var(--blai-size-420);
+  --blai-modal-w: var(--blai-size-560);
+  --blai-modal-h-offset: var(--blai-size-28);
+
+  /* 表单字段标签（分组名称 / 规则列表 / 备注 / 处理方式 / 查找内容 / 替换为 等）功能相同：
+     字号与上下间距收成一组 token，双端一致，避免各弹窗各写内联 style。
+     视觉间距：距上方控件 15px、距下方控件 10px，由标签 margin 唯一决定
+     （字段容器的 gap / margin 全部归零，见 home-breakpoints.css）。 */
+  --blai-field-label-fs: var(--blai-fs-body);
+  --blai-field-label-gap-above: var(--blai-space-15);
+  --blai-field-label-gap-below: var(--blai-space-10);
+}
+
+/* 语义层：组件只引用这一层，改一处全站同步。 */
+#blai-purifier-popup, .blai-modal-shell, #blai-scope-tag-editor-modal, #blai-rule-transfer-modal, #blai-diff-modal, #blai-rule-search-modal, #blai-preset-import-choice-modal, .blai-toast, #blai-loading-overlay, #blai-tour-layer {
+  /* 内容区四周留白：模块卡片内边距、模块之间、模块到边。统一加大一档，避免次级容器贴边。 */
+  --blai-canvas-pad: var(--blai-space-14);
+  /* 模块卡片内边距 */
+  --blai-panel-pad: var(--blai-canvas-pad);
+  /* 紧凑模块（工具页右栏窄卡）内边距 */
+  --blai-panel-pad-tight: var(--blai-space-10);
+  /* 模块与模块之间、上下堆叠卡片之间 */
+  --blai-panel-gap: var(--blai-canvas-pad);
+  /* 反馈页版本提示与表单之间的唯一间距：桌面/手机同值 */
+  --blai-feedback-update-gap: var(--blai-panel-gap);
+  /* 左右分栏之间 */
+  --blai-column-gap: var(--blai-canvas-pad);
+  /* 模块标题块与正文之间 */
+  --blai-head-gap: var(--blai-space-8);
+  /* 模块标题块自身下内边距 */
+  --blai-head-pad: var(--blai-space-12);
+  /* 列表行上下内边距 */
+  --blai-row-pad: var(--blai-space-10);
+
+  /* 输入框内边距统一令牌：单行输入/下拉用 inline，多行文本域用 area。
+     页面与模板不得再写具体 padding，避免弹窗与主页算出不同值。 */
+  --blai-input-pad-inline: 0 var(--blai-space-12);
+  --blai-input-pad-area: var(--blai-space-12) var(--blai-space-14);
+  /* 窄屏下拉：高度只有 32px，横向留白相应收紧 */
+  --blai-input-pad-inline-tight: var(--blai-space-3) var(--blai-space-8);
+  --blai-input-pad-dialog: var(--blai-input-pad-area);
+  --blai-input-pad-inline-compact: var(--blai-input-pad-inline);
+  --blai-input-pad-inline-wide: var(--blai-input-pad-inline);
+
+  /* 按钮内边距：只统一「有背景色的文字按钮」，两档。
+     常规档用于弹窗主/次按钮、工具主按钮、批量与深度净化动作；
+     紧凑档用于工具条等靠 min-height 定高的横向按钮。图标方按钮与纯文字动作不引用。 */
+  --blai-btn-pad-y: var(--blai-space-8);
+  --blai-btn-pad-x: var(--blai-space-12);
+  --blai-btn-pad: var(--blai-btn-pad-y) var(--blai-btn-pad-x);
+  --blai-btn-pad-compact: 0 var(--blai-space-10);
+  /* 弹窗/对话框底部操作按钮：字号、字重、内边距、外边距与高度共用一组令牌。
+     --blai-modal-btn-pad 桌面与手机在各自 :root 里分别定义（见本文件末尾的手机 media），
+     当前取值相同但可独立调整；字号跟随 --blai-fs-control，手机端自动升一档。 */
+  --blai-modal-btn-font-size: var(--blai-fs-control);
+  --blai-modal-btn-font-weight: var(--blai-weight-medium);
+  --blai-modal-btn-pad: var(--blai-btn-pad);
+  --blai-modal-btn-margin: var(--blai-space-0);
+  --blai-modal-btn-height: var(--blai-size-32);
+  /* 弹窗卡片左右留白：底栏按钮、中小弹窗卡片共用同一来源。
+     以前中小弹窗散落 18/22/14 三档，改一处要翻多个 ID 规则，这里统一收口。 */
+  --blai-modal-pad-x: var(--blai-space-20);
+  /* 弹窗顶栏几何：pad-y 是顶栏上下留白，也是顶栏到正文的唯一距离；
+     row-gap 是顶栏内多行之间的距离。结构保证 row-gap < pad-y，
+     且顶栏到正文不再额外叠 margin / 正文 padding，避免出现 24~36px 的大空档。 */
+  --blai-modal-head-pad-y: var(--blai-space-12);
+  --blai-modal-head-pad-x: var(--blai-modal-pad-x);
+  --blai-modal-head-row-gap: var(--blai-space-8);
+
+  /* 开关与同排文字/图标之间的横向间距：全站只有一个值，避免各行疏密不一。 */
+  --blai-switch-gap: var(--blai-space-8);
+  /* 净化透视弹窗：顶栏与工具行视作一组，左右内边距共用同一来源；
+     分隔线颜色也在此收口，筛选展开时由工具行下移到筛选面板下方。 */
+  --blai-diff-inline-pad: var(--blai-space-12);
+  --blai-diff-divider: var(--border-color);
+}
+
+/* 只收窄这组对话框底栏：编辑规则弹窗、子规则编辑底栏与深度清理各阶段动作条
+   继续读 --blai-modal-btn-* 原值，不在此列。桌面 / 手机分别给内边距与侧留白，
+   手机再收一档；数值全部走既有整数刻度，不写小数 px。 */
+:is(
+    #blai-ai-prompt-modal, #blai-ai-additional-modal, #blai-ai-generation-modal,
+    #blai-ai-model-manage-modal, #blai-risk-confirm-modal, #blai-risk-info-modal,
+    #blai-binding-history-modal, #blai-zh-dictionary-modal, #blai-rule-transfer-modal
+) {
+    --blai-dialog-btn-pad: var(--blai-btn-pad);
+    --blai-dialog-btn-height: var(--blai-size-32);
+    --blai-dialog-btn-min-width: var(--blai-size-104);
+    --blai-dialog-actions-gap: var(--blai-space-8);
+    /* 底栏不再额外左右留白：卡片自身已有 padding，再叠一层会让最右按钮离内容边缘多出一截（图2 红框）。
+       与正文贴齐内容区右边缘，pad-x 归零。 */
+    --blai-dialog-actions-pad-x: var(--blai-space-0);
+}
+
+@media (max-width: 600px) {
+:is(
+    #blai-ai-prompt-modal, #blai-ai-additional-modal, #blai-ai-generation-modal,
+    #blai-ai-model-manage-modal, #blai-risk-confirm-modal, #blai-risk-info-modal,
+    #blai-binding-history-modal, #blai-zh-dictionary-modal, #blai-rule-transfer-modal
+) {
+    --blai-dialog-btn-pad: var(--blai-space-6) var(--blai-space-10);
+    --blai-dialog-actions-pad-x: var(--blai-space-0);
+}
+}
+
+/* 手机端 5 档字号：整档比桌面大 1px，浅字也不再压到 11px。 */
+@media (max-width: 600px) {
+:root {
+  --blai-fs-note: 12px;
+  --blai-fs-body: 14px;
+  --blai-fs-sub: 15px;
+  --blai-fs-title: 16px;
+  --blai-fs-hero: 18px;
+  --blai-fs-control: 14px;
+  --blai-fs-control-icon: 18px;
+  --blai-fs-control-compact: 13px;
+  /* 弹窗底部按钮：手机端单独一档，与桌面分离；当前同为 8px 12px。 */
+  --blai-modal-btn-pad: var(--blai-btn-pad);
+  /* 手机端只关模糊，压暗值仍与桌面共用。 */
+  --blai-scrim-blur: 0px;
+}
+
+/* 手机端弹窗卡片与全局页头同档（14px）。必须与桌面 token 用同一选择器列表，
+   否则 .blai-modal-shell 自身的 20px 声明特异性高于 :root，卡片仍读桌面值。 */
+@media (max-width: 600px) {
+#blai-purifier-popup, .blai-modal-shell, #blai-scope-tag-editor-modal, #blai-rule-transfer-modal, #blai-diff-modal, #blai-rule-search-modal, #blai-preset-import-choice-modal, .blai-toast, #blai-loading-overlay, #blai-tour-layer {
+  --blai-modal-pad-x: var(--blai-space-14);
+}
+}
+
+/* 语义令牌定义在 #blai-diff-modal 自身上，手机端覆盖也必须落在同一元素；
+   只写 :root 会被元素自身的声明盖住，量起来仍是桌面值。 */
+@media (max-width: 600px) {
+#blai-diff-modal {
+  --blai-diff-inline-pad: var(--blai-space-8);
+}
+}
+
+/* 手机端间距与桌面分开管理：在 shell 上覆盖同名语义令牌，
+   组件无需改动，桌面改 :root 也不会连带手机。值为独立档，不用裸 px。 */
+@media (max-width: 600px) {
+#blai-purifier-popup.blai-app-shell {
+  --blai-canvas-pad: var(--blai-space-12);
+  --blai-panel-pad: var(--blai-space-14);
+  --blai-panel-pad-tight: var(--blai-space-12);
+  --blai-panel-gap: var(--blai-space-12);
+  --blai-column-gap: var(--blai-space-12);
+}
+}
+}

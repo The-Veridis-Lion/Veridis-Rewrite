@@ -1,6 +1,6 @@
 /*
- * Owns runtime Chinese variant generation, regex-pattern construction, and text/Rule conversion
- * using an already-installed dictionary. It does not download, verify, cache, or install dictionary packages.
+ * 负责运行时中文变体生成、正则表达式构造，以及使用已安装字典的
+ * 文本/规则转换。它不下载、校验、缓存或安装字典包。
  */
 
 import { zhRuntimeState } from './state.js';
@@ -145,37 +145,3 @@ export function buildChineseVariantPattern(value, options = {}) {
 export function getChineseTextVariantLengths(value, options = {}) {
     return uniqueValues(getChineseTextVariants(value, options).map((variant) => String(variant).length));
 }
-
-export function convertChineseText(value, direction) {
-    const source = String(value ?? '');
-    if (!source || !zhRuntimeState.zhVariantDictionary?.ready) return value;
-    const dictionary = zhRuntimeState.zhVariantDictionary;
-    const entries = direction === 't2s'
-        ? dictionary.index.groups.t2s
-        : dictionary.index.groups.s2t;
-    return convertByEntries(source, entries);
-}
-
-function convertStringArray(values, direction) {
-    return Array.isArray(values) ? values.map((value) => convertChineseText(String(value ?? ''), direction)) : [];
-}
-
-function convertOptionalString(value, direction) {
-    return typeof value === 'string' ? convertChineseText(value, direction) : value;
-}
-
-export function convertRuleListChinese(rules, direction) {
-    return (Array.isArray(rules) ? rules : []).map((rule) => {
-        const nextRule = { ...(rule || {}) };
-        nextRule.name = convertOptionalString(nextRule.name, direction);
-        nextRule.subRules = (Array.isArray(nextRule.subRules) ? nextRule.subRules : []).map((subRule) => ({
-            ...(subRule || {}),
-            targets: convertStringArray(subRule?.targets, direction),
-            replacements: convertStringArray(subRule?.replacements, direction),
-            remark: convertOptionalString(subRule?.remark, direction),
-        }));
-        return nextRule;
-    });
-}
-
-

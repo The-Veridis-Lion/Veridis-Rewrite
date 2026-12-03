@@ -1,0 +1,599 @@
+/* 规则导入选择与转移弹窗。 */
+
+.blai-import-choice-card {
+    width: min(var(--blai-size-460), 94vw);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-36));
+    padding: var(--blai-modal-pad-x);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-12);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.blai-import-choice-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-12);
+}
+
+.blai-import-choice-header .blai-edit-modal-title {
+    margin: 0;
+}
+
+.blai-import-choice-summary {
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-13);
+    line-height: 1.5;
+}
+
+.blai-import-choice-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-8);
+}
+
+.blai-import-choice-btn {
+    min-height: var(--blai-size-42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-8);
+}
+
+#blai-rule-search-modal {
+    z-index: var(--blai-z-modal);
+}
+
+.blai-rule-search-card {
+    width: min(var(--blai-size-580), 96vw);
+    max-height: min(85vh, var(--blai-size-860));
+    border-radius: var(--blai-radius-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.blai-rule-search-header {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+    /* 顶栏留白与大弹窗同源；卡片不再另给一层，避免叠加。 */
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+    flex-shrink: 0;
+}
+
+.blai-rule-search-back {
+    flex: 0 0 var(--blai-size-34);
+    min-width: var(--blai-size-34);
+    width: var(--blai-size-34);
+    min-height: var(--blai-size-34);
+    height: var(--blai-size-34);
+    padding: 0;
+    color: var(--text-main);
+}
+
+.blai-rule-search-field {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.blai-rule-search-field-icon {
+    position: absolute;
+    left: var(--blai-space-14);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-15);
+    pointer-events: none;
+}
+
+.blai-rule-search-field.has-value .blai-rule-search-field-icon {
+    display: none;
+}
+
+.blai-rule-search-input {
+    height: var(--blai-size-44);
+    padding: 0 var(--blai-space-40) 0 var(--blai-space-40);
+    border-radius: var(--blai-radius-10);
+    font-size: var(--blai-font-15);
+    line-height: 44px;
+    white-space: nowrap;
+    overflow-x: auto;
+    text-overflow: clip;
+    scrollbar-width: none;
+}
+
+.blai-rule-search-field.has-value .blai-rule-search-input {
+    padding-left: var(--blai-space-14);
+}
+
+.blai-rule-search-input::-webkit-scrollbar {
+    display: none;
+}
+
+.blai-rule-search-clear {
+    position: absolute;
+    right: var(--blai-space-8);
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: var(--blai-size-28);
+    width: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    color: var(--text-secondary);
+}
+
+#blai-rule-search-modal .blai-rule-search-clear:hover {
+    color: var(--text-main) !important;
+    transform: translateY(-50%) !important;
+}
+
+.blai-rule-search-scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--blai-space-6);
+    padding: var(--blai-space-18) var(--blai-space-16) var(--blai-space-14);
+    flex-shrink: 0;
+}
+
+.blai-rule-search-scope-item {
+    min-height: var(--blai-size-28);
+    padding: 0 var(--blai-space-12);
+    display: inline-flex;
+    align-items: center;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.blai-rule-search-scope-item:hover {
+    color: var(--text-main) !important;
+    border-color: color-mix(in srgb, var(--blai-border-highlight) 42%, var(--border-color)) !important;
+}
+
+.blai-rule-search-scope-item.is-active {
+    background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface));
+    border-color: var(--blai-border-highlight);
+    color: var(--text-main);
+}
+
+.blai-rule-search-body {
+    flex: 1 1 auto;
+    min-height: var(--blai-size-320);
+    padding: var(--blai-space-16);
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--text-main) 2%, transparent);
+}
+
+.blai-rule-search-empty {
+    min-height: var(--blai-size-280);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-8);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.blai-rule-search-empty-icon {
+    font-size: var(--blai-font-24);
+    color: var(--text-secondary);
+}
+
+.blai-rule-search-empty-title {
+    font-size: var(--blai-font-18);
+    font-weight: var(--blai-weight-bold);
+    color: var(--text-main);
+}
+
+.blai-rule-search-empty-text {
+    font-size: var(--blai-font-13);
+    line-height: 1.6;
+}
+
+.blai-rule-search-results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-12);
+}
+
+/* 搜索命中高亮：强调色淡底 + 强调色文字，不用浏览器默认黄底。 */
+.blai-search-mark {
+    background: color-mix(in srgb, var(--accent-color) 26%, transparent);
+    color: var(--accent-color);
+    border-radius: var(--blai-radius-3);
+    padding: 0 var(--blai-space-2);
+    font-weight: var(--blai-weight-bold);
+}
+
+.blai-rule-search-result-card {
+    background: var(--bg-surface);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    padding: var(--blai-space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-6);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--bg-base) 12%, transparent);
+}
+
+.blai-rule-search-result-card.blai-is-disabled {
+    opacity: 0.65;
+}
+
+.blai-rule-search-result-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+}
+
+.blai-rule-search-result-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.4;
+}
+
+.blai-rule-search-menu-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.blai-rule-search-menu-toggle {
+    min-width: var(--blai-size-24);
+    width: var(--blai-size-24);
+    min-height: var(--blai-size-24);
+    height: var(--blai-size-24);
+    padding: 0;
+    color: var(--text-secondary);
+}
+
+/* body 级浮层（src/ui/popover.js）：定位全部由脚本内联 !important 给出。 */
+.blai-rule-search-menu {
+    position: fixed;
+    width: var(--blai-size-148);
+    padding: var(--blai-dropdown-pad);
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    background: var(--blai-dropdown-bg);
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    box-shadow: var(--blai-dropdown-shadow);
+    z-index: var(--blai-z-menu);
+}
+
+.blai-rule-search-menu-item {
+    width: 100%;
+    min-height: var(--blai-dropdown-item-height);
+    border: none;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-dropdown-item-font);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    cursor: pointer;
+}
+
+.blai-rule-search-menu-item + .blai-rule-search-menu-item {
+    border-top: 0;
+}
+
+.blai-rule-search-menu-item:hover {
+    background: var(--blai-dropdown-active-bg) !important;
+    color: var(--blai-dropdown-active-ink) !important;
+}
+
+.blai-rule-search-result-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+    font-size: var(--blai-font-14);
+}
+
+.blai-rule-search-result-preview .blai-source {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.blai-rule-search-result-preview .blai-target {
+    flex: 0 1 38%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media screen and (max-width: 600px) {
+.blai-edit-modal-title {
+    font-size: var(--blai-fs-title);
+}
+
+.blai-subrule-replacement-head {
+    gap: var(--blai-space-6);
+}
+
+.blai-regex-replacement-actions {
+    gap: var(--blai-space-4);
+}
+
+.blai-subrule-mini-btn {
+    padding: var(--blai-space-5) var(--blai-space-8);
+    font-size: var(--blai-font-11);
+}
+
+.blai-regex-replacement-chip-main {
+    max-width: min(var(--blai-size-180), 52vw);
+}
+
+.blai-transfer-actions {
+    flex-wrap: nowrap;
+}
+
+.blai-transfer-actions > .blai-transfer-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: var(--blai-font-12);
+    padding: var(--blai-btn-pad);
+}
+
+.blai-rule-search-header {
+    gap: var(--blai-space-8);
+    /* 同上：顶栏留白只有这一处来源。 */
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+}
+
+.blai-rule-search-back {
+    flex: 0 0 var(--blai-size-32);
+    min-width: var(--blai-size-32);
+    width: var(--blai-size-32);
+    min-height: var(--blai-size-32);
+    height: var(--blai-size-32);
+}
+
+.blai-rule-search-input {
+    height: var(--blai-size-42);
+    font-size: var(--blai-font-16);
+    padding: 0 var(--blai-space-36) 0 var(--blai-space-38);
+}
+
+.blai-rule-search-field-icon {
+    left: var(--blai-space-13);
+    font-size: var(--blai-font-14);
+}
+
+.blai-rule-search-clear {
+    right: var(--blai-space-6);
+}
+
+.blai-rule-search-body {
+    min-height: var(--blai-size-260);
+    padding: var(--blai-space-14) var(--blai-space-12) var(--blai-space-18);
+}
+
+.blai-rule-search-empty {
+    min-height: var(--blai-size-220);
+}
+
+.blai-rule-search-empty-title {
+    font-size: var(--blai-font-16);
+}
+
+.blai-rule-search-result-card {
+    padding: var(--blai-space-12);
+    border-radius: var(--blai-radius-lg);
+}
+
+/* 手机端搜索详情改为两行网格：查找词与替换词各占一整列，长文本自动换行。
+   旧版把替换词压在 38% 窄列里，中文逐字折成竖排，读不出到底替换成了什么。 */
+.blai-rule-search-result-preview {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--blai-space-4) var(--blai-space-8);
+    font-size: var(--blai-font-13);
+}
+.blai-rule-search-result-preview .blai-tag {
+    grid-column: 1;
+    grid-row: 1;
+}
+.blai-rule-search-result-preview .blai-source {
+    grid-column: 2;
+    grid-row: 1;
+}
+.blai-rule-search-result-preview .blai-arrow {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: center;
+}
+.blai-rule-search-result-preview .blai-target {
+    grid-column: 2;
+    grid-row: 2;
+}
+.blai-rule-search-result-preview :is(.blai-source, .blai-target) {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    text-overflow: clip;
+}
+
+.blai-rule-search-menu {
+    width: var(--blai-size-122);
+}
+
+.blai-subrule-modal-body {
+    padding-right: var(--blai-space-2);
+    margin-right: var(--blai-space-neg-2);
+}
+
+#blai-rule-edit-modal .blai-modal-actions > :is(#blai-add-subrule-btn, #blai-edit-save) {
+    /* 不再 flex:1 等分撑满整行：那会让两个按钮各占 171px，手机端显得又宽又空。
+       交回 home-rule-edit-modal.css 的 flex:0 0 auto + min-width:104px，按内容收窄。 */
+    flex: 0 0 auto !important;
+    min-width: var(--blai-size-104) !important;
+}
+
+#blai-modal-sub-target-error {
+    margin-bottom: var(--blai-space-7);
+}
+
+.blai-subrule-close-btn {
+    flex: 0 0 var(--blai-size-34);
+    min-width: var(--blai-size-34);
+    width: var(--blai-size-34);
+    min-height: var(--blai-size-34);
+    height: var(--blai-size-34);
+}
+
+.blai-subrule-footer-save {
+    min-height: var(--blai-size-38);
+    max-height: none;
+    font-size: var(--blai-font-14);
+}}
+
+@media screen and (min-width: 601px) and (max-width: 1024px) {
+#blai-rule-transfer-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: max(var(--blai-space-20), env(safe-area-inset-top)) max(var(--blai-space-20), env(safe-area-inset-right)) max(var(--blai-space-20), env(safe-area-inset-bottom)) max(var(--blai-space-20), env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg-base) 58%, transparent);
+    box-sizing: border-box;
+}
+
+#blai-rule-transfer-modal .blai-transfer-content {
+    width: min(var(--blai-size-480), 100%);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-48));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}}
+
+#blai-edit-subrules-container .blai-mapping-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    min-width: var(--blai-size-45);
+    height: var(--blai-size-21);
+    margin: 0;
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border-radius: var(--blai-radius-full);
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1;
+}
+
+@media screen and (max-width: 600px) {
+#blai-preset-import-choice-modal, #blai-rule-search-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    height: var(--blai-viewport-h);
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    z-index: var(--blai-z-modal);
+}
+
+#blai-preset-import-choice-modal > .blai-import-choice-card, #blai-rule-search-modal > .blai-rule-search-card {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: var(--blai-viewport-h) !important;
+    height: var(--blai-viewport-h) !important;
+    max-height: var(--blai-viewport-h) !important;
+    margin: 0 !important;
+    /* 两种卡片留白来源不同：导入预设靠卡片给留白，规则搜索靠 header 给留白。
+       用局部变量分流，避免为两者各写一条带 !important 的 padding。 */
+    padding: var(--blai-dialog-card-pad) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+}
+
+/* 导入预设：顶栏就是卡片内容本身，留白只能由卡片给。 */
+#blai-preset-import-choice-modal > .blai-import-choice-card {
+    --blai-dialog-card-pad: max(var(--blai-space-14), env(safe-area-inset-top)) max(var(--blai-space-14), env(safe-area-inset-right)) max(var(--blai-space-14), env(safe-area-inset-bottom)) max(var(--blai-space-14), env(safe-area-inset-left));
+}
+
+/* 规则搜索：顶栏 header 已有 pad-y/x，卡片再给 14px 会叠成双层留白，这里只留安全区。 */
+#blai-rule-search-modal > .blai-rule-search-card {
+    --blai-dialog-card-pad: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.blai-edit-modal-title, .blai-edit-field, .blai-edit-modal-body > .blai-field-label, .blai-subrule-field, #blai-add-subrule-btn {
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+#blai-edit-subrules-container {
+    flex: 1 1 auto;
+    min-height: var(--blai-size-120);
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--blai-space-10) 0;
+    padding-right: var(--blai-scrollbar-gutter);
+}}
+
+@media screen and (min-width: 601px) and (max-width: 1024px) {
+#blai-preset-import-choice-modal, #blai-rule-search-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    height: var(--blai-viewport-h);
+    align-items: center;
+    justify-content: center;
+    padding: max(var(--blai-space-20), env(safe-area-inset-top)) max(var(--blai-space-20), env(safe-area-inset-right)) max(var(--blai-space-20), env(safe-area-inset-bottom)) max(var(--blai-space-20), env(safe-area-inset-left));
+    box-sizing: border-box;
+}
+
+#blai-preset-import-choice-modal > .blai-import-choice-card, #blai-rule-search-modal > .blai-rule-search-card {
+    width: min(var(--blai-size-680), 100%);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-48));
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}}
+

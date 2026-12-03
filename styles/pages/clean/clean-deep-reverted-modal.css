@@ -1,0 +1,257 @@
+/* 「已撤销改写」独立弹窗：挂在 body 上，与深度清理工作区同一套居中大卡片规格
+   （宽 560 / 高 viewport-28 / 手机全屏）。列表区吃掉剩余高度并自行滚动。
+   层级必须压过深度清理工作区(--blai-z-modal=10000005)：它本身也是 .blai-modal-shell，
+   基础 z(--blai-z-shell=10000000)低于工作区，会被盖住导致点击无反应。抬到 raised。
+   遮罩独立铺满视口——卡片缩成 560 宽后自身不能再兼作遮罩。 */
+#blai-deep-clean-reverted-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--blai-z-modal-raised);
+    display: none;
+    padding: 0;
+    background: var(--blai-scrim-color);
+    backdrop-filter: blur(var(--blai-scrim-blur));
+    -webkit-backdrop-filter: blur(var(--blai-scrim-blur));
+}
+#blai-deep-clean-reverted-backdrop.blai-modal-shell {
+    padding: 0;
+    background: var(--blai-scrim-color);
+    backdrop-filter: blur(var(--blai-scrim-blur));
+    -webkit-backdrop-filter: blur(var(--blai-scrim-blur));
+}
+#blai-deep-clean-reverted-backdrop.blai-is-open {
+    display: block;
+}
+
+#blai-deep-clean-reverted-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: var(--blai-z-modal-raised);
+    padding: 0;
+    width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28)));
+    max-width: var(--blai-size-560);
+    height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    min-width: 0;
+    min-height: 0;
+    display: none;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: var(--bg-base);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    box-shadow: 0 18px 48px color-mix(in srgb, var(--bg-base) 28%, transparent);
+    color: var(--text-main);
+}
+#blai-deep-clean-reverted-modal.blai-modal-shell {
+    padding: 0;
+    background: var(--bg-base);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+#blai-deep-clean-reverted-modal.blai-is-open {
+    display: grid;
+}
+#blai-deep-clean-reverted-modal *,
+#blai-deep-clean-reverted-modal *::before,
+#blai-deep-clean-reverted-modal *::after {
+    box-sizing: border-box;
+}
+
+/* 顶栏与深度清理工作区同构：标题在左、叉号在右，容器色包裹。 */
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header {
+    min-height: var(--blai-size-58);
+    padding: var(--blai-space-12) var(--blai-space-24);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--blai-space-10);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-surface);
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-close {
+    margin-left: auto;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--blai-space-13);
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header h3,
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header p {
+    margin: 0;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header h3 {
+    color: var(--text-main);
+    font-size: var(--blai-font-15);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header p {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    line-height: 1.35;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-back,
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-close {
+    flex: 0 0 auto;
+    width: var(--blai-size-32);
+    min-height: var(--blai-size-32);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-fs-control-icon);
+    box-shadow: none;
+    cursor: pointer;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-back:hover,
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-close:hover {
+    color: var(--text-main);
+}
+
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-list {
+    min-width: 0;
+    min-height: 0;
+    padding: var(--blai-space-18);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-8);
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--bg-base);
+    scrollbar-width: thin;
+    scrollbar-color: var(--blai-scrollbar-thumb) var(--blai-scrollbar-track);
+}
+/* 手机端铺满可视区：与深度清理工作区同档，去掉桌面居中卡片的尺寸/边框/圆角。 */
+@media (max-width: 600px) {
+#blai-deep-clean-reverted-modal {
+    top: 0;
+    left: 0;
+    transform: none;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    max-width: 100vw;
+    max-height: var(--blai-viewport-h);
+    border: 0;
+    border-radius: 0;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header {
+    min-height: var(--blai-size-54);
+    padding: var(--blai-space-12) var(--blai-space-16);
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--blai-space-2);
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header p {
+    font-size: var(--blai-font-9);
+    line-height: 1.25;
+}
+#blai-deep-clean-reverted-modal .blai-deep-clean-reverted-list {
+    padding: var(--blai-space-12) var(--blai-space-14);
+}
+}
+
+/* 已撤销条目卡片。 */
+.blai-deep-clean-reverted-row {
+    min-width: 0;
+    padding: var(--blai-space-8) var(--blai-space-10);
+    border: var(--blai-border-1) solid var(--blai-border-soft);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+}
+.blai-deep-clean-reverted-row-head {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+}
+.blai-deep-clean-reverted-index {
+    flex: 0 0 auto;
+    width: var(--blai-size-20);
+    height: var(--blai-size-20);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--blai-radius-full);
+    background: color-mix(in srgb, var(--blai-diff-source-manual-color) 16%, transparent);
+    color: var(--blai-diff-source-manual-color);
+    font-size: var(--blai-fs-note);
+    font-variant-numeric: tabular-nums;
+}
+.blai-deep-clean-reverted-source {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--accent-ink);
+    font-size: var(--blai-fs-control);
+}
+.blai-deep-clean-reverted-locate {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+    min-height: var(--blai-size-28);
+    padding: 0 var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    cursor: pointer;
+}
+.blai-deep-clean-reverted-locate:hover {
+    background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+    color: var(--accent-ink);
+}
+.blai-deep-clean-reverted-texts {
+    margin-top: var(--blai-space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-4);
+}
+.blai-deep-clean-reverted-text {
+    display: flex;
+    align-items: baseline;
+    gap: var(--blai-space-6);
+    font-size: var(--blai-fs-deep-preview-body);
+    line-height: 1.6;
+}
+.blai-deep-clean-reverted-label {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+.blai-deep-clean-reverted-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.blai-deep-clean-reverted-value.is-new {
+    color: var(--blai-diff-source-ai-color);
+    text-decoration: line-through;
+}
+.blai-deep-clean-reverted-value.is-old {
+    color: var(--text-main);
+}

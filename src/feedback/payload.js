@@ -1,4 +1,4 @@
-// Owns explicit anonymous feedback payload construction and attachment projection.
+// 负责显式匿名反馈载荷构造与附件投影。
 import { getAppContext } from '../host/appContext.js';
 import { getAiRewriteRuntimeLog } from '../aiRewrite/debug.js';
 import { getDeepCleanDiagnosticSlots, projectDeepCleanSafeDiagnostic } from '../deepClean/diagnostics.js';
@@ -23,13 +23,13 @@ export const feedbackAreas = Object.freeze([
 
 function requiredText(value, fieldName) {
     const text = String(value || '').trim();
-    if (!text) throw new Error(`${fieldName} is required.`);
+    if (!text) throw new Error(`请填写${fieldName}。`);
     return text;
 }
 
 function requiredReaderValue(reader, fieldName) {
     const value = typeof reader === 'function' ? String(reader() || '').trim() : '';
-    if (!value) throw new Error(`${fieldName} is unavailable.`);
+    if (!value) throw new Error(`无法获取${fieldName}。`);
     return value;
 }
 
@@ -90,16 +90,16 @@ export function getFeedbackPayloadReaders() {
 
 export function buildFeedbackPayload(form = {}, selected = {}, readers = getFeedbackPayloadReaders()) {
     const type = String(form.type || '');
-    if (!feedbackTypes.includes(type)) throw new Error('Type is required.');
+    if (!feedbackTypes.includes(type)) throw new Error('请选择反馈类型。');
 
     const area = [...new Set(Array.isArray(form.area) ? form.area : [])];
     if (area.length === 0 || area.some((value) => !feedbackAreas.includes(value))) {
-        throw new Error('At least one valid Area is required.');
+        throw new Error('请至少选择一个涉及区域。');
     }
 
     const mvuSignal = typeof readers.getMvuSignal === 'function' ? readers.getMvuSignal() : '';
     if (mvuSignal !== 'detected' && mvuSignal !== 'not_detected') {
-        throw new Error('MVU signal is unavailable.');
+        throw new Error('无法获取 MVU 集成状态。');
     }
 
     const aiRewriteConfig = readers.getAiRewriteDiagnosticConfig();
@@ -107,14 +107,14 @@ export function buildFeedbackPayload(form = {}, selected = {}, readers = getFeed
         schemaVersion: 1,
         type,
         area,
-        title: requiredText(form.title, 'Title'),
-        details: requiredText(form.details, 'Details'),
+        title: requiredText(form.title, '标题'),
+        details: requiredText(form.details, '详细说明'),
         environment: {
-            pluginVersion: requiredReaderValue(readers.getPluginVersion, 'Plugin version'),
+            pluginVersion: requiredReaderValue(readers.getPluginVersion, '插件版本'),
             veridisCommit: typeof readers.getVeridisCommit === 'function' ? String(readers.getVeridisCommit() || '').trim() : '',
-            sillyTavernVersion: requiredReaderValue(readers.getSillyTavernVersion, 'SillyTavern version'),
-            runtime: requiredReaderValue(readers.getRuntime, 'Runtime'),
-            platform: requiredReaderValue(readers.getPlatform, 'Platform'),
+            sillyTavernVersion: requiredReaderValue(readers.getSillyTavernVersion, '酒馆版本'),
+            runtime: requiredReaderValue(readers.getRuntime, '运行环境'),
+            platform: requiredReaderValue(readers.getPlatform, '系统平台'),
             mvuSignal,
             aiRewrite: {
                 baseUrl: aiRewriteConfig.baseUrl,

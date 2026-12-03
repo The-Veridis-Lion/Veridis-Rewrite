@@ -1,15 +1,17 @@
-// Owns top-level Veridis shell/general UI event binding, directly composes feature binders, and retains cross-feature shell toggles/actions; Rules, Scope, Presets, Deep Clean, Feedback, Diff, AI Settings, Theme, Chinese dictionary, and host lifecycle own their feature business implementations.
+// 负责顶层 Veridis 外壳/通用 UI 事件绑定，直接组合各功能绑定器，并保留跨功能的外壳开关/操作；规则、作用域、预设、深度净化、反馈、差异、AI 设置、主题、中文字典与宿主生命周期各自负责其功能业务实现。
 import { extensionName } from './settings/defaults.js';
 import { getAppContext } from './host/appContext.js';
 import { clearPendingShujukuRewrite } from './shujuku/realtime.js';
-import { showResponsivePage, updateLegacyPurifierWarning } from './ui/shell.js';
-import { applyPresetByName, hasActivePresetUnsavedChanges } from './presets/application.js';
+import { showResponsivePage, updateLegacyPurifierWarning, getResponsivePageSession, restoreResponsivePageSession } from './ui/shell.js';
 import { refreshCharacterBindingUI, updateToolbarUI } from './presets/view.js';
 import { bindPresetEvents } from './presets/events.js';
 import { bindRuleEvents } from './rules/events.js';
 import { closeRuleSearchModal, renderTags } from './rules/view.js';
 import { syncPersonaDescriptionProtectionControl } from './ui/personaProtection.js';
 import { normalizeZhVariantSettings } from './zh/dictionary.js';
+import { showConfirmModal } from './ui/notifications.js';
+import { getFadeDuration } from './ui/motion.js';
+import { syncToggleState } from './ui/toggle.js';
 import { bindHostLifecycleEvents } from './host/lifecycleEvents.js';
 import { bindAiSettingsEvents } from './aiRewrite/settingsEvents.js';
 import { bindThemeEvents } from './ui/theme.js';
@@ -19,22 +21,44 @@ import { closeScopeTagsModal, renderScopeTagsModal } from './scope/view.js';
 import { bindDiffEvents } from './diff/events.js';
 import { bindDeepCleanEvents } from './deepClean/events.js';
 import { bindComposerButtonAiRewriteEvent, updateComposerButtonSetting } from './aiRewrite/composerButton.js';
-import { bindFeedbackEvents } from './feedback/events.js';
+import { bindMiniModeEvents, setMiniModeExpandHandler, setMiniModeEnabled, isMiniModeEnabled, isMiniModeActive, enterMiniMode, exitMiniMode } from './ui/miniMode.js';
+import { bindFeedbackEvents, openFeedbackPage } from './feedback/events.js';
+import { bindInfoPopoverEvents } from './ui/infoPopover.js';
 import { bindTourEvents, offerMainTourFirstUse } from './ui/tour.js';
 
 export function bindEvents() {
     const { extension_settings, saveSettingsDebounced, eventSource } = getAppContext();
-    const openPurifier = () => {
+    // 工具栏入口与悬浮球入口共用刷新；仅球态展开恢复上次的页与滚动位置。
+    const refreshPurifierUi = (options = {}) => {
         updateToolbarUI();
         updateLegacyPurifierWarning();
-        showResponsivePage('overview');
+        if (options.restorePage === true) {
+            const session = getResponsivePageSession();
+            if (session) restoreResponsivePageSession(session);
+            else showResponsivePage('overview', { restore: true });
+        } else {
+            showResponsivePage('overview');
+        }
         renderTags();
         renderScopeTagsModal();
-        $('#blai-purifier-popup').css('display', 'grid').hide().fadeIn(200);
+    };
+    const openPurifier = () => {
+        // 从酒馆工具栏打开面板时若还处于悬浮球态，先退出迷你态，
+        // 避免「已经在插件界面」却仍留着一颗悬浮球。
+        if (isMiniModeActive()) {
+            exitMiniMode();
+        } else {
+            refreshPurifierUi();
+            // 进场用 base 节奏（与 --blai-duration-base 一致），退场用 fast，避免整块慢淡出。
+            $('#blai-purifier-popup').css('display', 'grid').hide().fadeIn(getFadeDuration('in'));
+        }
         offerMainTourFirstUse();
     };
     bindComposerButtonAiRewriteEvent(eventSource);
+    setMiniModeExpandHandler(() => refreshPurifierUi({ restorePage: true }));
+    bindMiniModeEvents();
     bindFeedbackEvents();
+    bindInfoPopoverEvents();
     bindTourEvents();
 
     $(document).off('click', '#blai-wand-btn, #blai-wand-btn-panel').on('click', '#blai-wand-btn, #blai-wand-btn-panel', openPurifier);
@@ -44,17 +68,13 @@ export function bindEvents() {
         const pageId = String($(this).attr('data-page-target') || 'overview');
         showResponsivePage(pageId);
         if (pageId === 'clean') renderScopeTagsModal();
+        if (pageId === 'feedback') openFeedbackPage('runtime-log');
     });
 
     $(document).off('click', '#blai-purifier-popup [data-blai-click-proxy]').on('click', '#blai-purifier-popup [data-blai-click-proxy]', function(e) {
         e.preventDefault();
         const selector = String($(this).attr('data-blai-click-proxy') || '');
         const target = selector ? document.querySelector(selector) : null;
-        $('#blai-character-bind-toggle').attr('aria-expanded', 'false');
-        if ($(this).attr('data-blai-toggle-binding') === 'true' && $(this).attr('aria-pressed') === 'true') {
-            document.querySelector('#blai-unbind-current-character')?.click();
-            return;
-        }
         if (target && target.disabled) {
             refreshCharacterBindingUI();
             return;
@@ -62,27 +82,12 @@ export function bindEvents() {
         if (target) target.click();
     });
 
-    $(document).off('click', '#blai-purifier-popup [data-blai-binding-disclosure]').on('click', '#blai-purifier-popup [data-blai-binding-disclosure]', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const $disclosure = $(this);
-        const detailId = String($disclosure.attr('aria-controls') || '');
-        const detail = detailId ? document.getElementById(detailId) : null;
-        if (!detail) return;
-        const shouldExpand = detail.hidden;
-        $('#blai-purifier-popup [data-blai-binding-disclosure]').not(this).attr('aria-expanded', 'false').find('i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
-        $('#blai-purifier-popup .blai-tools-binding-detail').not(detail).prop('hidden', true);
-        detail.hidden = !shouldExpand;
-        $disclosure.attr('aria-expanded', String(shouldExpand));
-        $disclosure.find('i').toggleClass('fa-chevron-up', shouldExpand).toggleClass('fa-chevron-down', !shouldExpand);
-    });
-
     $(document).off('click', '#blai-close-legacy-plugin').on('click', '#blai-close-legacy-plugin', function(e) {
         e.preventDefault();
         updateLegacyPurifierWarning();
         const legacyEntry = document.getElementById('bl-extension-settings-entry') || document.getElementById('bl-wand-btn');
         if (legacyEntry) {
-            $('#blai-purifier-popup').fadeOut(120);
+            $('#blai-purifier-popup').fadeOut(getFadeDuration('out'));
             legacyEntry.scrollIntoView({ behavior: 'smooth', block: 'center' });
             legacyEntry.classList.remove('blai-legacy-target-flash');
             void legacyEntry.offsetWidth;
@@ -92,48 +97,51 @@ export function bindEvents() {
     });
 
     $(document).off('click', '#blai-close-btn').on('click', '#blai-close-btn', () => {
-        if (hasActivePresetUnsavedChanges()) {
-            if (confirm(`预设 "${extension_settings[extensionName].activePreset}" 有未保存的规则或 AI 生成限制改动，是否保存？\n点击【确定】保存，点击【取消】直接关闭放弃改动。`)) {
-                $('#blai-preset-save').click();
-            } else {
-                // 放弃保存时回滚到已保存状态，避免脏数据残留。
-                applyPresetByName(extension_settings[extensionName].activePreset, { skipRender: true });
-            }
+        // 悬浮球模式开关开启时，× 收起为悬浮球；未开启时 × 仍是真正的关闭。
+        if (isMiniModeEnabled()) {
+            enterMiniMode();
+            return;
         }
+        // 改动已由 markRulesDataDirty 的钩子实时写回预设快照，关闭无需再弹「未保存」确认。
         closeRuleSearchModal({ reset: true });
         closeScopeTagsModal({ reset: true });
-        $('#blai-purifier-popup').fadeOut(200);
+        $('#blai-purifier-popup').fadeOut(getFadeDuration('out'));
     });
     const settings = extension_settings[extensionName];
     normalizeZhVariantSettings(settings);
     const syncSkipUserToggle = () => {
-        const enabled = settings.skipUserMessages === true;
-        $('#blai-skip-user-toggle')
-            .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭跳过用户消息' : '开启跳过用户消息')
-            .find('.blai-switch-state')
-            .text(enabled ? '开启' : '关闭');
+        syncToggleState('#blai-skip-user-toggle', settings.skipUserMessages === true, {
+            onTitle: '关闭跳过用户输入',
+            offTitle: '开启跳过用户输入',
+            stateSelector: '.blai-switch-state',
+        });
     };
     syncSkipUserToggle();
 
     const syncComposerButtonToggle = () => {
-        const enabled = settings.showComposerAiRewriteButton === true;
-        $('#blai-composer-button-toggle')
-            .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭输入框 AI 改写快捷键' : '开启输入框 AI 改写快捷键')
-            .find('.blai-tools-switch-state')
-            .text(enabled ? '开启' : '关闭');
+        syncToggleState('#blai-composer-button-toggle', settings.showComposerAiRewriteButton === true, {
+            onTitle: '关闭 AI 改写快捷键',
+            offTitle: '开启 AI 改写快捷键',
+            ariaLabel: true,
+        });
     };
     syncComposerButtonToggle();
 
+    const syncMiniModeToggle = () => {
+        syncToggleState('#blai-mini-mode-toggle', isMiniModeEnabled(), {
+            onTitle: '关闭悬浮球模式',
+            offTitle: '开启悬浮球模式',
+            ariaLabel: true,
+        });
+    };
+    syncMiniModeToggle();
+
     const syncShujukuAutoRewriteToggle = () => {
-        const enabled = settings.shujukuAutoProgramRewriteEnabled === true;
-        $('#blai-shujuku-auto-rewrite-toggle')
-            .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭 Shujuku 数据库自动净化' : '开启 Shujuku 数据库自动净化')
-            .attr('aria-label', enabled ? '关闭 Shujuku 数据库自动净化' : '开启 Shujuku 数据库自动净化')
-            .find('.blai-tools-switch-state')
-            .text(enabled ? '开启' : '关闭');
+        syncToggleState('#blai-shujuku-auto-rewrite-toggle', settings.shujukuAutoProgramRewriteEnabled === true, {
+            onTitle: '关闭数据库自动净化',
+            offTitle: '开启数据库自动净化',
+            ariaLabel: true,
+        });
     };
     syncShujukuAutoRewriteToggle();
 
@@ -150,6 +158,12 @@ export function bindEvents() {
         const enabled = settings.showComposerAiRewriteButton !== true;
         updateComposerButtonSetting(enabled);
         syncComposerButtonToggle();
+    });
+
+    $(document).off('click', '#blai-mini-mode-toggle').on('click', '#blai-mini-mode-toggle', function(e) {
+        e.preventDefault();
+        setMiniModeEnabled(!isMiniModeEnabled());
+        syncMiniModeToggle();
     });
 
     $(document).off('click', '#blai-skip-user-toggle').on('click', '#blai-skip-user-toggle', function(e) {

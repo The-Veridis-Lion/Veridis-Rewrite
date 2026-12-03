@@ -1,4 +1,4 @@
-/** Owns rendered message-node identity and atomic visual message swapping. It does not own message data mutation, Diff state, or persistence. */
+/** 负责已渲染消息节点的身份与原子化视觉消息替换。它不负责消息数据改写、Diff 状态或持久化。 */
 
 export function getMessageDomNode(index) {
     const chatEl = document.getElementById('chat');

@@ -1,0 +1,195 @@
+/* 标签（分组详情）编辑器弹窗：只在净化页的标签管理里触发。 */
+
+.blai-scope-tag-editor-modal {
+    z-index: var(--blai-z-modal);
+}
+
+/* 内容很少：按对话框处理，宽高随内容收缩，不再固定高度或整屏。 */
+.blai-scope-tag-editor-card {
+    width: min(var(--blai-dialog-w), calc(100vw - var(--blai-size-40)));
+    max-width: var(--blai-dialog-w);
+    height: auto;
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--blai-space-20) var(--blai-space-24);
+    border-radius: var(--blai-radius-lg);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: var(--blai-border-1) solid var(--border-color);
+    box-shadow: 0 24px 60px color-mix(in srgb, var(--bg-base) 28%, transparent);
+    box-sizing: border-box;
+}
+
+/* 需求（首页 2）：分组详情页标题减小、顶栏压扁，按钮不再铺满一行 */
+.blai-scope-tag-editor-title {
+    margin: 0 0 var(--blai-space-14);
+    padding-bottom: var(--blai-space-10);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+    color: var(--text-main);
+    font-size: var(--blai-fs-title);
+    line-height: 1.3;
+    font-weight: var(--blai-weight-bold);
+    text-align: left;
+}
+
+.blai-scope-tag-editor-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-10);
+    margin-bottom: var(--blai-space-24);
+}
+
+.blai-scope-tag-editor-field .blai-field-label {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-font-18);
+    line-height: 1.3;
+    font-weight: var(--blai-weight-bold);
+}
+
+.blai-scope-tag-input {
+    height: var(--blai-size-58);
+    border-radius: var(--blai-radius-10);
+    font-size: var(--blai-font-18);
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+.blai-scope-tag-field-help {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-14);
+    line-height: 1.45;
+}
+
+.blai-scope-tag-editor-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blai-space-18);
+    margin-top: var(--blai-space-26);
+}
+
+.blai-scope-tag-cancel, .blai-scope-tag-confirm {
+    min-width: var(--blai-size-96);
+    min-height: var(--blai-size-56);
+    padding: 0 var(--blai-btn-pad-x);
+    border: none;
+    border-radius: var(--blai-radius-14);
+    font-size: var(--blai-font-18);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1;
+    cursor: pointer;
+    transition: transform var(--blai-duration-slow) var(--blai-ease-out), filter var(--blai-duration-slow) var(--blai-ease-out), background-color var(--blai-duration-slow) var(--blai-ease-out);
+}
+
+.blai-scope-tag-cancel {
+    border: var(--blai-border-1) solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+.blai-scope-tag-confirm {
+    border: var(--blai-border-1) solid var(--blai-border-highlight);
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+}
+
+.blai-scope-tag-cancel:hover, .blai-scope-tag-confirm:hover {
+    filter: brightness(1.03) !important;
+}
+
+.blai-scope-tag-cancel:active, .blai-scope-tag-confirm:active {
+    transform: scale(0.98) !important;
+}
+
+@media screen and (min-width: 601px) {
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-card {
+    width: min(var(--blai-dialog-w), calc(100vw - var(--blai-size-40)));
+    max-width: var(--blai-dialog-w);
+    height: auto;
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-space-18) var(--blai-space-20);
+    border-radius: var(--blai-radius-lg);
+    box-sizing: border-box;
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-title {
+    margin-bottom: var(--blai-space-12);
+    font-size: var(--blai-fs-title);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-field {
+    gap: var(--blai-space-8);
+    margin-bottom: var(--blai-space-16);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-field .blai-field-label {
+    font-size: var(--blai-font-13);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-input {
+    height: var(--blai-size-44);
+    font-size: var(--blai-font-13);
+}
+}
+
+@media screen and (min-width: 1025px) {
+#blai-scope-tag-editor-modal .blai-scope-tag-field-help {
+    font-size: var(--blai-font-12);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-actions {
+    gap: var(--blai-space-10);
+    margin-top: var(--blai-space-18);
+    padding-top: var(--blai-space-12);
+    border-top: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-scope-tag-editor-modal :is(.blai-scope-tag-cancel, .blai-scope-tag-confirm) {
+    min-width: var(--blai-size-78);
+    min-height: var(--blai-size-40);
+    border-radius: var(--blai-radius-sm);
+    font-size: var(--blai-font-13);
+}
+}
+
+@media (max-width: 600px) {
+/* 手机端也走通用对话框：不铺满屏幕，宽高由内容决定，靠通用 .blai-modal-shell 居中。 */
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-title {
+    margin-bottom: var(--blai-space-10) !important;
+    font-size: var(--blai-fs-title) !important;
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-field {
+    gap: var(--blai-space-6);
+    margin-bottom: var(--blai-space-13);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-field .blai-field-label {
+    font-size: var(--blai-font-14);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-input {
+    height: var(--blai-size-38) !important;
+    min-height: var(--blai-size-38) !important;
+    font-size: var(--blai-font-12) !important;
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-field-help {
+    font-size: var(--blai-font-10);
+}
+
+#blai-scope-tag-editor-modal .blai-scope-tag-editor-actions {
+    gap: var(--blai-space-8);
+    margin-top: var(--blai-space-16);
+}
+
+#blai-scope-tag-editor-modal :is(.blai-scope-tag-cancel, .blai-scope-tag-confirm) {
+    min-width: var(--blai-size-72);
+    min-height: var(--blai-size-36);
+    padding: 0 var(--blai-btn-pad-x);
+    border-radius: var(--blai-radius-sm);
+    font-size: var(--blai-font-12);
+}
+}

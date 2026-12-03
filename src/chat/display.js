@@ -1,6 +1,6 @@
 /**
- * Owns host-rendered message refresh and post-render visual settling.
- * It does not mutate authoritative message text or own chat persistence.
+ * 负责宿主渲染消息的刷新与渲染后的视觉稳定。
+ * 它不改写权威消息文本，也不负责聊天持久化。
  */
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';

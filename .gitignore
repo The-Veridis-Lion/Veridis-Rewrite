@@ -1,0 +1,26 @@
+# 临时与验证产物（不进版本库）
+dist/
+tmp/
+temp/
+test/tmp/
+dev/
+screenshots/
+shots/
+_archive/
+
+# 协作过程文件（本地待办，不进版本库）
+todo.md
+
+# 一次性/备份文件
+*.bak
+*.orig
+*.tmp
+*.zip
+final*.js
+
+# 构建生成的 source map（style.css / index.js 本身纳入）
+*.map
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,412 @@
+/* 净化透视弹窗的视觉收尾：主题容器底色、顶栏布局、悬停细腻化。
+   放在 00-diff.css 之后，用于覆盖其中的媒体查询声明。 */
+
+/* 遮罩用中性黑，不用 --bg-base（它可能是接近白的表面色，混出来就是发灰的“怪色”）。 */
+#blai-diff-modal {
+    background: var(--blai-scrim);
+    /* 滚动只允许发生在正文里；遮罩自身不接滚动，避免整卡被顶出视口。
+       clip 不能被程序化滚动，切断 scrollIntoView 顶出整卡的路径。 */
+    overflow: hidden;
+    overflow: clip;
+}
+
+/* 卡片用画布底做「底色」，顶栏与内部模块同色，只靠留白分层。 */
+#blai-diff-modal > .blai-diff-modal-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg-base);
+    box-shadow: 0 12px 30px var(--blai-modal-shadow);
+}
+
+/* 顶栏组吸顶：标题、工具行与勾选操作条是卡片里不收缩的第一行，
+   正文是唯一的滚动容器。flex-shrink:0 + 正文 min-height:0 是双端可靠的
+   关键：只给正文加 overflow 而正文保留 min-height:auto 时，卡片会被正文
+   撑到超过 max-height，于是整卡跟着外层滚，顶栏就“吸不住”。
+   留白只由这里给：pad-y 是顶栏上下内边距（也负责顶栏到正文的距离），
+   row-gap 是内部行距。顶栏组不再叠 margin，正文顶 padding 归零，
+   杜绝工具栏到正文叠成 24~36px。 */
+#blai-diff-modal .blai-diff-sticky-head {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: var(--blai-z-inner-raised);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-modal-head-row-gap);
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+    margin-bottom: 0;
+    background: var(--bg-base);
+}
+
+#blai-diff-modal .blai-diff-modal-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 正文三档字号：只映射到现成的五档语义刻度，手机端整档 +1px 自动生效，
+   不在档位里写裸 px。默认中档，JS 把选择写到 data-diff-font-size 上。 */
+#blai-diff-modal {
+    --blai-diff-font-small: var(--blai-fs-body);
+    --blai-diff-font-medium: var(--blai-fs-title);
+    --blai-diff-font-large: var(--blai-fs-hero);
+}
+#blai-diff-modal[data-diff-font-size="small"] { --blai-diff-body-font-size: var(--blai-diff-font-small); }
+#blai-diff-modal[data-diff-font-size="large"] { --blai-diff-body-font-size: var(--blai-diff-font-large); }
+
+/* 两行顶栏共用的控件几何：第一行图标、第二行导航与筛选统一尺寸与右缘，
+   只在这里定义一次；桌面/手机各自换一个 token 值即可整体收紧。 */
+#blai-diff-modal {
+    --blai-diff-head-control: var(--blai-size-32);
+    --blai-diff-head-gap: var(--blai-space-4);
+}
+
+/* 顶栏两行：标题独占一行；第二行四个功能按钮贴左，⋯ 与 × 贴右。 */
+#blai-diff-modal .blai-diff-modal-header {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    row-gap: var(--blai-space-6);
+}
+
+#blai-diff-modal .blai-diff-modal-title {
+    flex: 0 0 100%;
+}
+
+#blai-diff-modal .blai-diff-header-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+    gap: 0;
+    justify-content: space-between;
+}
+
+#blai-diff-modal :is(.blai-diff-header-primary, .blai-diff-header-trailing) {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+}
+
+#blai-diff-modal .blai-diff-header-btn {
+    padding: var(--blai-space-6) var(--blai-space-8);
+}
+
+/* 悬停改为柔和底色渐显，取消整体放大（原来 scale(1.15) 显得笨重）。 */
+#blai-diff-modal :is(.blai-icon-btn, .blai-diff-modal-close) {
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+#blai-diff-modal :is(.blai-icon-btn, .blai-diff-modal-close):hover {
+    background-color: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface)) !important;
+    color: var(--accent-ink) !important;
+    transform: none;
+}
+
+#blai-diff-modal .blai-diff-baseline-btn {
+    margin-left: var(--blai-space-8);
+}
+
+#blai-diff-modal .blai-diff-modal-close {
+    border-radius: var(--blai-radius-8);
+}
+
+/* 顶栏收成单行：标题在左、动作在右，省掉原来整行按钮占的高度。
+   主操作最多两个常驻，其余进 ⋮；窄屏全部收进 ⋮，只留标题与关闭。
+   标题与问号之间只留一档极小间距，让说明入口紧贴标题。 */
+#blai-diff-modal .blai-diff-modal-header {
+    flex-wrap: nowrap;
+    gap: var(--blai-space-2);
+    /* 顶栏组统一给留白，本行不再自带纵向 padding，避免行距叠加。 */
+    padding: 0;
+}
+
+#blai-diff-modal .blai-diff-modal-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: var(--blai-fs-title);
+}
+
+#blai-diff-modal .blai-diff-header-actions {
+    flex: 0 0 auto;
+    margin-left: auto;
+    gap: var(--blai-space-4);
+    justify-content: flex-end;
+}
+
+/* 顶栏所有控件同一高度、同一中线；文字按钮与图标按钮只差内容，不差外框尺寸。 */
+#blai-diff-modal :is(.blai-diff-header-btn, .blai-diff-menu-toggle, .blai-diff-modal-close) {
+    height: var(--blai-diff-head-control);
+    min-height: var(--blai-diff-head-control);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+#blai-diff-modal .blai-diff-header-btn {
+    padding: 0 var(--blai-space-8);
+    font-size: var(--blai-fs-body);
+}
+
+#blai-diff-modal :is(.blai-diff-menu-toggle, .blai-diff-modal-close) {
+    width: var(--blai-diff-head-control);
+    padding: 0;
+}
+
+/* 第二行右侧导航/筛选与第一行的 ⋮/× 共用同一列：统一尺寸，并把最后一个控件
+   的右边缘锁到卡片内边距，避免两行一个宽一个窄。 */
+#blai-diff-modal .blai-diff-toolbar :is(.blai-diff-nav-btn, .blai-diff-filter-toggle) {
+    width: var(--blai-diff-head-control);
+    height: var(--blai-diff-head-control);
+    min-height: var(--blai-diff-head-control);
+    padding: 0;
+}
+
+#blai-diff-modal .blai-diff-nav,
+#blai-diff-modal .blai-diff-toolbar > .blai-diff-filter-toggle {
+    flex: 0 0 auto;
+    margin-left: 0;
+}
+
+/* 窄屏顶栏：标题居左，⋯ 与 × 贴右；四个主操作镜像项在菜单里，
+   顶栏按钮本身隐藏。判定：标题与首个控件之间无重叠，标题不换行被压。 */
+@media screen and (max-width: 600px) {
+#blai-diff-modal .blai-diff-header-primary {
+    display: none;
+}
+
+#blai-diff-modal .blai-diff-modal-title {
+    /* 不撑满整行：标题保持内容宽度，问号才能紧贴标题右侧；
+       其余空间由 header-actions 的 margin-left:auto 吃掉。
+       字号与其他界面的顶栏标题同档（桌面 15 / 手机 16）。 */
+    flex: 0 1 auto;
+    font-size: var(--blai-fs-title);
+}
+}
+
+/* 工具行单行紧凑排布：来源区可横向滚动，筛选开关与定位固定贴右。
+   顶栏与工具行是一组，不再画分隔线；与正文的分离交给吸顶组的固定 margin。 */
+#blai-diff-modal .blai-diff-toolbar {
+    gap: var(--blai-space-4);
+    /* 顶栏组统一给留白，工具行不再自带上下 padding。 */
+    padding: 0;
+    border-bottom: 0;
+}
+
+#blai-diff-modal .blai-diff-toolbar:has(+ .blai-diff-filter-panel:not([hidden])) {
+    border-bottom: 0;
+}
+
+#blai-diff-modal .blai-diff-filter-panel:not([hidden]) {
+    border-bottom: 0;
+}
+
+/* 说明文字做成浅色提示块：与正文有底色、描边和段距三重区分，
+   不再和「原文 / 改写」正文混成一片。末条不留下方段距。 */
+#blai-diff-modal .blai-diff-modal-content .blai-diff-empty {
+    margin: 0 0 var(--blai-space-12);
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border: var(--blai-border-1) solid color-mix(in srgb, var(--blai-border-highlight) 26%, var(--border-color));
+    border-radius: var(--blai-radius-8);
+    background: color-mix(in srgb, var(--accent-color) 6%, var(--bg-surface));
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+    line-height: 1.6;
+}
+
+#blai-diff-modal .blai-diff-modal-content > .blai-diff-empty:last-child {
+    margin-bottom: 0;
+}
+
+/* 手机端：透视属长文本重内容，用全屏自适应而非居中卡片。
+   本段在 00-diff.css 之后构建，压过其中「85vh 居中 + 圆角边框卡片」的旧写法；
+   旧写法不删是为了平板/桌面仍走那套尺寸。 */
+@media screen and (max-width: 600px) {
+#blai-diff-modal {
+    padding: 0;
+}
+
+#blai-diff-modal > .blai-diff-modal-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: var(--blai-viewport-h);
+    max-height: var(--blai-viewport-h);
+    /* 卡片自身不滚动：顶栏组作为 flex 项固定在顶部，滚动只发生在正文，
+       clip 让卡片不能被程序化滚动，避免手机浏览器把顶栏连同卡片推出可视区。 */
+    overflow: hidden;
+    overflow: clip;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    /* 卡片只留安全区；标题到顶的 12px 由顶栏组的 pad-y 给，避免两层留白相加。 */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* 手机端工具行贴顶、内边距收紧；来源区可横滑，筛选与定位保留触摸区。 */
+#blai-diff-modal .blai-diff-toolbar {
+    gap: var(--blai-space-2);
+    padding: 0;
+    flex-shrink: 0;
+}
+
+#blai-diff-modal .blai-diff-source {
+    gap: var(--blai-space-2);
+    padding: var(--blai-space-4);
+    font-size: var(--blai-font-11);
+}
+
+#blai-diff-modal .blai-diff-filter-chip {
+    padding: var(--blai-space-4) var(--blai-space-8);
+    font-size: var(--blai-font-11);
+}
+
+/* 筛选只留图标：继续跟随两行共用的控件 token，不被带文字的 padding 撑大。 */
+#blai-diff-modal .blai-diff-filter-toggle {
+    width: var(--blai-diff-head-control);
+    height: var(--blai-diff-head-control);
+    min-height: var(--blai-diff-head-control);
+    padding: 0;
+    font-size: var(--blai-font-12);
+}
+
+#blai-diff-modal .blai-diff-filter-panel {
+    /* 展开行与工具行之间只留顶栏组的 row-gap，不再叠自己的下 padding。 */
+    padding: 0;
+}
+
+#blai-diff-modal .blai-diff-nav-btn {
+    width: var(--blai-size-40);
+    height: var(--blai-size-40);
+}
+
+#blai-diff-modal .blai-diff-modal-content {
+    margin: 0;
+    /* 顶栏 pad-y 已负责正文上方 12px，正文自身不再补 top padding。 */
+    padding: 0 var(--blai-space-12) var(--blai-space-8);
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+}
+
+/* ⋮ 菜单里的分隔线：把顶栏动作镜像与偏好项分组，两端都显示。 */
+.blai-diff-menu-divider {
+    height: var(--blai-border-1);
+    background: var(--border-color);
+    margin: var(--blai-space-4) 0;
+}
+
+/* 字号与行距/段距之间的分组线。独立的 class：镜像分隔线会被 openDiffActionsMenu
+   强制隐藏，这条必须一直显示，不与之共用选择器，也不受 portal 后祖先选择器影响。 */
+.blai-diff-menu-typography-divider {
+    height: var(--blai-border-1);
+    background: var(--border-color);
+    margin: var(--blai-space-4) 0;
+}
+
+/* 顶栏动作与 ⋮ 菜单镜像互斥：顶栏外显的不再在菜单里重复一遍。
+   菜单打开时会被 popover.js portal 到 body，因此这里不能用 #blai-diff-modal 祖先
+   或屏幕断点做条件——那些在 portal 后全部失效（曾导致桌面菜单四项重复）。
+   改为：镜像项与分隔线默认隐藏，由 openDiffActionsMenu 按顶栏按钮的
+   实际可见性逐项放出；选择器只依赖菜单自身，挂到哪都生效。 */
+.blai-diff-actions-menu .blai-diff-menu-action,
+.blai-diff-actions-menu .blai-diff-menu-divider {
+    display: none;
+}
+
+@media screen and (max-width: 600px) {
+/* 手机端两行控件一起收紧：保持同一 token、同一右缘，只是整体更小。 */
+#blai-diff-modal {
+    --blai-diff-head-control: var(--blai-size-28);
+    --blai-diff-head-gap: var(--blai-space-2);
+}
+#blai-diff-modal .blai-diff-header-primary,
+#blai-diff-modal .blai-diff-header-actions,
+#blai-diff-modal .blai-diff-toolbar {
+    gap: var(--blai-diff-head-gap);
+}
+/* 手机端把「撤回所选」「撤回」放出来，不再全部收进 ⋮。 */
+#blai-diff-modal .blai-diff-header-primary {
+    display: flex;
+}
+#blai-diff-modal #blai-diff-pick-toggle,
+#blai-diff-modal #blai-diff-revert-toggle {
+    width: auto;
+    min-width: 0;
+    min-height: var(--blai-size-44);
+    padding: 0 var(--blai-space-4);
+    font-size: var(--blai-fs-body);
+}
+/* 手机端 ⋮ 与关闭同样给到 44px 触摸区，与文字按钮一行齐平。 */
+#blai-diff-modal :is(.blai-diff-menu-toggle, .blai-diff-modal-close) {
+    width: var(--blai-diff-head-control);
+    min-width: var(--blai-diff-head-control);
+    height: var(--blai-diff-head-control);
+    min-height: var(--blai-diff-head-control);
+}
+/* 手机端两个主操作都保留完整四字文案；收窄按钮内边距、隐去标题图标给文字让位。 */
+#blai-diff-modal #blai-diff-pick-text,
+#blai-diff-modal #blai-diff-revert-text {
+    display: inline;
+}
+#blai-diff-modal .blai-diff-modal-title > i {
+    display: none;
+}
+/* 手机端纵向留白由顶栏组的 pad-y 统一给，标题行不再自带上下 padding。 */
+
+#blai-diff-modal :is(.blai-diff-header-actions, .blai-diff-header-primary, .blai-diff-header-trailing) {
+    gap: var(--blai-space-3);
+}
+/* 手机端顶栏只留「撤回所选/撤回」，全文模式收进 ⋮：顶栏隐藏、菜单保留镜像，避免两处重复。
+   菜单镜像项的显隐由 openDiffActionsMenu 按顶栏实际可见性处理，不在此用祖先选择器。 */
+#blai-diff-modal #blai-diff-mode-toggle {
+    display: none;
+}
+}
+
+/* 桌面端：标题眼睛图标与来源图例圆点共用一条左侧槽位。
+   两行第一项的图标左缘、文字左缘都从同一条竖线起，不再靠字号差“碰巧对齐”。 */
+@media screen and (min-width: 601px) {
+#blai-diff-modal {
+    --blai-diff-head-icon-slot: var(--blai-size-16);
+}
+#blai-diff-modal .blai-diff-modal-title {
+    gap: var(--blai-diff-head-gap);
+}
+#blai-diff-modal .blai-diff-modal-title > i {
+    flex: 0 0 var(--blai-diff-head-icon-slot);
+    width: var(--blai-diff-head-icon-slot);
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+#blai-diff-modal .blai-diff-source {
+    padding-left: 0;
+}
+#blai-diff-modal .blai-diff-source > i {
+    position: relative;
+    flex: 0 0 var(--blai-diff-head-icon-slot);
+    width: var(--blai-diff-head-icon-slot);
+    height: var(--blai-size-9);
+    background: none;
+}
+#blai-diff-modal .blai-diff-source > i::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: var(--blai-size-9);
+    height: var(--blai-size-9);
+    border-radius: var(--blai-radius-full);
+    background-color: currentColor;
+    transform: translateY(-50%);
+}
+}

@@ -2,7 +2,7 @@ import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { getCurrentChatCompletionPresetName, getSillyTavernContextSnapshot } from '../host/context.js';
 
-// Binding resolution and cleanup semantics; no UI and no persistence scheduling.
+// 绑定解析与清理语义；没有 UI，也不做持久化调度。
 
 export function getPresetBindingUsage(presetName) {
     const { extension_settings } = getAppContext();
@@ -28,24 +28,50 @@ export function getPresetBindingUsage(presetName) {
     return usage;
 }
 
-export function getPresetBindingInspection() {
+/**
+ * 供只读历史面板使用的完整绑定台账：保留预设已删除的条目，
+ * 因为这些条目仍被存储，且仍参与解析清理。
+ */
+export function getPresetBindingHistory() {
     const { extension_settings } = getAppContext();
     const settings = extension_settings[extensionName];
     const presets = settings?.presets || {};
     const characters = getSillyTavernContextSnapshot()?.characters;
-    const characterBindings = Object.entries(settings?.characterBindings || {})
-        .map(([key, presetName]) => {
-            if (!key.startsWith('chid:') || !presets[presetName]) return null;
-            const characterId = key.slice('chid:'.length).trim();
-            const character = Array.isArray(characters) ? characters[characterId] : null;
-            const name = String(character?.name || '').trim();
-            return character && name ? { name, presetName } : null;
-        })
-        .filter(Boolean);
-    const chatCompletionPresetBindings = Object.entries(settings?.chatCompletionPresetBindings || {})
-        .filter(([, presetName]) => !!presets[presetName])
-        .map(([name, presetName]) => ({ name, presetName }));
-    return { characterBindings, chatCompletionPresetBindings };
+    const resolveCharacterName = (key) => {
+        if (!key.startsWith('chid:')) return key;
+        const characterId = key.slice('chid:'.length).trim();
+        const character = Array.isArray(characters) ? characters[characterId] : null;
+        return String(character?.name || '').trim() || `角色 #${characterId}`;
+    };
+    const entries = [];
+    Object.entries(settings?.characterBindings || {}).forEach(([key, presetName]) => {
+        const preset = String(presetName || '');
+        if (!preset) return;
+        entries.push({
+            type: 'character',
+            // 保留原始映射键：显示名可能是角色快照解析出来的，删除时必须按真键操作。
+            key,
+            name: resolveCharacterName(key),
+            presetName: preset,
+            valid: !!presets[preset],
+        });
+    });
+    Object.entries(settings?.chatCompletionPresetBindings || {}).forEach(([name, presetName]) => {
+        const preset = String(presetName || '');
+        if (!preset) return;
+        entries.push({
+            type: 'chatPreset',
+            key: String(name || '').trim(),
+            name: String(name || '').trim(),
+            presetName: preset,
+            valid: !!presets[preset],
+        });
+    });
+    return {
+        entries,
+        hasEntries: entries.length > 0,
+        invalidCount: entries.filter((entry) => !entry.valid).length,
+    };
 }
 
 export function getPresetBindingResolution(characterKey = '', options = {}) {

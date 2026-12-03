@@ -1,4 +1,4 @@
-// Owns the in-memory AI Rewrite task/debug/application runtime state; it does not own generation or apply behavior.
+// 负责内存中的 AI 改写任务/调试/应用运行时状态；不负责生成或应用行为。
 export const aiRewriteState = {
     activeController: null,
     activeTask: null,

@@ -1,0 +1,347 @@
+/* 规则编辑弹窗：头部、字段、语法模式、测试区。 */
+
+/* 需求（首页 2）：编辑规则弹窗顶栏——减字号、压高度。
+   头尾收紧后中间规则列表多出约 40px（实测 343→383，视口高 615）。 */
+#blai-rule-edit-modal .blai-edit-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    margin: 0 0 var(--blai-space-6);
+    padding: 0;
+    border-bottom: 0;
+    flex-shrink: 0;
+}
+
+/* 顶栏两枚图标压到 28px：标题才 18px，控件不应把整行撑到 34px。
+   关闭按钮用强声明压过公用 .blai-icon-btn 的 min-height。 */
+#blai-rule-edit-modal .blai-edit-head-actions .blai-edit-filter-trigger,
+#blai-rule-edit-modal .blai-edit-head-actions .blai-modal-close-x {
+    height: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+}
+
+:is(#blai-rule-edit-modal .blai-edit-head-actions, #blai-subrule-edit-modal .blai-subrule-modal-header) .blai-modal-close-x {
+    width: var(--blai-size-28) !important;
+    min-width: var(--blai-size-28) !important;
+    height: var(--blai-size-28) !important;
+    min-height: var(--blai-size-28) !important;
+}
+
+#blai-rule-edit-modal .blai-edit-modal-head #blai-edit-modal-title {
+    margin: 0 !important;
+    font-size: var(--blai-fs-title) !important;
+    font-weight: var(--blai-weight-bold) !important;
+    line-height: 1.3 !important;
+}
+
+#blai-rule-edit-modal .blai-edit-modal-head #blai-edit-cancel-x {
+    font-size: var(--blai-fs-control);
+    line-height: 1;
+}
+
+/* 顶栏右侧全部字形共用 control 档（桌面 13 / 手机 14），与下方规则行的
+   铅笔、⋯ 同一档；按钮盒仍是 28px，不因为换字号把顶栏撑高。 */
+:is(#blai-rule-edit-modal .blai-edit-head-actions, #blai-subrule-edit-modal .blai-subrule-modal-header) .blai-modal-close-x i {
+    font-size: var(--blai-fs-control);
+    line-height: 1;
+}
+
+/* 两个规则弹窗顶栏的关闭叉号统一：尺寸与垂直居中在这里，字号由
+   home-breakpoints.css 的顶栏统一档给出；边框走 .blai-icon-btn 的基线（none）。 */
+:is(#blai-rule-edit-modal .blai-edit-head-actions, #blai-subrule-edit-modal .blai-subrule-modal-header) .blai-modal-close-x {
+    width: var(--blai-size-28);
+    min-width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    line-height: 1;
+}
+
+/* 需求（首页 2）：编辑规则弹窗底部按钮不再强制铺满一行 */
+#blai-rule-edit-modal .blai-modal-actions {
+    justify-content: flex-end;
+    gap: var(--blai-space-10);
+    margin-top: var(--blai-space-6);
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* 底栏按钮压到 32px：原 38px 上下 padding 占掉一整行高度。 */
+#blai-rule-edit-modal .blai-modal-actions > button {
+    flex: 0 0 auto !important;
+    min-width: var(--blai-size-104) !important;
+    height: var(--blai-size-32) !important;
+    min-height: var(--blai-size-32) !important;
+    padding: var(--blai-modal-btn-pad) !important;
+    font-size: var(--blai-font-13) !important;
+}
+
+/* 需求（首页 1）：规则组合集名称 / 处理方式 两个下拉框字号偏大，收到 13px */
+#blai-rule-edit-modal #blai-edit-name,
+#blai-subrule-edit-modal #blai-modal-sub-rewrite-mode {
+    font-size: var(--blai-font-13) !important;
+    padding: var(--blai-space-9) var(--blai-space-12) !important;
+    height: auto !important;
+    min-height: var(--blai-size-36) !important;
+}
+
+/* 处理方式：两项切换用分段按钮，不用下拉也不做单选圈。
+   保留隐藏 select 作数据锚点，下方内容随 change 切换（AI 模式多一条单条改写要求）。 */
+#blai-subrule-edit-modal .blai-subrule-rewrite-segment {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-4);
+    padding: var(--blai-space-4);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-surface);
+}
+
+#blai-subrule-edit-modal .blai-subrule-rewrite-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+    min-height: var(--blai-size-32);
+    padding: 0 var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--blai-duration-base) var(--blai-ease-out),
+                color var(--blai-duration-base) var(--blai-ease-out);
+}
+
+#blai-subrule-edit-modal .blai-subrule-rewrite-option.is-active {
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+}
+
+/* 名称字段与「映射规则列表」标签的上下留白收紧，让出高度给规则列表。 */
+#blai-rule-edit-modal .blai-edit-field {
+    margin-bottom: var(--blai-space-8);
+}
+
+#blai-rule-edit-modal .blai-edit-field .blai-field-label {
+    line-height: 1.2;
+}
+
+/* 分组级字段标签不抢层级：桌面与手机都保持常规字重。 */
+#blai-rule-edit-modal .blai-edit-field > .blai-field-label,
+#blai-rule-edit-modal .blai-edit-modal-body > .blai-field-label {
+    font-weight: var(--blai-weight-normal);
+}
+
+#blai-rule-edit-modal #blai-edit-name {
+    padding-top: var(--blai-space-6);
+    padding-bottom: var(--blai-space-6);
+    min-height: var(--blai-size-32);
+}
+
+#blai-rule-edit-modal #blai-edit-subrules-container {
+    margin-top: var(--blai-space-6);
+    margin-bottom: var(--blai-space-6);
+}
+
+#blai-rule-edit-modal .blai-edit-modal-title, #blai-subrule-edit-modal .blai-edit-modal-title {
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: 0;
+    color: var(--text-main);
+}
+
+#blai-edit-subrules-container {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-10);
+    min-height: var(--blai-size-160);
+    /* 曾写 max-height:min(420px,50dvh)：手机端它排在整屏弹窗规则之后，把列表硬性截断，
+       body 下半段就成了截图里的大空白；键盘弹出时 50dvh 还会随视口缩到 250px。
+       这里不再限高，让列表吃掉 body 剩余空间并自己滚动。 */
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--blai-space-10) 0;
+    padding-right: var(--blai-space-2);
+    scrollbar-width: none;
+}
+
+#blai-edit-subrules-container .blai-subrule-card {
+    margin: 0;
+    padding: var(--blai-space-12);
+    border-radius: var(--blai-radius-lg);
+    border: var(--blai-border-1) solid var(--border-color);
+    background: transparent;
+    box-shadow: none;
+}
+
+#blai-edit-subrules-container .blai-subrule-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-6);
+    padding-bottom: var(--blai-space-10);
+    margin-bottom: var(--blai-space-10);
+    border-bottom: var(--blai-border-1) dotted color-mix(in srgb, var(--text-main) 35%, color-mix(in srgb, var(--bg-base) 12%, transparent));
+}
+
+#blai-edit-subrules-container .blai-subrule-badges {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: var(--blai-space-8);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+/* 子规则行右侧操作：铅笔 + 下拉菜单（与首页分组顶栏同一套交互） */
+/* 规则行操作组：与首页卡片、标签列表、弹窗顶栏共用 24px 图标间距与 inset 口径。 */
+#blai-edit-subrules-container .blai-subrule-actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: var(--blai-icon-action-gap);
+    margin: 0;
+    padding: 0;
+}
+
+#blai-edit-subrules-container .blai-subrule-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+#blai-edit-subrules-container .blai-subrule-action-btn {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 var(--blai-size-28);
+    width: var(--blai-size-28);
+    min-width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    margin-inline: var(--blai-icon-action-inset);
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-main);
+    font-size: var(--blai-fs-control);
+    cursor: pointer;
+}
+
+#blai-edit-subrules-container .blai-subrule-action-btn > i {
+    width: var(--blai-size-14);
+    text-align: center;
+}
+
+#blai-edit-subrules-container .blai-subrule-action-btn:hover {
+    background: var(--bg-base) !important;
+}
+
+#blai-edit-subrules-container .blai-subrule-action-btn[hidden] {
+    display: none;
+}
+
+/* 编辑弹窗的规则正文保持 13px / 1.5，作为两端统一基准；首页规则卡跟随这个字号。 */
+#blai-edit-subrules-container .blai-subrule-preview {
+    color: var(--text-main);
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.5;
+    word-break: break-all;
+}
+
+#blai-edit-subrules-container .blai-subrule-preview-source {
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-edit-subrules-container :is(.blai-subrule-preview-replacement, .blai-subrule-remark, .blai-subrule-empty) {
+    font-weight: var(--blai-weight-normal);
+}
+
+#blai-edit-subrules-container .blai-subrule-empty {
+    padding: var(--blai-space-20);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+    text-align: center;
+}
+
+/* 底栏按钮上下留白统一由 home-breakpoints.css 的 padding 提供（各 12px），
+   这里只保留 gap，不再单独压 padding-top，否则桌面会变成上 10 / 下 12。 */
+#blai-rule-edit-modal .blai-modal-actions, #blai-subrule-edit-modal .blai-subrule-footer {
+    gap: var(--blai-space-8) !important;
+}
+
+/* 保存规则按钮：用 flex 中线替代 inline-block 基线，文字在底色块内严格垂直居中。 */
+#blai-modal-sub-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* 语法模式胶囊与顶部下拉面板的外观在 components/10-mode-sheet.css 统一定义。 */
+
+#blai-subrule-edit-modal .blai-subrule-modal-header {
+    gap: var(--blai-space-10);
+    align-items: center;
+}
+
+/* 字段间距统一由标签 margin（--blai-field-label-gap-*）决定，这里不再叠加。 */
+#blai-subrule-edit-modal .blai-subrule-field {
+    margin-bottom: 0 !important;
+}
+
+#blai-subrule-edit-modal .blai-textarea {
+    min-height: var(--blai-size-92) !important;
+    resize: vertical !important;
+}
+
+#blai-rule-search-modal .blai-modal-card {
+    width: min(var(--blai-size-520), calc(100vw - var(--blai-size-28)));
+    border-radius: var(--blai-radius-lg);
+}
+
+/* 编辑分组 / 编辑子规则的手机尺寸已收敛到 .blai-modal 语义类（99-mobile.css 整屏）。
+   旧版这里按 ID 写死 width/max-height，特异性盖过语义类导致差 20px 不满屏，已移除。 */
+
+/* 手机顶栏统一为单行网格（定义见 home-breakpoints.css），不再保留旧的模式两行块。 */
+
+/* 手机端：底栏左右内边距进一步收到 12px。高度 32px 与 actions 收紧已提为全局规则。 */
+@media screen and (max-width: 600px) {
+#blai-rule-edit-modal .blai-modal-actions > button {
+    padding: var(--blai-modal-btn-pad) !important;
+}
+
+/* 两个编辑弹窗顶栏：内部上下 padding 对称（--blai-modal-head-pad-y），
+   下方不再叠 margin，标题到弹窗顶与到正文等距。 */
+#blai-rule-edit-modal .blai-edit-modal-head,
+#blai-subrule-edit-modal .blai-subrule-modal-header {
+    margin-bottom: 0;
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #blai-subrule-edit-modal .blai-subrule-rewrite-option {
+        transition: none;
+    }
+}

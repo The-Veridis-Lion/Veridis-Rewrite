@@ -11,7 +11,7 @@ export function classifyHostGenerationStart(type, options, dryRun) {
     return { track: true, mode, reason: '' };
 }
 
-/** Owns one active generation session and host-message binding lifecycle, not AI request contents. */
+/** 负责单次生成会话与宿主消息绑定的生命周期，不涉及 AI 请求内容。 */
 function isAssistantMessage(message) {
     return Boolean(message && typeof message === 'object'
         && message.is_user !== true

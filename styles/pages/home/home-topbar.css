@@ -1,0 +1,460 @@
+/* 首页顶栏、卡片菜单、编辑弹窗筛选与规则搜索框。 */
+
+/* ============================================================
+ * 首页顶栏（语法块式）
+ * 行一：预设下拉 + 规则集五个操作 ---- 右侧统计
+ * ── 分隔线 ──
+ * 行二：规则分组标题    ---- 右侧四个分组工具
+ * ============================================================ */
+#blai-purifier-popup .blai-home-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--blai-z-inner-raised);
+    min-width: 0;
+    display: grid;
+    gap: 0;
+    /* 顶栏只压留白不压字号：上下留白 4px/0，控件高度仍按 30px 保证可点。
+       左右与下方规则卡的 --blai-canvas-pad 同线，避免顶栏文字比卡片内缩一截。 */
+    padding: var(--blai-space-4) var(--blai-canvas-pad) 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+#blai-purifier-popup .blai-home-topbar-row {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--blai-space-8) var(--blai-space-12);
+}
+
+#blai-purifier-popup .blai-home-topbar-row-primary {
+    padding-bottom: var(--blai-space-2);
+}
+
+/* 顶栏内所有控件统一 30px 高，行高与留白共同把整条压薄。 */
+#blai-purifier-popup .blai-home-topbar .blai-home-preset-select {
+    height: var(--blai-size-30);
+    margin: 0 !important;
+    padding: 0 var(--blai-space-24) 0 var(--blai-space-10) !important;
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-preset-field::after {
+    right: var(--blai-space-11);
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button {
+    min-height: var(--blai-size-30);
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-toolbar-button {
+    min-height: var(--blai-size-30);
+    padding: 0 var(--blai-space-9);
+}
+
+/* 行一与行二之间不再画分隔线，只靠行距分区 */
+#blai-purifier-popup .blai-home-topbar-row-secondary {
+    padding: 0 0 var(--blai-space-4);
+    border-top: 0;
+}
+
+#blai-purifier-popup .blai-home-topbar-main {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-10);
+}
+
+#blai-purifier-popup .blai-home-topbar-title {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--blai-space-10);
+}
+
+#blai-purifier-popup .blai-home-topbar-title strong {
+    color: var(--text-main);
+    font-size: var(--blai-font-13);
+    /* 作为分区标题加粗，与右侧普通动作文字区分层级。 */
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: .01em;
+}
+
+#blai-purifier-popup .blai-home-topbar-title span {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    line-height: 1.4;
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions {
+    margin-left: 0;
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+/* 行二最后一个按钮的文字要贴到右边界，与行一统计文字右对齐；
+   只去掉末位按钮的右内边距，其余按钮仍保持左右对称。 */
+#blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > :last-child {
+    padding-right: 0;
+}
+
+@media (max-width: 1120px) {
+    /* 只有行一（预设 / 统计 / 五个操作）在窄屏纵向堆叠；
+       行二「规则分组」标题 + 四个按钮在 600~1120px 仍放得下，必须保持同一行，
+       否则标题右侧的工具会被挤到下一行。 */
+    #blai-purifier-popup .blai-home-topbar-row-primary {
+        align-items: stretch;
+        flex-direction: column;
+        gap: var(--blai-space-10);
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+        margin-left: auto;
+    }}
+
+@media (max-width: 600px) {
+    #blai-purifier-popup .blai-home-topbar {
+        padding: var(--blai-space-5) var(--blai-canvas-pad) 0;
+    }
+
+    /* 行一：预设下拉框在左，统计信息贴最右侧并垂直居中；操作按钮独占下一行。 */
+    #blai-purifier-popup .blai-home-topbar-row-primary {
+        display: grid;
+        grid-template-columns: minmax(0, auto) auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--blai-space-6) var(--blai-space-8);
+    }
+
+    #blai-purifier-popup .blai-home-topbar-main {
+        display: contents;
+    }
+
+    /* 菜单由 popover.js 挂到 body；在网格里保留绝对定位兜底，
+       展开瞬间就不会自动生成第二行把下方画布顶下去。 */
+    #blai-purifier-popup .blai-home-topbar-row-primary .blai-preset-menu {
+        position: absolute;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-preset-field {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    /* 省略号触发器放在预设下拉框右侧，和统计同一行。 */
+    #blai-purifier-popup .blai-preset-actions-toggle {
+        grid-column: 2;
+        grid-row: 1;
+        width: var(--blai-size-30);
+        min-width: var(--blai-size-30);
+        height: var(--blai-size-30);
+        padding: 0;
+        display: inline-grid;
+        place-items: center;
+        border: var(--blai-border-1) solid var(--border-color);
+        border-radius: var(--blai-radius-sm);
+        background: var(--blai-input-bg);
+        color: var(--text-main);
+        font-size: var(--blai-font-13);
+        line-height: 1;
+    }
+
+    #blai-purifier-popup .blai-home-metrics {
+        grid-column: 3;
+        grid-row: 1;
+        width: auto;
+        flex: none;
+        justify-self: end;
+        align-self: center;
+    }
+
+    /* 五个动作按钮在手机端由省略号菜单承接，不再独占第二行。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions {
+        display: none;
+    }
+
+    /* 行二：隐藏浅字副标题，标题居左；四个分组控件移到同一行最右侧并垂直居中。 */
+    #blai-purifier-popup .blai-home-topbar-row-secondary {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--blai-space-8);
+    }
+
+    #blai-purifier-popup .blai-home-topbar-title {
+        align-items: center;
+    }
+
+    #blai-purifier-popup .blai-home-topbar-title span {
+        display: none;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        gap: var(--blai-space-4);
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-button {
+        min-width: 0;
+        padding: 0 var(--blai-space-6);
+        font-size: var(--blai-font-10);
+    }}
+
+/* ---------------------------------------------------------------------------
+ * 需求三 / 需求四 / 需求五 / 需求六 新增界面
+ * 1) 首页规则卡片：左侧铅笔 + 右侧下拉菜单（上移/下移/复制/移动/删除）
+ * 2) 分组详情页顶栏：AI 改写 / 程序改写筛选
+ * 3) 搜索框：放大镜常驻左侧、清空叉号右侧、实时搜索与最近搜索记录
+ * --------------------------------------------------------------------------- */
+
+#blai-purifier-popup .blai-home-card-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+:is(.blai-home-card-menu, .blai-subrule-menu, .blai-subrule-pref-menu) {
+    z-index: var(--blai-z-menu);
+    min-width: var(--blai-size-148);
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+    padding: var(--blai-dropdown-pad);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    box-shadow: var(--blai-dropdown-shadow);
+}
+
+:is(.blai-home-card-menu, .blai-subrule-menu, .blai-subrule-pref-menu)[hidden] {
+    display: none !important;
+}
+
+.blai-rule-menu-item,
+:is(.blai-subrule-menu, .blai-subrule-pref-menu) :is(.blai-subrule-menu-item, .blai-subrule-pref-item) {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    width: 100%;
+    height: var(--blai-dropdown-item-height);
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    border: 0;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-dropdown-item-font);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    cursor: pointer;
+}
+
+/* 分组规则弹窗不再提供上移/下移：按钮保留在 DOM 里但隐藏，事件绑定不受影响。 */
+.blai-subrule-menu-item[hidden] {
+    display: none;
+}
+
+.blai-rule-menu-item i,
+:is(.blai-subrule-menu-item, .blai-subrule-pref-item) i {
+    width: var(--blai-size-14);
+    font-size: var(--blai-font-12);
+    color: var(--text-secondary);
+}
+
+.blai-subrule-pref-item .blai-subrule-pref-check {
+    margin-left: auto;
+    visibility: hidden;
+    color: var(--accent-color);
+}
+
+.blai-subrule-pref-item.is-on .blai-subrule-pref-check {
+    visibility: visible;
+}
+
+.blai-rule-menu-item:hover:not(:disabled),
+:is(.blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) {
+    background: var(--blai-dropdown-active-bg) !important;
+    color: var(--blai-dropdown-active-ink) !important;
+}
+
+/* 高亮态整行换成浅绿底深字；图标/对勾原本固定灰色，在绿底上几乎看不见。
+   跟随当前行文字色，高亮时整行都清晰。 */
+:is(.blai-rule-menu-item, .blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) i,
+:is(.blai-rule-menu-item, .blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) .blai-subrule-pref-check {
+    color: inherit;
+}
+
+.blai-rule-menu-item:disabled,
+.blai-subrule-menu-item:disabled {
+    opacity: 0.42;
+    cursor: default;
+}
+
+:is(.blai-rule-menu-item--danger, .blai-subrule-menu-item--danger) {
+    color: var(--status-danger) !important;
+}
+
+/* 危险项图标跟文字同色（删除项整条红） */
+.blai-rule-menu-item--danger i,
+.blai-subrule-menu-item--danger i {
+    color: var(--status-danger);
+}
+
+.blai-rule-menu-item--danger:hover:not(:disabled),
+.blai-rule-menu-item--danger:hover:not(:disabled) i,
+.blai-subrule-menu-item--danger:hover:not(:disabled),
+.blai-subrule-menu-item--danger:hover:not(:disabled) i {
+    background-color: color-mix(in srgb, var(--status-danger) 16%, var(--bg-surface)) !important;
+    color: var(--status-danger) !important;
+}
+
+/* 编辑规则分组弹窗：筛选收进顶栏，做成下拉，省掉一整行高度。
+   与首页卡片、规则行、标签列表统一：控件之间 20px，筛选内部仍是 4px。 */
+#blai-rule-edit-modal .blai-edit-head-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-icon-action-gap);
+    flex: 0 0 auto;
+}
+
+/* 筛选的几何与配色统一放在 04-home.css 的「下拉」段，这里只保留顶栏排版。 */
+
+/* 搜索框：放大镜常驻左侧、清空叉号右侧 */
+#blai-rule-search-modal .blai-rule-search-field-icon {
+    position: absolute;
+    left: var(--blai-space-14);
+    top: 50%;
+    transform: translateY(-50%);
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-15);
+    pointer-events: none;
+    z-index: var(--blai-z-inner);
+}
+
+#blai-rule-search-modal .blai-rule-search-field.has-value .blai-rule-search-field-icon {
+    display: block;
+}
+
+#blai-rule-search-modal .blai-rule-search-input {
+    padding: 0 var(--blai-space-40) 0 var(--blai-space-40) !important;
+    background: var(--bg-surface) !important;
+    border: var(--blai-border-1) solid var(--border-color) !important;
+}
+
+#blai-rule-search-modal .blai-rule-search-field.has-value .blai-rule-search-input {
+    padding-left: var(--blai-space-40);
+}
+
+/* 搜索框内的叉号必须绝对定位在输入框右端。手机端 99-mobile.css 的 44px 热区规则
+   把 .blai-icon-btn 改成 position:relative，与这里特异性并列且后加载，曾把叉号
+   挤到框外并让 field 从 44px 撑到 72px（放大镜/叉号一起错位）。这里用更高特异性
+   把绝对定位抢回来；热区伪元素仍保留，点击手感不变。 */
+#blai-rule-search-modal .blai-rule-search-field .blai-rule-search-clear {
+    position: absolute;
+    right: var(--blai-space-8);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: var(--blai-z-inner);
+}
+
+/* field 高度只跟输入框一致，绝不被绝对定位的叉号/图标撑高。 */
+#blai-rule-search-modal .blai-rule-search-field {
+    height: var(--blai-size-44);
+}
+
+@media (max-width: 600px) {
+    #blai-rule-search-modal .blai-rule-search-field {
+        height: var(--blai-size-42);
+    }
+}
+
+#blai-rule-search-modal .blai-rule-search-clear[hidden] {
+    display: none;
+}
+
+/* 最近搜索记录 */
+#blai-rule-search-modal .blai-rule-search-history {
+    display: grid;
+    gap: var(--blai-space-8);
+    margin-bottom: var(--blai-space-16);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    color: var(--text-secondary);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-clear {
+    height: var(--blai-size-24);
+    padding: 0 var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-6);
+    background: transparent;
+    color: var(--status-danger);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    cursor: pointer;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blai-space-8);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    overflow: hidden;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-item {
+    max-width: var(--blai-size-200);
+    height: var(--blai-size-28);
+    padding: 0 var(--blai-space-4) 0 var(--blai-space-12);
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-remove {
+    width: var(--blai-size-22);
+    min-width: var(--blai-size-22);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+    cursor: pointer;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-remove:hover {
+    color: var(--status-danger) !important;
+}

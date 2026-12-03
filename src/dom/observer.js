@@ -1,4 +1,4 @@
-/** Owns host DOM observation, Diff-button projection, and chat-input rewriting. Finalized message text is not mutated here. */
+/** 负责宿主 DOM 观察、Diff 按钮投影与聊天输入框改写。最终消息文本不在此处改写。 */
 import { getAppContext } from '../host/appContext.js';
 import { streamingRuntimeState } from '../host/streamingState.js';
 import { programRuntimeState } from '../rules/state.js';

@@ -1,0 +1,21 @@
+/* 下拉菜单项圆角：菜单四方向留白、行间留缝后，每行自带小圆角，
+   高亮块不贴菜单边。圆角值统一取 --blai-dropdown-item-radius，
+   避免像旧版那样为「首末行补角」单列一份清单、漏改一处就露直角。 */
+
+:is(
+    .blai-theme-menu,
+    .blai-native-select-menu,
+    .blai-diff-actions-menu,
+    .blai-clean-tag-menu,
+    .blai-clean-group-menu,
+    .blai-clean-add-menu,
+    .blai-edit-filter-menu,
+    .blai-feedback-area-options,
+    .blai-rule-search-menu,
+    .blai-preset-menu,
+    .blai-home-card-menu,
+    .blai-subrule-menu,
+    .blai-subrule-pref-menu
+)[class] > :is([class], [role]) {
+    border-radius: var(--blai-dropdown-item-radius);
+}

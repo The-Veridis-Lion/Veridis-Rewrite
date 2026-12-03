@@ -1,4 +1,4 @@
-// Rule/input semantics only; no execution or persistence.
+// 只涉及规则/输入语义；不涉及执行或持久化。
 
 export function normalizeRuleActivationWarning(value = '') {
     return String(value ?? '').trim();

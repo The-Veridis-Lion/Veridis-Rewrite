@@ -1,0 +1,191 @@
+/* 首页总览：规则卡、分组卡、批量操作、子规则卡。 */
+
+/* 总览/首页、规则编辑器/搜索/转移，以及预设操作呈现。 */
+
+#blai-purifier-popup .edit-field > span {
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+}
+
+.blai-batch-checkbox-label {
+    display: none;
+    align-items: center;
+    cursor: pointer;
+}
+
+.blai-subrule-card.blai-is-disabled {
+    opacity: 0.56;
+}
+
+/* 视觉方框保持 16px，点击热区用内边距扩到 24px；
+   等量负 margin 抵消，行间距与徽标位置都不变。 */
+.blai-subrule-enable-label {
+    flex: 0 0 auto;
+    margin: calc(-1 * var(--blai-space-4));
+    padding: var(--blai-space-4);
+}
+
+@media screen and (max-width: 600px) {
+    /* 手机上扩到 32px，仍用负 margin 保持视觉布局不变。 */
+    .blai-subrule-enable-label {
+        margin: calc(-1 * var(--blai-space-8));
+        padding: var(--blai-space-8);
+    }
+}
+
+#blai-rule-edit-modal {
+    z-index: var(--blai-z-modal);
+}
+
+#blai-subrule-edit-modal {
+    z-index: var(--blai-z-modal);
+}
+
+/* 移动子规则的弹窗从编辑分组弹窗里打开，层级必须高于它，否则会被盖住 */
+#blai-subrule-transfer-modal {
+    z-index: var(--blai-z-modal);
+}
+
+/* 卡片自身提供统一内边距；里面的 .blai-transfer-content 只是内容层，不再画第二层框。 */
+#blai-subrule-transfer-modal > .blai-subrule-transfer-card {
+    padding: var(--blai-modal-pad-x);
+}
+
+/* 操作区按内容宽度右对齐，避免两个等宽按钮看起来像分段控件。 */
+#blai-subrule-transfer-modal .blai-transfer-actions {
+    justify-content: flex-end;
+    margin-top: var(--blai-space-16);
+}
+
+#blai-subrule-transfer-modal .blai-modal-actions button {
+    flex: 0 0 auto;
+}
+
+#blai-subrule-transfer-modal .blai-transfer-content {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+
+/* 说明文字与下拉框之间留一点呼吸，字号走共享的 body 档。 */
+.blai-subrule-transfer-hint {
+    margin: 0 0 var(--blai-space-12);
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+/* 两步选择：隐藏非当前步骤；用 hidden 属性而非 display 切换，语义与可访问性一致。 */
+.blai-transfer-step[hidden] {
+    display: none;
+}
+
+.blai-edit-modal-card {
+    width: 95%;
+    max-width: var(--blai-size-480);
+    max-height: 85vh;
+    padding: var(--blai-space-20);
+    border-radius: var(--blai-radius-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.blai-edit-modal-title {
+    margin: 0 0 var(--blai-space-10) 0;
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-bold);
+    color: var(--text-main);
+    flex-shrink: 0;
+}
+
+.blai-edit-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-4);
+    margin-bottom: var(--blai-space-12);
+    flex-shrink: 0;
+}
+
+.blai-field-label {
+    font-size: var(--blai-font-13);
+    color: var(--text-secondary);
+}
+
+.blai-subrule-modal-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.blai-subrule-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--blai-space-16);
+    margin-bottom: var(--blai-space-14);
+    padding-bottom: 0;
+    border-bottom: 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+/* 语法模式由顶栏胶囊 + 顶部下拉面板承担，样式见 components/10-mode-sheet.css。 */
+
+#blai-modal-sub-target-error {
+    margin-top: 0;
+    margin-bottom: var(--blai-space-8);
+}
+
+.blai-subrule-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--blai-space-2) var(--blai-space-10) var(--blai-space-2) var(--blai-space-10);
+    margin-right: 0;
+}
+
+.blai-subrule-replacement-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--blai-space-10);
+    margin-bottom: var(--blai-space-6);
+}
+
+.blai-regex-replacement-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.blai-regex-replacement-actions[hidden], .blai-regex-replacement-list[hidden] {
+    display: none !important;
+}
+
+.blai-subrule-mini-btn {
+    min-height: var(--blai-size-28);
+    padding: var(--blai-btn-pad-compact);
+    border-radius: var(--blai-radius-sm);
+    border: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.blai-subrule-mini-btn:hover {
+    background: var(--bg-surface) !important;
+    border-color: var(--blai-border-highlight) !important;
+}

@@ -1,0 +1,34 @@
+/* 扩展入口按钮（魔法棒）与酒馆设置里的抽屉入口。 */
+
+#blai-purifier-popup, #blai-purifier-popup * {
+    text-shadow: none;
+}
+
+#blai-wand-btn {
+    cursor: pointer;
+}
+
+.blai-extension-settings-entry .inline-drawer-content {
+    padding: var(--blai-space-8) 0 var(--blai-space-12);
+}
+
+.blai-extension-open-btn {
+    width: min(var(--blai-size-260), 100%);
+    min-height: var(--blai-size-38);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-8);
+    border-radius: var(--blai-radius-sm);
+    font-size: var(--blai-font-14);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+}
+
+/* 输入框手动 AI 改写按钮不独占一行：酒馆助手给每个脚本组 width:100%，
+   #qr--bar 又 flex-wrap:wrap，于是每个脚本组各占满一行。三个组同属一行
+   快捷按钮，统一按内容宽排列才紧凑；单改插件组仍会被两侧满宽组挤到中间行。
+   对抗对象：酒馆 quick-reply 的 #qr--bar > .qr--buttons { width:100% }。 */
+#qr--bar > .qr--buttons {
+    width: auto !important;
+}

@@ -1,0 +1,794 @@
+/* 通用控件：按钮、输入框、下拉框、开关、复选框、标签徽章。 */
+
+#blai-purifier-popup :is(.field, .clean-row) {
+    min-height: var(--blai-size-38);
+    min-width: 0;
+    border-radius: var(--blai-radius-12);
+    padding: var(--blai-space-8) var(--blai-space-10);
+    background: var(--bg-surface);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--blai-space-8);
+    border: 0;
+    color: var(--text-main);
+    text-align: left;
+}
+
+#blai-purifier-popup .clean-row {
+    border: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-surface);
+}
+
+#blai-purifier-popup .field span, #blai-purifier-popup .row-main strong {
+    min-width: 0;
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#blai-purifier-popup .field small {
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#blai-purifier-popup :is(.text-btn, .mini-btn, .round-btn) {
+    min-height: var(--blai-size-28);
+    border-radius: var(--blai-radius-sm);
+    padding: 0 var(--blai-space-10);
+    display: inline-grid;
+    place-items: center;
+    color: var(--text-main);
+    background: transparent;
+    border: var(--blai-border-1) solid var(--border-color);
+    font-size: var(--blai-font-11);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    box-shadow: none;
+    transition:
+        background-color .16s ease,
+        border-color .16s ease,
+        color .16s ease,
+        opacity .16s ease,
+        transform .12s ease;
+}
+
+#blai-purifier-popup .round-btn {
+    width: var(--blai-size-38);
+    min-width: var(--blai-size-38);
+    height: var(--blai-size-38);
+    border-radius: 50%;
+    padding: 0;
+}
+
+#blai-purifier-popup :is(.text-btn.accent, .mini-btn.accent) {
+    color: var(--accent-contrast);
+    background: var(--accent-color);
+    border-color: transparent;
+}
+
+#blai-purifier-popup button:not(:disabled), #blai-purifier-popup .blai-proxy-field:not(:disabled), .blai-modal-shell button:not(:disabled) {
+    cursor: pointer !important;
+}
+
+#blai-purifier-popup .text-btn:not(.accent):hover, #blai-purifier-popup .mini-btn:not(.accent):hover, #blai-purifier-popup .round-btn:hover, #blai-purifier-popup .field.blai-proxy-field:not(.is-disabled):hover {
+    background: var(--bg-surface) !important;
+    border-color: color-mix(in srgb, var(--blai-border-highlight) 32%, var(--border-color) 68%) !important;
+}
+
+#blai-purifier-popup button:not(:disabled):active, #blai-purifier-popup .field.blai-proxy-field:not(.is-disabled):active, .blai-modal-shell button:not(:disabled):active {
+    transform: translateY(1px) scale(0.985) !important;
+}
+
+/* 绑定项是整行无边框按钮，焦点态由 00-tools.css 改用底色反馈，不画直角外框。 */
+#blai-purifier-popup button:not(.blai-tools-binding-main-action):focus-visible, #blai-modal-shell button:focus-visible {
+    outline: var(--blai-border-2) solid color-mix(in srgb, var(--blai-border-highlight) 62%, transparent) !important;
+    outline-offset: var(--blai-focus-offset) !important;
+}
+
+/*
+ * 输入框 / 下拉框 / 文本域只保留单层高亮：焦点态统一用内阴影描边，
+ * 不再靠 border-color 变色（输入框本身已经没有边框了）。
+ * 之前 outline(2px) + border-color 同时生效会看起来像双层描边，还被外层容器裁掉一圈。
+ */
+#blai-purifier-popup select:focus-visible, #blai-purifier-popup input:focus-visible,
+#blai-purifier-popup textarea:focus-visible, .blai-modal-shell input:focus-visible,
+.blai-modal-shell textarea:focus-visible, .blai-modal-shell select:focus-visible {
+    outline: none !important;
+}
+
+/* 焦点态统一到当前主题高亮色：border 与内描边同源。
+   宿主酒馆对裸 input/textarea:focus 下了 `border-color:主题色 !important`（实测反馈页
+   #blai-feedback-details 聚焦后边框变紫 rgb(157,137,255)），这里用容器 id + !important
+   覆盖成 --blai-border-highlight，避免出现"强调色内环 + 宿主紫外框"两种颜色叠加。
+   选择器覆盖插件内所有输入框/下拉/文本域（含无 .blai-input 类的表单字段）。 */
+#blai-purifier-popup :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus,
+.blai-modal-shell :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus {
+    outline: none !important;
+    border-color: var(--blai-border-highlight) !important;
+    box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
+}
+
+#blai-purifier-popup button:disabled, #blai-purifier-popup .field.blai-proxy-field.is-disabled, .blai-modal-shell button:disabled {
+    opacity: .48 !important;
+    cursor: not-allowed !important;
+    filter: saturate(.72) !important;
+}
+
+#blai-purifier-popup .field.blai-proxy-field.is-active {
+    border-color: color-mix(in srgb, var(--blai-border-highlight) 42%, var(--border-color) 58%);
+    background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface) 86%);
+}
+
+#blai-purifier-popup .row-main {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--blai-space-7);
+}
+
+#blai-purifier-popup .clean-row p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    line-height: 1.45;
+    font-weight: var(--blai-weight-bold);
+}
+
+@media (max-width: 600px) {#blai-purifier-popup .text-btn {
+    min-height: var(--blai-size-32);
+    padding: 0 var(--blai-space-8);
+}}
+
+.blai-legacy-warning {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border: var(--blai-border-1) solid color-mix(in srgb, var(--status-danger) 42%, var(--border-color));
+    border-radius: var(--blai-radius-8);
+    background: color-mix(in srgb, var(--status-danger) 13%, var(--bg-surface));
+    color: var(--text-main);
+}
+
+.blai-legacy-warning[hidden] {
+    display: none;
+}
+
+.blai-legacy-warning-icon {
+    flex: 0 0 auto;
+    color: var(--status-danger);
+    font-size: var(--blai-font-16);
+    line-height: 1;
+}
+
+.blai-legacy-warning-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.blai-legacy-warning-title {
+    font-size: var(--blai-font-13);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.25;
+}
+
+.blai-legacy-warning-text {
+    margin-top: var(--blai-space-2);
+    font-size: var(--blai-font-12);
+    line-height: 1.35;
+    color: var(--text-secondary);
+}
+
+.blai-legacy-warning-action {
+    flex: 0 0 auto;
+    min-height: var(--blai-size-32);
+    padding: var(--blai-btn-pad-compact);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.blai-legacy-warning-action:hover {
+    filter: brightness(1.05) !important;
+}
+
+.blai-legacy-target-flash {
+    animation: blaiLegacyTargetFlash 1.8s ease-out;
+}
+
+@keyframes blaiLegacyTargetFlash {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-danger) 58%, transparent); }
+    35% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-danger) 38%, transparent); }
+    100% { box-shadow: 0 0 0 0 transparent; }}
+
+@media (max-width: 600px) {
+.blai-legacy-warning {
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.blai-legacy-warning-action {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}}
+
+.blai-input, .blai-textarea {
+    width: 100%;
+    padding: var(--blai-input-pad-inline);
+    /* 与自绘下拉触发器同一档圆角，输入框/文本域/下拉框视觉统一。 */
+    border-radius: var(--blai-control-radius);
+    /* 输入框用 1px 边框表达「这里能输入」，填充只做弱区分。
+       边框色取 --border-color，三套主题各自给值，日间 / 夜间 / 跟随酒馆同为边框式。
+       border-box 已声明，加边框不会顶开布局。 */
+    border: var(--blai-border-1) solid var(--border-color);
+    background: var(--blai-input-bg);
+    color: var(--text-main);
+    font-size: var(--blai-font-18);
+    box-sizing: border-box;
+    outline: none;
+    font-family: inherit;
+}
+
+.blai-textarea {
+    padding: var(--blai-input-pad-area);
+    resize: vertical;
+    font-size: var(--blai-font-14);
+    line-height: 1.5;
+}
+
+.blai-input:focus, .blai-textarea:focus,
+:is(#blai-purifier-popup, .blai-modal-shell) :is(.blai-input, .blai-textarea):focus {
+    /* 只染已有的 1px 边框：改颜色不占位，聚焦时不会把周围元素顶开。
+       带容器 id 的选择器用于压过宿主 textarea:focus 的 !important 主题色边框。 */
+    border-color: var(--blai-border-highlight) !important;
+}
+
+.blai-input.blai-invalid, .blai-textarea.blai-invalid {
+    border-color: var(--status-danger);
+}
+
+.blai-field-error {
+    display: none;
+    margin-top: var(--blai-space-6);
+    font-size: var(--blai-font-12);
+    line-height: 1.45;
+    color: var(--status-danger);
+}
+
+.blai-field-error.is-visible {
+    display: block;
+}
+
+.blai-icon-btn {
+    padding: 0 var(--blai-space-10);
+    min-height: var(--blai-size-30);
+    min-width: var(--blai-size-30);
+    font-size: var(--blai-font-13);
+    line-height: 1;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.blai-icon-btn:hover {
+    background: transparent !important;
+    transform: scale(1.15);
+    color: var(--accent-ink) !important;
+}
+
+.blai-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border-radius: var(--blai-radius-4);
+    font-size: var(--blai-font-14);
+    margin-right: var(--blai-space-12);
+    font-weight: var(--blai-weight-bold);
+    color: var(--accent-contrast);
+    min-width: var(--blai-size-50);
+    line-height: 1;
+    margin-top: var(--blai-space-3);
+    flex-shrink: 0;
+}
+
+.blai-badge-compact {
+    font-size: var(--blai-font-10);
+    padding: var(--blai-space-2) var(--blai-space-5);
+    min-width: auto;
+    margin-right: var(--blai-space-6);
+    margin-top: 0;
+}
+
+.blai-select-box {
+    flex: 1 1 auto;
+    min-width: 0;
+    background-color: var(--blai-input-bg);
+    padding: var(--blai-input-pad-inline-wide);
+    border-radius: var(--blai-control-radius);
+    font-size: var(--blai-font-14);
+    color: var(--text-main);
+    cursor: pointer;
+    height: var(--blai-size-40);
+    box-sizing: border-box;
+    border: var(--blai-border-1) solid var(--border-color);
+    outline: none;
+}
+
+.blai-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.blai-checkbox-label input, .blai-batch-checkbox-label input {
+    display: none;
+}
+
+.blai-custom-checkbox {
+    width: var(--blai-size-16);
+    height: var(--blai-size-16);
+    min-width: var(--blai-size-16);
+    min-height: var(--blai-size-16);
+    flex: 0 0 var(--blai-size-16);
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bg-surface);
+    box-sizing: border-box;
+}
+
+.blai-custom-checkbox.blai-square {
+    border-radius: var(--blai-radius-4);
+}
+
+.blai-checkbox-label input:checked + .blai-custom-checkbox {
+    background-color: var(--accent-color);
+    border-color: var(--blai-border-highlight);
+}
+
+.blai-checkbox-label input:checked + .blai-custom-checkbox::after
+{
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: var(--blai-weight-icon);
+    color: var(--accent-contrast);
+    font-size: var(--blai-font-10);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blai-tag {
+    background-color: var(--accent-color);
+    color: var(--accent-contrast);
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border-radius: var(--blai-radius-10);
+    font-size: var(--blai-font-10);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blai-source {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-main);
+    font-weight: var(--blai-weight-normal);
+    display: block;
+    min-width: 0;
+}
+
+.blai-empty-state {
+    opacity: 0.58;
+    width: 100%;
+    text-align: center;
+    font-size: var(--blai-font-13);
+    padding: var(--blai-space-20) 0;
+    color: var(--text-secondary);
+}
+
+/* 弹窗层级：插件内各级弹窗占用 10000004~10000008，而配置/确认对话框是从任意弹窗里
+   弹出的最终层，必须压在所有插件弹窗之上，否则「备注/删除/移动」这类对话框会被
+   打开它的编辑弹窗盖住、点不到。放在 10000020 留出一段余量给后续新增的弹窗层级。 */
+.blai-modal-shell {
+    /* --blai-scrim-color 统一在 tokens/03-scale.css 定义（纯黑 40%），这里只引用。 */
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    padding: max(var(--blai-space-20), env(safe-area-inset-top)) max(var(--blai-space-20), env(safe-area-inset-right)) max(var(--blai-space-20), env(safe-area-inset-bottom)) max(var(--blai-space-20), env(safe-area-inset-left));
+    box-sizing: border-box;
+    z-index: var(--blai-z-shell);
+    flex-direction: column;
+    font-family: inherit;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 从编辑弹窗内再弹出的次级弹窗（子规则编辑）：需压过宿主编辑弹窗。 */
+.blai-modal-shell.blai-modal-shell-raised {
+    z-index: var(--blai-z-modal);
+}
+
+/* 次级弹窗（raised）与对话框由基础层排除压暗，避免叠第二层遮罩。 */
+.blai-modal-shell:not(#blai-tour-layer):not(.blai-modal-shell-raised):not(.blai-no-scrim):not(.blai-plugin-dialog):not(#blai-risk-confirm-modal):not(#blai-risk-info-modal):not(.blai-scrim-suppressed) {
+    background: var(--blai-scrim-color);
+    backdrop-filter: blur(var(--blai-scrim-blur));
+    -webkit-backdrop-filter: blur(var(--blai-scrim-blur));
+}
+
+.blai-modal-shell.blai-is-open {
+    display: flex;
+}
+
+/* 从任意插件弹窗里弹出的最终层：统一对话框（备注/删除/重命名等）与风险确认。
+   这类弹窗由打开它的编辑弹窗触发，必须压在上面，否则遮罩盖住后按钮完全点不到。 */
+.blai-plugin-dialog,
+#blai-risk-confirm-modal,
+#blai-risk-info-modal {
+    z-index: var(--blai-z-modal-raised);
+}
+
+.blai-modal-card {
+    box-sizing: border-box;
+    border-radius: var(--blai-radius-lg);
+    border: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    box-shadow: var(--blai-shadow-lg);
+}
+
+/* 语义尺寸层：基础壳负责定位 / 显示 / 层级 / 遮罩，这两个类只决定卡片尺寸。 */
+.blai-dialog > .blai-modal-card {
+    width: min(var(--blai-dialog-w), calc(100vw - var(--blai-modal-h-offset)));
+    max-width: var(--blai-dialog-w);
+    height: auto;
+    max-height: calc(var(--blai-viewport-h) - var(--blai-modal-h-offset));
+    box-sizing: border-box;
+}
+
+/* 大弹窗外壳不占内边距：留白交给卡片自身的 width/height（视口减 offset）+ flex 居中，
+   与深度清理工作区同构。双类选择器确保压过桌面 media 的单类 padding:clamp(...)。 */
+.blai-modal.blai-modal-shell {
+    padding: 0;
+}
+.blai-modal > .blai-modal-card {
+    width: min(var(--blai-modal-w), calc(100vw - var(--blai-modal-h-offset)));
+    max-width: var(--blai-modal-w);
+    height: calc(var(--blai-viewport-h) - var(--blai-modal-h-offset));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-modal-h-offset));
+    border-radius: var(--blai-radius-lg);
+    box-sizing: border-box;
+}
+
+/* 从其他弹窗里弹出的次级对话框 / 编辑子规则只抬层级，不再叠第二层压暗。
+   子规则弹窗由编辑分组弹窗内打开，底层已有遮罩；再叠一层会让四周明显更暗。 */
+.blai-modal-shell.blai-no-scrim,
+.blai-modal-shell.blai-modal-shell-raised,
+.blai-modal-shell.blai-plugin-dialog,
+.blai-modal-shell#blai-risk-confirm-modal,
+.blai-modal-shell#blai-risk-info-modal {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.blai-modal-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    flex-shrink: 0;
+    margin-top: var(--blai-space-5);
+}
+
+.blai-secondary-btn, .blai-primary-btn {
+    flex: 1;
+    padding: var(--blai-btn-pad);
+    border-radius: var(--blai-radius-sm);
+    cursor: pointer;
+    font-weight: var(--blai-weight-medium);
+}
+
+.blai-secondary-btn:hover {
+    background: var(--bg-surface) !important;
+}
+
+.blai-primary-btn:hover {
+    background: var(--accent-color) !important;
+}
+
+.blai-primary-btn:disabled, .blai-primary-btn.blai-is-disabled {
+    background: var(--bg-surface) !important;
+    color: var(--text-secondary) !important;
+    cursor: not-allowed !important;
+    opacity: 0.7 !important;
+}
+
+.blai-modal-actions .blai-secondary-btn, .blai-modal-actions .blai-primary-btn, .blai-modal-actions button {
+    flex: 1;
+    padding: var(--blai-modal-btn-pad);
+    font-size: var(--blai-modal-btn-font-size);
+    font-weight: var(--blai-modal-btn-font-weight);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--blai-space-6);
+    margin: var(--blai-modal-btn-margin);
+    border-radius: var(--blai-radius-sm);
+}
+
+.blai-plugin-dialog-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-14);
+    width: min(92vw, var(--blai-size-420));
+    max-width: var(--blai-size-420);
+    padding: var(--blai-modal-pad-x);
+    text-align: left;
+}
+
+/* 弹窗正文统一走 body 档。移动端把普通 p 压到 note 档的规则会按 .blai-dialog-body-text 排除，
+   避免说明文字比按钮还小；浅字说明继续用 note 档。 */
+.blai-dialog-body-text {
+    font-size: var(--blai-fs-body);
+}
+
+.blai-plugin-dialog-text {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--text-main);
+    white-space: pre-line;
+    word-break: break-word;
+}
+
+.blai-plugin-dialog-input {
+    width: 100%;
+    box-sizing: border-box;
+    background-color: var(--bg-surface);
+    border: var(--blai-border-1) solid var(--border-color);
+    color: var(--text-main);
+    padding: var(--blai-input-pad-dialog);
+    border-radius: var(--blai-control-radius);
+    font-size: var(--blai-font-14);
+}
+
+/* 焦点只画一层内描边：不要再叠 border-color，否则手机端会看到外框 + 内框两条线。 */
+.blai-plugin-dialog-input:focus {
+    outline: none !important;
+    border-color: transparent !important;
+    box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
+}
+
+.blai-plugin-dialog .blai-modal-actions {
+    justify-content: flex-end;
+    gap: var(--blai-space-10);
+}
+
+/* 确认弹窗按钮按内容宽度成组，不因长文案或窄屏铺满整行（含「清空」确认键）。 */
+.blai-plugin-dialog .blai-modal-actions button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: var(--blai-size-84);
+    padding: var(--blai-modal-btn-pad);
+}
+
+.blai-plugin-dialog button.blai-danger-btn {
+    background: var(--status-danger);
+    border-color: var(--status-danger);
+    color: var(--danger-contrast);
+}
+
+.blai-related-active-icon {
+    color: var(--accent-ink);
+}
+
+.blai-persona-description-protect-toggle:not(.blai-clean-switch) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    margin-left: var(--blai-space-8);
+    padding: var(--blai-space-2) var(--blai-space-7);
+    min-height: var(--blai-size-24);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-6);
+    background: color-mix(in srgb, var(--text-main) 7%, transparent);
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-font-12);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.blai-persona-description-protect-toggle:not(.blai-clean-switch).is-active {
+    border-color: var(--blai-border-highlight);
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+}
+
+.blai-persona-description-protect-toggle:not(.blai-clean-switch):hover {
+    transform: translateY(-1px);
+}
+
+@media screen and (max-width: 600px) {
+
+.blai-select-box {
+    flex: 1 1 0%;
+    width: 100%;
+    min-width: 0;
+    max-width: calc(100vw - var(--blai-size-160));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    display: block;
+    height: var(--blai-size-32);
+    font-size: var(--blai-font-13);
+    padding: var(--blai-input-pad-inline-tight);
+}
+
+.blai-icon-btn {
+    min-height: var(--blai-size-36);
+}
+
+.blai-input, .blai-textarea {
+    font-size: var(--blai-font-14);
+}
+
+.blai-textarea {
+    padding: var(--blai-input-pad-area);
+}
+
+.blai-modal-actions {
+    flex-shrink: 0;
+    flex-grow: 0;
+}
+
+.blai-secondary-btn, .blai-primary-btn {
+    height: auto;
+    min-height: var(--blai-size-32);
+    max-height: var(--blai-size-32);
+}}
+
+/* 主题下拉：点顶栏主题图标弹出，选项复用统一下拉令牌（popover.js 挂到 body，
+   主题变量由它内联到菜单，故这里只引用 --blai-dropdown-* 与被复制的 --accent-color）。 */
+.blai-theme-menu {
+    z-index: var(--blai-z-menu);
+    min-width: var(--blai-size-148);
+    display: none;
+    grid-template-columns: 1fr;
+    gap: var(--blai-dropdown-gap);
+    padding: var(--blai-dropdown-pad);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    box-shadow: var(--blai-dropdown-shadow);
+    box-sizing: border-box;
+}
+
+.blai-theme-menu:not([hidden]) {
+    display: grid;
+}
+
+.blai-theme-menu button {
+    width: 100%;
+    min-height: var(--blai-dropdown-item-height);
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-dropdown-item-font);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    cursor: pointer;
+}
+
+.blai-theme-menu button > i:first-child {
+    flex: 0 0 var(--blai-size-14);
+    width: var(--blai-size-14);
+    color: var(--accent-color);
+    font-size: var(--blai-font-12);
+}
+
+.blai-theme-menu button > span {
+    flex: 1 1 auto;
+}
+
+.blai-theme-menu button > i.blai-theme-menu-check {
+    flex: 0 0 auto;
+    font-size: var(--blai-font-10);
+    opacity: 0;
+}
+
+.blai-theme-menu button.is-active > i.blai-theme-menu-check {
+    opacity: 1;
+}
+
+.blai-theme-menu button:hover,
+.blai-theme-menu button:focus-visible {
+    background: var(--blai-dropdown-active-bg);
+    color: var(--blai-dropdown-active-ink);
+}
+
+.blai-theme-menu button:hover > i:first-child,
+.blai-theme-menu button:focus-visible > i:first-child {
+    color: inherit;
+}
+
+/* 滑动开关：纯 CSS 轨道 + 滑块，不依赖 Font Awesome / SVG。
+   页面只保留一个空 track 节点，开启态由父级 :checked / aria-pressed / .is-on 决定。 */
+:is(.blai-ai-switch-track, .blai-clean-switch-track, .blai-tools-switch-track) {
+    --blai-switch-knob: color-mix(in srgb, white 94%, var(--bg-surface));
+    --blai-switch-offset: 0px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 0 0 auto;
+    width: var(--blai-switch-track-width);
+    height: var(--blai-switch-track-height);
+    padding: 0 var(--blai-space-2);
+    border: 0;
+    border-radius: var(--blai-radius-full);
+    background: color-mix(in srgb, var(--text-secondary) 16%, var(--bg-surface));
+    transition: background-color var(--blai-duration-fast) var(--blai-ease-out), border-color var(--blai-duration-fast) var(--blai-ease-out);
+}
+
+:is(.blai-ai-switch-track, .blai-clean-switch-track, .blai-tools-switch-track)::before {
+    width: var(--blai-switch-knob-size);
+    height: var(--blai-switch-knob-size);
+    flex: 0 0 auto;
+    margin-inline-start: var(--blai-switch-offset);
+    border: 0;
+    border-radius: var(--blai-radius-full);
+    background: var(--blai-switch-knob);
+    box-shadow: none;
+    content: '';
+    transition: margin-inline-start var(--blai-duration-fast) var(--blai-ease-out), background-color var(--blai-duration-fast) var(--blai-ease-out);
+}
+
+.blai-ai-switch input:checked ~ .blai-ai-switch-track,
+.blai-clean-group-switch.is-on .blai-clean-switch-track,
+.blai-clean-switch[aria-pressed="true"] .blai-clean-switch-track,
+.blai-clean-tag-switch input:checked + .blai-clean-switch-track,
+.blai-clean-checkbox-switch input:checked + .blai-clean-switch-track,
+.blai-tools-switch[aria-pressed="true"] .blai-tools-switch-track {
+    --blai-switch-knob: color-mix(in srgb, white 94%, var(--bg-surface));
+    --blai-switch-offset: calc(100% - var(--blai-switch-knob-size));
+    background: var(--accent-color);
+}

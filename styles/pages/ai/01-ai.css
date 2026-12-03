@@ -1,0 +1,527 @@
+/* AI 页：API 连接、生成参数、开关与两栏布局。 */
+
+#blai-purifier-popup.blai-app-shell .blai-ai-switch input:focus-visible ~ .blai-ai-switch-track {
+    outline: var(--blai-border-2) solid color-mix(in srgb, var(--blai-border-highlight) 40%, transparent) !important;
+    outline-offset: var(--blai-focus-offset) !important;
+}
+
+/* 未启用 AI 改写时，自动触发开关必须是不可交互状态 —— 灰掉并禁用指针。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-switch.is-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-switch.is-disabled .blai-ai-switch-track {
+    color: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.2;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status[data-state="ok"] {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status[data-state="failed"] {
+    color: var(--status-danger);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-warning {
+    margin: var(--blai-space-12) 0 0;
+    padding: var(--blai-space-8) var(--blai-space-10);
+    border-left: var(--blai-border-2) solid var(--status-danger);
+    background: color-mix(in srgb, var(--status-danger) 16%, transparent);
+    color: var(--status-danger);
+    font-size: var(--blai-font-10);
+    line-height: 1.45;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-input {
+    width: 100% !important;
+    min-height: var(--blai-size-360) !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: var(--blai-input-pad-area) !important;
+    box-sizing: border-box !important;
+    resize: vertical !important;
+    border: var(--blai-border-1) solid var(--border-color) !important;
+    border-radius: var(--blai-control-radius) !important;
+    background: var(--blai-input-bg) !important;
+    color: var(--text-main) !important;
+    font-family: inherit !important;
+    font-size: var(--blai-font-12) !important;
+    line-height: 1.55 !important;
+    box-shadow: none !important;
+}
+
+/* 生成参数并入「API 连接」白卡：内部只留一条分隔线，不再自成一张卡。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host {
+    min-width: 0;
+    margin-top: var(--blai-space-16);
+    padding-top: var(--blai-space-14);
+    border-top: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host > .blai-ai-section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host .blai-ai-section-header {
+    margin-bottom: var(--blai-space-12) !important;
+    padding-bottom: 0 !important;
+    border-bottom: 0 !important;
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid {
+    gap: var(--blai-space-12);
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid .blai-ai-control-label {
+    min-height: var(--blai-size-32);
+    display: flex;
+    align-items: flex-end;
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid .blai-ai-control-heading {
+    min-height: var(--blai-size-32);
+    align-items: flex-end;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open {
+    display: none;
+}
+
+@media (max-width: 1024px) {#blai-purifier-popup.blai-app-shell .blai-ai-columns {
+    grid-template-columns: minmax(0, 1fr);
+}}
+
+@media (max-width: 600px) {
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-settings {
+    padding: var(--blai-space-12) var(--blai-space-6) var(--blai-page-bottom-gap);
+    gap: var(--blai-space-18);
+    box-sizing: border-box;
+}
+
+#blai-purifier-popup.blai-app-shell :is(.blai-ai-primary-column, .blai-ai-secondary-column) {
+    gap: var(--blai-space-24) !important;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host {
+    display: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-14) var(--blai-space-12);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open {
+    min-width: 0;
+    min-height: var(--blai-size-52);
+    padding: var(--blai-space-9) var(--blai-space-12);
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: start;
+    gap: var(--blai-space-3);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+    background: transparent;
+    color: var(--text-main);
+    box-shadow: none;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open > small {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    line-height: 1.4;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open:focus-visible {
+    border-color: var(--blai-border-highlight) !important;
+    outline: none !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-card {
+    width: 100%;
+    height: min(var(--blai-size-640), calc(var(--blai-viewport-h) - var(--blai-size-40)));
+    max-width: var(--blai-size-420);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-modal-pad-x);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-14);
+    overflow: hidden;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head :is(h3, p) {
+    margin: 0;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head p {
+    margin-top: var(--blai-space-5);
+    color: var(--text-secondary);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-body {
+    min-height: 0;
+    padding-right: var(--blai-scrollbar-gutter);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-body .blai-ai-section-header {
+    display: none !important;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-actions {
+    margin: 0 !important;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-actions .blai-primary-btn {
+    width: 100%;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-api-preset-actions {
+    grid-template-columns: repeat(3, 32px);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-api-preset-actions .blai-ai-icon-button {
+    width: var(--blai-size-32);
+    height: var(--blai-size-36);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-section-header {
+    gap: var(--blai-space-10) !important;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-header {
+    /* 标题独占第一行，两个开关并排占满第二行，整组落在 API 预设上方。
+       仍在正常 flex 流中，不用 absolute，窄屏不会与说明文字重叠。 */
+    position: relative;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: var(--blai-size-62);
+    gap: var(--blai-space-8);
+}
+
+/* 标题与副标题居左并独占一行，给下面的开关组让出整行宽度。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-header > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+    align-self: flex-start;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-title-row {
+    justify-content: flex-start;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-rewrite-switches {
+    /* 两个开关同排、整组左对齐；开关紧跟各自文字，不把半行宽度摊成一大段空白。 */
+    position: static;
+    flex: 1 1 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: var(--blai-space-16);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-rewrite-switches .blai-ai-switch {
+    flex: 0 0 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: var(--blai-switch-gap);
+    min-height: var(--blai-size-28);
+    font-size: var(--blai-font-10);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-input {
+    min-height: var(--blai-size-150) !important;
+}}
+
+/* 电脑端与「编辑规则分组」弹窗同一把尺子：宽 560px、高整屏减 28px。 */
+@media (min-width: 601px) {
+#blai-ai-prompt-modal {
+    padding: var(--blai-space-14);
+    align-items: center;
+    justify-content: center;
+}
+
+#blai-ai-prompt-modal .blai-ai-prompt-modal-card {
+    width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28))) !important;
+    height: calc(var(--blai-viewport-h) - var(--blai-size-28)) !important;
+    max-width: var(--blai-size-560) !important;
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-28)) !important;
+    padding: var(--blai-modal-pad-x) !important;
+    border-radius: var(--blai-radius-lg) !important;
+}}
+
+/* 附加参数入口按钮：桌面与移动端都显示，与「高级生成参数」同款卡片式按钮。
+   用 id+双 class 提高特异性压过主题裸标签声明，避免新增强声明。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open {
+    min-width: 0;
+    min-height: var(--blai-size-52);
+    padding: var(--blai-space-9) var(--blai-space-12);
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: var(--blai-space-3);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+    background: transparent;
+    color: var(--text-main);
+    box-shadow: none;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open > small {
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    line-height: 1.4;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open:focus-visible {
+    border-color: var(--blai-border-highlight);
+    outline: none;
+    box-shadow: none;
+}
+
+/* 按钮上的简约填写状态：未填写灰点、已填写主题关键色实心点。 */
+.blai-ai-additional-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-10);
+    font-weight: var(--blai-weight-normal);
+}
+
+.blai-ai-additional-state::before {
+    content: '';
+    width: var(--blai-size-6);
+    height: var(--blai-size-6);
+    border-radius: var(--blai-radius-full);
+    background: var(--text-secondary);
+    opacity: .55;
+}
+
+.blai-ai-additional-state[data-filled="true"] {
+    color: var(--accent-color);
+}
+
+.blai-ai-additional-state[data-filled="true"]::before {
+    background: var(--accent-color);
+    opacity: 1;
+}
+
+/* 附加参数弹窗：复用通用 .blai-modal-shell 的显示/遮罩/动画机制。 */
+#blai-ai-additional-modal .blai-ai-additional-modal-card {
+    width: min(var(--blai-size-640), 100%);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-modal-pad-x);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-14);
+    overflow: hidden;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head :is(h3, p) {
+    margin: 0;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head p {
+    margin-top: var(--blai-space-5);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-11);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-body {
+    min-height: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-12);
+    padding-right: var(--blai-scrollbar-gutter);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-5);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field > span {
+    color: var(--text-main);
+    font-size: var(--blai-font-12);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--blai-font-12);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-actions {
+    margin: 0;
+    justify-content: flex-end;
+}
+
+/* 手动模型管理弹窗：居中小卡片，复用全局提示词弹窗的 head / actions 外观。 */
+#blai-ai-model-manage-modal {
+    z-index: var(--blai-z-modal);
+    padding: var(--blai-space-14);
+    align-items: center;
+    justify-content: center;
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-card {
+    width: min(var(--blai-size-420), 100%);
+    max-height: min(70vh, var(--blai-size-560));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-12);
+    padding: var(--blai-modal-pad-x);
+    border-radius: var(--blai-radius-lg);
+    overflow: hidden;
+}
+
+/* 关闭叉号与标题同处一行、贴最右；标题与说明留给左列，叉号单独占右列。 */
+#blai-ai-model-manage-modal .blai-ai-prompt-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-model-manage-modal #blai-ai-model-manage-close,
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 所有模型共用一个外框，行之间用缩进分隔线，避免每行各套一个框显得碎。 */
+#blai-ai-model-manage-modal .blai-ai-model-manage-list {
+    min-height: 0;
+    display: grid;
+    gap: 0;
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--blai-input-bg);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-8);
+    min-height: var(--blai-size-36);
+    padding: 0 var(--blai-space-10);
+}
+
+/* 分隔线左右各缩进一个行内边距，与文字/删除按钮对齐。 */
+#blai-ai-model-manage-modal .blai-ai-model-manage-row + .blai-ai-model-manage-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--blai-space-10);
+    right: var(--blai-space-10);
+    height: var(--blai-border-1);
+    background: var(--border-color);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-main);
+    font-size: var(--blai-font-13);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete {
+    flex: 0 0 auto;
+    color: var(--status-danger);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-empty {
+    margin: 0;
+    padding: var(--blai-space-10);
+    color: var(--text-secondary);
+    font-size: var(--blai-font-12);
+}
+
+@media (max-width: 600px) {
+#blai-ai-model-manage-modal .blai-ai-model-manage-card {
+    width: calc(100vw - var(--blai-size-20));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-space-12);
+}}

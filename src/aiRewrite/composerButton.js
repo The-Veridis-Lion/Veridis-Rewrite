@@ -61,20 +61,17 @@ function isCanonicalManagedScript(script) {
 function updateManagedComposerButtonTree(scriptTrees, enabled) {
     const trees = Array.isArray(scriptTrees) ? scriptTrees : [];
     const canonical = createManagedComposerButtonScript();
-    let foundTopLevel = false;
+    // 置顶判定：脚本合法且在首位才原样保留；合法但不在首位也要重排到首位。
+    // 只认「树首」这个位置，不绑定任何具体按钮名，避免与其他插件的按钮抢固定邻居。
+    let keptAtTop = false;
     let changed = false;
     const nextTrees = [];
 
     trees.forEach((tree) => {
         if (tree?.id === composerButtonScriptId) {
-            if (enabled === true && foundTopLevel === false) {
-                foundTopLevel = true;
-                if (isCanonicalManagedScript(tree)) {
-                    nextTrees.push(tree);
-                } else {
-                    nextTrees.push(canonical);
-                    changed = true;
-                }
+            if (enabled === true && keptAtTop === false && nextTrees.length === 0 && isCanonicalManagedScript(tree)) {
+                keptAtTop = true;
+                nextTrees.push(tree);
             } else {
                 changed = true;
             }
@@ -92,8 +89,8 @@ function updateManagedComposerButtonTree(scriptTrees, enabled) {
         nextTrees.push(tree);
     });
 
-    if (enabled === true && foundTopLevel === false) {
-        nextTrees.push(canonical);
+    if (enabled === true && keptAtTop === false) {
+        nextTrees.unshift(canonical);
         changed = true;
     }
 

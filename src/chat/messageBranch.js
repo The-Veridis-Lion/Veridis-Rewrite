@@ -1,8 +1,23 @@
 /**
- * Owns logical Message/Swipe branch resolution and atomic message-branch mutation.
- * It does not own Diff metadata or persistence.
+ * 负责逻辑上的消息/Swipe 分支解析与原子化消息分支改写。
+ * 它不负责 Diff 元数据或持久化。
  */
 import { generationLifecycle } from '../host/generationLifecycle.js';
+
+/** 从宿主事件负载中解析消息索引：数字/数字字符串/常见 id 字段，失败返回 -1。 */
+export function getMessageIndexFromEvent(payload) {
+    const direct = typeof payload === 'number'
+        ? payload
+        : (typeof payload === 'string' && payload.trim() !== '' ? Number(payload) : NaN);
+    if (Number.isInteger(direct)) return direct;
+    if (!payload || typeof payload !== 'object') return -1;
+    const candidates = [payload.messageId, payload.message_id, payload.mesid, payload.index, payload.id];
+    for (const value of candidates) {
+        const n = Number(value);
+        if (Number.isInteger(n) && n >= 0) return n;
+    }
+    return -1;
+}
 
 function isObject(value) {
     return !!(value && typeof value === 'object');
@@ -26,8 +41,8 @@ export function getMessageDiffBranchKey(msg) {
     const swipeIndex = getMessageSwipeIndex(msg);
     if (swipeIndex >= 0) return `swipe:${swipeIndex}`;
 
-    // saveReply awaits MESSAGE_RECEIVED before allocating initial Swipe 0.
-    // Only the bound receipt target has that logical branch before allocation.
+    // saveReply 会等待 MESSAGE_RECEIVED 之后再分配初始 Swipe 0。
+    // 分配之前只有已绑定的接收目标拥有该逻辑分支。
     const session = generationLifecycle.getActive();
     if (session?.finalSource === 'message-received'
         && session.messageRef === msg
