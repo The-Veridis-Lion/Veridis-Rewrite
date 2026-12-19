@@ -1,0 +1,357 @@
+/* ---------------------------------------------------------------------------
+ * 编辑分组 / 编辑子规则：整卡画布色，顶栏底栏同色且不画边框。
+ * 卡片面比抬起面（输入框/规则卡）暗一档，明度差由 --bg-base 与 --bg-surface
+ * 承担，不靠边框堆叠；否则弹窗内部全是同亮度的灰块，浅色主题下发糊。
+ * 分组名滚出后「规则列表 + 分组·名称」并入顶栏，不能和顶栏标题之间夹一层灰底。
+ * --------------------------------------------------------------------------- */
+#blai-rule-edit-modal.blai-modal-shell > .blai-edit-modal-card,
+#blai-subrule-edit-modal.blai-modal-shell > .blai-subrule-modal-card {
+    gap: 0;
+    /* 卡片纵向 padding 与顶栏/底栏的负 margin 必须同源，否则留白会叠成两层。 */
+    padding: var(--blai-modal-pad-y) var(--blai-modal-pad-x);
+    border: 0;
+    border-radius: var(--blai-radius-lg);
+    background: var(--bg-base);
+    /* 投影会在卡片四周形成一圈明显暗带，叠在遮罩上看起来像又加了一层压暗；
+       卡片边界靠画布底与抬起面的色差表达，这里不再画阴影。 */
+    box-shadow: none;
+}
+
+#blai-rule-edit-modal .blai-edit-modal-head,
+#blai-subrule-edit-modal .blai-subrule-modal-header {
+    /* 顶栏内部上下 padding 对称（都读 --blai-modal-head-pad-y）。
+       下方不再叠 margin：标题到弹窗顶 = 标题到正文，两段留白由同一 token 决定。
+       负的左右 margin 让顶栏顶到卡片两侧。 */
+    margin: calc(-1 * var(--blai-modal-pad-y)) calc(-1 * var(--blai-modal-pad-x)) 0;
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+    border: 0;
+    background: var(--bg-base);
+    box-shadow: none;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+#blai-rule-edit-modal .blai-modal-actions,
+#blai-subrule-edit-modal .blai-subrule-footer {
+    /* 底栏上下内边距同源：上 12px 让滚到底的内容与按钮分开，下 12px 留给卡片下沿；
+       不画分隔线，负的左右/下 margin 仍让底栏抻到卡片三边。 */
+    margin: 0 calc(-1 * var(--blai-modal-pad-x)) calc(-1 * var(--blai-modal-pad-y));
+    padding: var(--blai-space-12) var(--blai-modal-pad-x) var(--blai-space-12) !important;
+    border: 0;
+    background: var(--bg-base);
+    box-shadow: none;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+#blai-rule-edit-modal .blai-edit-modal-head,
+#blai-subrule-edit-modal .blai-subrule-modal-header {
+    border-radius: var(--blai-radius-lg) var(--blai-radius-lg) 0 0;
+}
+
+#blai-rule-edit-modal .blai-modal-actions,
+#blai-subrule-edit-modal .blai-subrule-footer {
+    border-radius: 0 0 var(--blai-radius-lg) var(--blai-radius-lg);
+}
+
+#blai-rule-edit-modal .blai-edit-modal-body,
+#blai-subrule-edit-modal .blai-subrule-modal-body {
+    /* 字段间距由标签 margin（--blai-field-label-gap-*）唯一决定，body 不再叠加 gap/上下 padding。 */
+    gap: 0;
+    /* 内容区自身铺满卡片宽度，否则 overflow-x 会把吸顶行的负边距裁掉。 */
+    margin-inline: calc(-1 * var(--blai-modal-pad-x));
+    /* 顶栏与正文的空隙由顶栏 padding-bottom 提供；正文底部不再补白，
+       滚到底的呼吸统一交给底栏 padding-top，避免上下各留 12px 叠成 24px。 */
+    padding: 0 var(--blai-modal-pad-x) 0;
+    background: transparent;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 两个编辑弹窗内容区隐藏滚动条，滚动能力保留；吸顶行因此不再需要滚动条补偿。 */
+#blai-rule-edit-modal .blai-edit-modal-body::-webkit-scrollbar,
+#blai-subrule-edit-modal .blai-subrule-modal-body::-webkit-scrollbar {
+    display: none;
+}
+
+#blai-rule-edit-modal .blai-edit-modal-body,
+#blai-subrule-edit-modal .blai-subrule-modal-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* 浅字标签裸排；输入框的统一底色与无边框由 03-toasts.css 的控件规则决定，这里不再叠加容器色 / 边框。 */
+#blai-rule-edit-modal .blai-edit-field {
+    gap: var(--blai-space-6);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* 两个编辑弹窗的输入控件视觉上不留线：底色已把字段和卡片面分开。
+   但焦点反馈改为「常驻边框换色」，所以要用透明边框占位（而非 0），
+   否则 focus 时换色无效、或临时长出边框造成位移。
+   这里只重定向 03-toasts.css 强声明读取的两个变量：边框色置透明、字段底色回到容器面，
+   不再重复写 border / background-color 的 !important；末尾焦点规则改同一个边框色变量即可。 */
+:is(#blai-rule-edit-modal, #blai-subrule-edit-modal)
+    :is(.blai-input, .blai-textarea, .blai-select-box) {
+    --blai-field-border-color: transparent;
+    --blai-field-bg: var(--bg-surface);
+}
+
+/* 处理方式的分段「滑动选择器」同样去边框：滑块底色已表达选中态，外框不再叠加。 */
+#blai-subrule-edit-modal .blai-subrule-rewrite-segment {
+    border: 0;
+}
+
+/* 「规则列表」是普通字段标签，随内容一起滚动，不再吸顶。 */
+#blai-rule-edit-modal .blai-edit-list-head {
+    display: flex;
+    align-items: center;
+    min-height: var(--blai-size-28);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+/* 表单字段标签统一节奏（分组名称 / 规则列表 / 备注 / 处理方式 / 查找内容 / 替换为）：
+   距上方控件 15px、距下方控件 10px，全部由标签 margin 唯一决定。
+   为此先把字段容器的 gap / margin 归零，避免散落各处的容器间距叠加进来；
+   这样所有同类标签只靠下面这一条规则 + token 管住，不再挨个写。 */
+/* 注意：#blai-edit-subrules-container 不在此列——它的 gap 是卡片之间的间距，
+   归零会让规则卡片直角粘连。标签间距只靠字段自身的 margin 决定。 */
+:is(#blai-rule-edit-modal, #blai-subrule-edit-modal)
+    :is(.blai-edit-field, .blai-subrule-field) {
+    gap: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+:is(#blai-rule-edit-modal, #blai-subrule-edit-modal) .blai-field-label {
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.35;
+    margin-top: var(--blai-field-label-gap-above);
+    margin-bottom: var(--blai-field-label-gap-below);
+}
+
+/* 顶栏后的第一个字段没有“上方控件”，不吃 15px 的字段间节奏；
+   但仍需一段与顶栏分开的留白，否则「分组名称 / 备注（可选）」紧贴顶栏下沿。
+   这段走独立 token，和字段之间的 15px 节奏分开调。 */
+:is(#blai-rule-edit-modal .blai-edit-modal-body,
+    #blai-subrule-edit-modal .blai-subrule-modal-body)
+    > :is(.blai-edit-field, .blai-subrule-field):first-child
+    > .blai-field-label {
+    margin-top: var(--blai-modal-first-field-gap);
+}
+
+/* 「替换为」标签与右侧操作按钮同排：间距落在同排容器上，
+   标签自身边距归零，避免把按钮顶歪；容器仍读同一组 token。 */
+#blai-subrule-edit-modal .blai-subrule-replacement-head {
+    margin-top: var(--blai-field-label-gap-above);
+    margin-bottom: var(--blai-field-label-gap-below);
+}
+#blai-subrule-edit-modal .blai-subrule-replacement-head .blai-field-label {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* 编辑子规则顶栏：返回箭头与「编辑规则」标题成组，其余控件顺次排列。 */
+#blai-subrule-edit-modal .blai-subrule-heading {
+    flex: 0 0 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+}
+#blai-subrule-edit-modal .blai-subrule-modal-title {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.3;
+    white-space: nowrap;
+}
+#blai-subrule-edit-modal .blai-subrule-back-btn {
+    width: var(--blai-size-28);
+    min-width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+    padding: 0;
+    font-size: var(--blai-icon-fs-emphasis);
+    line-height: var(--blai-icon-row-line-height);
+}
+
+#blai-rule-edit-modal #blai-edit-subrules-container {
+    flex: 0 0 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+}
+
+/* 规则卡只靠抬起面与卡间距表达层级，边框已在 home-rule-dialogs.css 清掉。
+   空态提示保留边界，它不是「规则卡」；处理方式分段选择器已改为无边框（见上方）。 */
+#blai-rule-edit-modal #blai-edit-subrules-container .blai-subrule-empty {
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+/* 替换项只靠自身胶囊表达，列表外层不再铺底色。 */
+#blai-subrule-edit-modal .blai-regex-replacement-list {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* 最后一张规则卡不再自带底边距，避免与滚动容器的底部留白叠加成双倍空白。 */
+#blai-rule-edit-modal #blai-edit-subrules-container .blai-subrule-card:last-child {
+    margin-bottom: 0;
+}
+
+/* 替换项列表左右不再额外内缩：空态提示与替换项胶囊的左缘与上方输入框左缘对齐。 */
+#blai-subrule-edit-modal .blai-regex-replacement-list {
+    padding: 0;
+}
+
+/* 「识别替换 / 更新替换项」与「待输入样本」用同一套字号和胶囊圆角。
+   覆盖 import-transfer 里的紧凑字号，动态文案切换后仍保持同款。 */
+#blai-modal-sub-regex-recognize {
+    font-size: var(--blai-fs-note);
+    border-radius: var(--blai-radius-full);
+}
+
+/* 匹配测试区展开后只保留多行输入框自身底色，框外容器不再铺容器色。 */
+#blai-subrule-edit-modal .blai-regex-test-panel {
+    margin-top: var(--blai-space-8);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#blai-rule-edit-modal #blai-edit-subrules-container .blai-subrule-remark {
+    margin-top: var(--blai-space-6);
+    padding-top: 0;
+    border-top: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+/* 编辑规则顶栏：单行网格「返回 | 编辑规则 | 模式胶囊 | 设置齿轮 | 关闭」。
+   原整行下拉 + 说明块已删除；说明文字随胶囊面板呈现。标题组用 contents 拆开，
+   让返回箭头与正文标签共用同一条左边界。 */
+#blai-subrule-edit-modal .blai-subrule-modal-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "blai-back blai-heading blai-pill blai-pref blai-close";
+    align-items: center;
+    /* 控件之间统一 20px（含手机），与首页卡片、规则行、标签列表同口径。 */
+    column-gap: var(--blai-icon-action-gap);
+    row-gap: 0;
+    /* 与编辑分组顶栏共用上下内边距，整条顶栏高度一致，控件也落在整条顶栏中线。 */
+}
+#blai-subrule-edit-modal .blai-subrule-heading {
+    display: contents;
+}
+#blai-subrule-edit-modal .blai-subrule-back-btn {
+    grid-area: blai-back;
+    /* 酒馆主题的 .blai-icon-btn 给返回箭头 34px 高，把整条顶栏撑高；这里必须压回 28px。 */
+    height: var(--blai-size-28) !important;
+    min-height: var(--blai-size-28) !important;
+    /* 和其它顶栏图标一样按 token 居中；负 margin 抵消 28px 盒内留白，容器 gap 即字形间距。 */
+    display: inline-grid;
+    place-items: var(--blai-icon-row-align) var(--blai-icon-row-align);
+    margin-inline: var(--blai-topbar-icon-inset);
+}
+#blai-subrule-edit-modal .blai-subrule-modal-title {
+    grid-area: blai-heading;
+}
+#blai-modal-sub-mode-pill {
+    grid-area: blai-pill;
+    justify-self: start;
+}
+#blai-subrule-edit-modal .blai-subrule-pref-wrap {
+    grid-area: blai-pref;
+}
+#blai-subrule-edit-modal .blai-subrule-close-btn {
+    grid-area: blai-close;
+    justify-self: end;
+}
+
+/* 两弹窗顶栏所有图标统一 control 档、14px 图标盒；28px 盒的 inset 与
+   首页卡片、规则行、标签列表共用 --blai-icon-action-inset，容器 gap 即字形间距。 */
+:is(#blai-rule-edit-modal, #blai-subrule-edit-modal) {
+    --blai-topbar-icon-inset: var(--blai-icon-action-inset);
+}
+/* 「漏斗 全部 ⌄」是文字组合，图标继续跟随 control 档；
+   其余纯图标按钮吃动作档，与全局纯图标按钮规则同源。 */
+#blai-rule-edit-modal .blai-edit-filter-trigger > i {
+    width: var(--blai-size-14);
+    text-align: center;
+}
+:is(
+    #blai-rule-edit-modal .blai-edit-pref-toggle,
+    #blai-subrule-edit-modal .blai-subrule-pref-toggle,
+    #blai-rule-edit-modal .blai-modal-close-x,
+    #blai-subrule-edit-modal .blai-modal-close-x
+) > i {
+    width: var(--blai-icon-fs-action);
+    height: var(--blai-icon-fs-action);
+    text-align: center;
+}
+:is(
+    #blai-subrule-edit-modal .blai-icon-btn.blai-subrule-pref-toggle,
+    #blai-subrule-edit-modal .blai-icon-btn.blai-modal-close-x,
+    #blai-rule-edit-modal .blai-icon-btn.blai-modal-close-x
+) {
+    display: inline-grid;
+    place-items: var(--blai-icon-row-align) var(--blai-icon-row-align);
+    width: var(--blai-size-28);
+    min-width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+    margin-inline: var(--blai-topbar-icon-inset);
+    padding: 0;
+    font-size: var(--blai-fs-control);
+    line-height: 1;
+}
+/* 编辑分组设置齿轮：裸图标按钮，不套 .blai-icon-btn，就没有主题给的 1px 描边
+   和 34px 盒。按钮盒 28px，负 margin 抵消盒内留白，让 flex 的 gap 直接落在
+   字形之间，与编辑规则顶栏齿轮、叉号同一口径。 */
+#blai-rule-edit-modal .blai-edit-pref-toggle {
+    display: inline-grid;
+    place-items: var(--blai-icon-row-align) var(--blai-icon-row-align);
+    flex: 0 0 var(--blai-size-28);
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    margin-inline: var(--blai-topbar-icon-inset);
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    /* 与编辑规则齿轮、返回箭头统一正文色，不用浅色 secondary。 */
+    color: var(--text-main);
+    font-size: var(--blai-fs-control);
+    line-height: 1;
+    cursor: pointer;
+}@media (hover: hover) {
+
+#blai-rule-edit-modal .blai-edit-pref-toggle:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}

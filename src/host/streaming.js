@@ -1,4 +1,4 @@
-/** Runs Program once after each host-committed Original frame and publishes the generation's latest pair. Final mutation belongs to cleanse/AI apply. */
+/** 在每个宿主已提交的 Original 帧之后运行一次 Program，并发布该生成的最新配对。最终改写属于 cleanse/AI apply。 */
 import { getAppContext } from './appContext.js';
 import { streamingRuntimeState } from './streamingState.js';
 import { renderStreamingProgram } from '../dom/streaming.js';
@@ -6,7 +6,7 @@ import { applyStreamingProgram } from '../rules/engine.js';
 import { isAssistantMessage } from '../diff/tracking.js';
 import { injectDiffButtons } from '../diff/view.js';
 import { generationLifecycle } from './generationLifecycle.js';
-import { maybeNotifyAiRewriteReadyFromStreamingText, recordAiRewriteRuntimeDebug } from '../aiRewrite/index.js';
+import { recordAiRewriteRuntimeDebug } from '../aiRewrite/index.js';
 
 let streamingDiffInjectTimer = null;
 let streamingPendingDiffIndices = [];
@@ -111,14 +111,6 @@ function installStreamingProcessorProgram(finalizeCommittedMessage) {
             if (programText !== committedText) {
                 renderStreamingProgram(numericMessageId, programText);
                 projectStreamingDiffButton(numericMessageId);
-            }
-            if (committedText) {
-                maybeNotifyAiRewriteReadyFromStreamingText(numericMessageId, committedText, {
-                    generationId: processorGenerationId,
-                    chatId: processorChatId,
-                    source: 'streaming-committed',
-                    hostCommitted: true,
-                });
             }
             if (isFinal === true && typeof finalizeCommittedMessage === 'function') {
                 await finalizeCommittedMessage(numericMessageId, 'streaming-committed-final', processorGenerationId);

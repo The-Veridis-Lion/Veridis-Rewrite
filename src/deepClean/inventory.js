@@ -1,5 +1,5 @@
-/** Reads the selectable Deep Clean resource inventory; selection and session ownership remain elsewhere. */
-import { getDeepCleanHostOwnershipSnapshot, getSillyTavernContextSnapshot } from '../host/context.js';
+/** 读取可选的深度净化资源清单；选择与会话归属仍在别处。 */
+import { getDeepCleanHostOwnershipSnapshot, getSillyTavernContextSnapshot, getWorldInfoNames } from '../host/context.js';
 
 function characterKeyOf(character) {
     return typeof character?.avatar === 'string' ? character.avatar : '';
@@ -34,9 +34,9 @@ async function loadPersonaKeys(context, fetchImpl) {
         method: 'POST',
         headers: requestHeaders(context, { omitContentType: true }),
     });
-    if (!response?.ok) throw new Error('Deep Clean Persona index request failed');
+    if (!response?.ok) throw new Error('获取人设列表失败');
     const identities = await response.json();
-    if (!Array.isArray(identities)) throw new Error('Deep Clean Persona index response is invalid');
+    if (!Array.isArray(identities)) throw new Error('人设列表数据无效');
     return identities.filter((identity) => typeof identity === 'string' && identity);
 }
 
@@ -46,9 +46,9 @@ async function loadCharacterChats(context, fetchImpl, characterKey) {
         headers: requestHeaders(context),
         body: JSON.stringify({ avatar_url: characterKey, metadata: true }),
     });
-    if (!response?.ok) throw new Error(`Deep Clean Character Chat index request failed for ${characterKey}`);
+    if (!response?.ok) throw new Error(`获取角色卡对话列表失败：${characterKey}`);
     const chats = await response.json();
-    // SillyTavern returns { error: true } when the character has no chat directory.
+    // 角色没有聊天目录时，SillyTavern 会返回 { error: true }。
     return Array.isArray(chats) ? chats : [];
 }
 
@@ -89,13 +89,13 @@ function hasEmbeddedCharacterWorldBook(character) {
 }
 
 /**
- * Loads the complete selectable Deep Clean index from SillyTavern-owned sources.
- * Selection is deliberately not part of this result; the Initial Selection page owns it.
+ * 从 SillyTavern 拥有的来源加载完整的可选深度净化索引。
+ * 选择刻意不属于该结果；初始选择页负责它。
  */
 export async function loadDeepCleanResourceInventory(options = {}) {
     const context = options.context ?? getSillyTavernContextSnapshot();
     const fetchImpl = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
-    if (typeof fetchImpl !== 'function') throw new Error('Deep Clean index fetch is unavailable');
+    if (typeof fetchImpl !== 'function') throw new Error('当前环境无法读取清理清单');
 
     const hostOwnership = getDeepCleanHostOwnershipSnapshot();
     const worldInfoState = Object.hasOwn(options, 'worldInfoState')
@@ -113,10 +113,10 @@ export async function loadDeepCleanResourceInventory(options = {}) {
         });
     }
 
-    if (typeof context.getWorldInfoNames !== 'function') {
-        throw new Error('Deep Clean World Book index is unavailable');
-    }
-    const worldBooks = context.getWorldInfoNames()
+    const worldBookNames = typeof context.getWorldInfoNames === 'function'
+        ? context.getWorldInfoNames()
+        : getWorldInfoNames();
+    const worldBooks = (Array.isArray(worldBookNames) ? worldBookNames : [])
         .filter((worldBookKey) => typeof worldBookKey === 'string' && worldBookKey)
         .filter((worldBookKey, index, values) => values.indexOf(worldBookKey) === index)
         .map((worldBookKey) => ({ worldBookKey, displayLabel: worldBookKey, characterKeys: [], chatKeys: [] }));

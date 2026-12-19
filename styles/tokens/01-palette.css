@@ -1,0 +1,137 @@
+/* 基础调色板：状态色、危险色、正则语法高亮色。
+   这些值被五套主题共同继承；主题相关的覆盖见 02-themes.css。
+   间距/字号/圆角/尺寸刻度见 03-scale.css。 */
+
+/* toast 语义色：对齐酒馆原生 toastr 的默认背景色（SillyTavern public/style.css
+   的 .toast-success/.toast-error/.toast-warning/.toast-info），固定值 + 白字。
+   酒馆那四色是硬编码而非 CSS 变量，因此这里也固定、不随主题变化；
+   只挂在插件自有提示上，宿主 toastr 与其他插件提示不读取这组变量。 */
+.blai-toast, #blai-ai-toast-container {
+    --blai-toast-success-bg: #5d9e5d;
+    --blai-toast-error-bg: #a83c36;
+    --blai-toast-warning-bg: #e29325;
+    --blai-toast-info-bg: #4092aa;
+    --blai-toast-ink: #FFFFFF;
+}
+
+.blai-scope {
+    --status-danger: #B6494B;
+    --status-success: #5D8A68;
+    /* 危险语义的浅底文字：说明气泡里的清理警告用这一档，不直接用实心危险红。 */
+    --blai-text-danger-soft: color-mix(in srgb, var(--status-danger) 72%, var(--text-main));
+    /* 净化透视三种来源（程序/AI/手改）的实心圆点 / 改写文字色；原文用正文色。夜间在 02-themes.css 覆盖为亮一档。 */
+    --blai-diff-program: #3D6FB4;
+    --blai-diff-ai: #7A4FA8;
+    --blai-diff-manual: #B0742A;
+    /* 来源色公式只在 tokens 定义一次：净化对比与深度清理顶栏共用同一组圆点色。 */
+    --blai-diff-source-program-color: color-mix(in srgb, var(--text-main) 12%, var(--blai-diff-program));
+    --blai-diff-source-program-background: color-mix(in srgb, var(--blai-diff-source-program-color) 16%, transparent);
+    --blai-diff-source-ai-color: color-mix(in srgb, var(--text-main) 12%, var(--blai-diff-ai));
+    --blai-diff-source-ai-background: color-mix(in srgb, var(--blai-diff-source-ai-color) 16%, transparent);
+    --blai-diff-source-manual-color: color-mix(in srgb, var(--text-main) 12%, var(--blai-diff-manual));
+    --blai-diff-source-manual-background: color-mix(in srgb, var(--blai-diff-source-manual-color) 16%, transparent);
+    /* 遮罩与投影统一走中性黑，按主题在 02-themes.css 调整浓度。 */
+    --blai-scrim: rgba(0, 0, 0, 0.52);
+    /* 所有浮层（下拉菜单 / 省略号菜单 / 弹窗 / toast）的投影统一用这一组黑色令牌，
+       不再用 --text-main 混色——夜间主题正文是浅色，混出来的「阴影」会发白发光。
+       数值只是浓度，颜色恒为中性黑；夜间主题在 02-themes.css 里加深。 */
+    --blai-shadow-color: rgba(0, 0, 0, 0.16);
+    --blai-shadow-sm: 0 4px 10px var(--blai-shadow-color);
+    --blai-shadow-md: 0 6px 18px var(--blai-shadow-color);
+    --blai-shadow-lg: 0 12px 32px var(--blai-shadow-color);
+    /* 对话框卡片投影的唯一来源：编辑弹窗、复制/移动分组、确认框、净化对比等
+       居中弹窗一律引用它，不再各处硬编码 color-mix(bg-base …)。 */
+    --blai-dialog-shadow: var(--blai-shadow-lg);
+    /* 大面积浮层面板（主面板、深度清理工作区、加载层）投影：比居中对话框铺得更开。
+       同样走中性黑令牌，夜间不发白；深度只由 --blai-shadow-color 随主题控制。 */
+    --blai-panel-shadow: 0 18px 48px var(--blai-shadow-color);
+    /* 结构分隔线（顶栏下沿、左侧栏、底栏、工具栏）专用：低对比半透明，
+       与控件描边 --border-color 分开，避免跟随主题/暗色下边框显得过重。 */
+    --blai-border-soft: color-mix(in srgb, var(--text-main) 10%, transparent);
+    /* 滚动条 + 中性灰拇指：不用强调色，避免紫色竖条抢眼；夜色在 02-themes.css 加深。
+       双端统一轨道 6px（用户要求"滚动条全都统一成 6px"），内缩 1px。 */
+    --blai-scrollbar-size: 6px;
+    --blai-scrollbar-radius: 4px;
+    /* 插件内滚动条默认隐藏，只保留 overflow:auto 的滚动能力；
+       需要长度提示的容器在组件里把这两个变量改回 thin / block。 */
+    --blai-scrollbar-mode: none;
+    --blai-scrollbar-display: none;
+    /* 透明内缩只留在滚动方向两端，避免拇指左右悬空；侧向贴住轨道不漏背景。 */
+    --blai-scrollbar-inset: 1px;
+    --blai-scrollbar-inset-edge: 0;
+    /* 真实颜色与生效颜色分两层：桌面用 @media (hover:hover) 在容器上把生效色置透明，
+       :hover 时再取回真实色，实现"悬停容器才显示滚动条"且不新增 !important。 */
+    --blai-scrollbar-thumb-color: rgba(0, 0, 0, 0.26);
+    --blai-scrollbar-thumb-hover-color: rgba(0, 0, 0, 0.42);
+    --blai-scrollbar-thumb: var(--blai-scrollbar-thumb-color);
+    --blai-scrollbar-thumb-hover: var(--blai-scrollbar-thumb-hover-color);
+    --blai-scrollbar-track: transparent;
+    /* 自绘复选框：未选中描边直接用正文色保证看清；勾选后描边透明、只剩强调色底 + 对比色对勾。
+       圆形启用框与圆角批量框共用这一组，不跟随酒馆原生控件。 */
+    --blai-checkbox-border: var(--text-main);
+    --blai-checkbox-bg: var(--bg-surface);
+    --blai-checkbox-checked-bg: var(--accent-color);
+    --blai-checkbox-checked-border: transparent;
+    --blai-checkbox-ink: var(--accent-contrast);
+    /* 占位提示字：跟随次级文字而非浏览器默认中性灰。深色冷灰字段上的中性灰
+       只有 2.3~2.7:1 对比，且会因同时对比显得发黄；次级色自带本主题的冷灰相。 */
+    --blai-input-placeholder: var(--text-secondary);
+    /* 边框高亮唯一颜色源：焦点 / 选中 / 悬停的描边与内描边都取当前主题强调色。
+       宿主原生 textarea:focus 会画自己的主题色边框，插件控件用同名优先级覆盖，
+       不再出现「强调色内环 + 宿主色外框」两种颜色叠在一起。 */
+    --blai-border-highlight: var(--accent-color);
+    /* 交互状态唯一出口：组件层只引用下面这组语义令牌，不再自己调 color-mix。
+       hover 中性且只在 @media (hover:hover) 生效；active 双端通用、同色再深一档；
+       selected / focus 是持续态，用强调色填充；primary / danger 各自保留色相。 */
+    --blai-state-hover-bg: var(--blai-control-bg-hover);
+    --blai-state-hover-ink: var(--text-main);
+    --blai-state-hover-border: color-mix(in srgb, var(--blai-border-highlight) 32%, var(--border-color) 68%);
+    --blai-state-hover-border-strong: color-mix(in srgb, var(--blai-border-highlight) 42%, var(--border-color) 58%);
+    --blai-state-active-bg: var(--blai-control-bg-pressed);
+    --blai-state-selected-bg: var(--blai-focus-fill);
+    --blai-state-selected-ink: var(--blai-focus-ink);
+    --blai-state-selected-active-bg: color-mix(in srgb, var(--blai-focus-fill) 82%, #000);
+    --blai-state-primary-hover-bg: color-mix(in srgb, var(--accent-color) 94%, #000);
+    --blai-state-primary-hover-border: color-mix(in srgb, var(--blai-border-highlight) 88%, var(--text-main) 12%);
+    --blai-state-primary-active-bg: color-mix(in srgb, var(--accent-color) 84%, #000);
+    --blai-state-danger-hover-bg: color-mix(in srgb, var(--status-danger) 10%, transparent);
+    --blai-state-danger-hover-solid-bg: color-mix(in srgb, var(--status-danger) 16%, var(--bg-surface));
+    --blai-state-danger-active-bg: color-mix(in srgb, var(--status-danger) 18%, transparent);
+    /* 省略号 / 下拉菜单里破坏性操作项（删除 / 移除 / 清空）的文字与图标统一取这个语义色。
+       破坏性类只负责把 --blai-menu-item-ink 映射到它，菜单基础规则读变量，避免逐处写 color 被层叠盖回正文色。 */
+    --blai-menu-danger-ink: var(--status-danger);
+    /* 删除/确认这类危险主按钮的实心底：掺固定中性灰压低饱和，红得稳重不刺眼。
+       不掺 --bg-surface——浅色主题它是白色，会把红冲成浅粉、白字读不清；固定灰让双端配色一致。 */
+    --blai-state-danger-solid-bg: color-mix(in srgb, var(--status-danger) 78%, #555555);
+    --blai-state-danger-solid-active-bg: color-mix(in srgb, var(--status-danger) 82%, #000);
+    --blai-state-row-hover-bg: color-mix(in srgb, var(--text-main) 5%, transparent);
+    /* 危险实心块（删除类按钮）上的文字色 */
+    --danger-contrast: #FFFFFF;
+
+    /* 正则 / 简易语法高亮：按「语义色相身份表」取色——每个 token 锁定一个色相，
+       深浅主题只调明度 / 饱和度、色相不动，切主题不换「性格」。这是 VSCode / One Dark /
+       Solarized 等主流方案的共同做法；此前逐主题各自挑色导致量词浅底玫红、深底棕黄差 55°，
+       切主题等于重学一遍颜色。七个色相相邻间隔均 ≥30°，错误色独占品红不与量词抢色。
+       身份：转义=砖红10° / 量词=棕黄42° / 锚点=绿125° / 字符类=青170°
+             / 分组=蓝210° / 分支=紫275° / 错误=品红332°。
+       浅底档（素白/暖米/auto 浅底）在此；深底档（墨夜/柔灰/auto 深底）在 02-themes.css 覆盖。
+       各色对本主题三种底色 ≥4.6:1，不用荧光高亮色。
+       --re-alt 是分支符专用（简易的 , / 正则的 |），别再复用 group 色。 */
+    --re-escape: #C13A1F;
+    --re-class: #137666;
+    --re-group: #1E6CBA;
+    --re-quant: #866416;
+    --re-anchor: #147B1D;
+    --re-alt: #932CDD;
+    --re-error: #C8206E;
+    /* 括号配对下划线专用高对比色：不复用焦点环 --blai-border-highlight（浅底强调蓝偏淡、
+       深底 #8AA2CE 在冷灰输入框上仅 4.76:1）。配对线要一眼可见又不加底纹，单独抬高一档。 */
+    --re-pair-underline: #1D4ED8;
+    /* 匹配测试区命中高亮：柔和琥珀，日间压低浓度，避免盖住文字 */
+    --blai-test-match-bg: rgba(214, 158, 46, 0.32);
+    /* 强调色拆三个角色，不可混用：
+       --accent-color    实心块底色（按钮/开关/选中条）
+       --accent-ink      浅底上的强调文字与图标
+       --accent-contrast 实心强调块上的文字与图标 */
+
+    }

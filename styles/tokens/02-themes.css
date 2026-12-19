@@ -1,0 +1,329 @@
+/* 主题覆盖：auto / light / warm / dark / dim 五套主题下的背景、文字、边框、强调色。 */
+
+.blai-scope[data-theme="auto"] {
+    /* 跟随酒馆：画布与文字直接取酒馆主题变量，不再按系统明暗选固定色。
+       系统亮 + 酒馆暗会配出浅底浅字，这正是此前「跟随酒馆」发白的原因。 */
+    color-scheme: light dark;
+    --bg-base: var(--SmartThemeBlurTintColor);
+    /* 容器色从酒馆底色往白提 12%：暗色酒馆抬成一档卡片面，
+       亮色酒馆也只是接近白，不会像混正文色那样反而压暗。 */
+    --bg-surface: color-mix(in srgb, var(--SmartThemeBlurTintColor) 88%, var(--white100) 12%);
+    /* 强调色跟随酒馆：实心块用酒馆 QuoteColor 原色；
+       浅底上的强调文字把 QuoteColor 往正文色里混（浅色酒馆正文深→变深，深色酒馆正文浅→变浅），
+       所以在任意酒馆配色下都有对比；实心块上的文字取酒馆毛玻璃底色，天然是它的反差色。 */
+    --accent-color: var(--SmartThemeQuoteColor);
+    --accent-ink: color-mix(
+        in srgb,
+        var(--SmartThemeQuoteColor) 76%,
+        var(--SmartThemeBodyColor)
+    );
+    --accent-contrast: var(--SmartThemeBlurTintColor);
+    --text-main: var(--SmartThemeBodyColor);
+    /* 次级文字与描边都混回酒馆底色，得到稳定的实色；
+       旧写法混 transparent，在深底/浅底上会随叠加层次改变实际对比度。 */
+    --text-secondary: color-mix(
+        in srgb,
+        var(--SmartThemeBodyColor) 68%,
+        var(--SmartThemeBlurTintColor)
+    );
+    --border-color: color-mix(in srgb, var(--SmartThemeBodyColor) 20%, var(--SmartThemeBlurTintColor));
+    /* 控件底色只服务 AI 界面。跟随酒馆时不再混强调色：正文色在浅底是深色、
+       深底是浅色，混入少量正文色即可让浅色控件比容器略深、深色控件比容器略浅。 */
+    --blai-control-bg: color-mix(in srgb, var(--bg-surface) 94%, var(--text-main) 6%);
+    --blai-control-bg-hover: color-mix(in srgb, var(--bg-surface) 88%, var(--text-main) 12%);
+    --blai-control-bg-pressed: color-mix(in srgb, var(--bg-surface) 82%, var(--text-main) 18%);
+    --blai-input-bg: var(--blai-control-bg);
+}
+
+/* auto 跟随酒馆：底色明暗由 theme.js 判定时给 .blai-scope 挂 data-scheme。
+   深底时套用与墨夜/柔灰相同的深底档固定色，浅底沿用 palette 默认浅底档。
+   纯 CSS 无法读取宿主底色做取反色，故借这个一次性判定的标记切表。 */
+.blai-scope[data-theme="auto"][data-scheme="dark"] {
+    --re-escape: #E09D90;
+    --re-class: #4EC9B0;
+    --re-group: #6CB4E8;
+    --re-quant: #D4AC5C;
+    --re-anchor: #50CE5A;
+    --re-alt: #C69EE4;
+    --re-error: #E196B9;
+    --re-pair-underline: #B9CFF5;
+}
+
+.blai-scope:is([data-theme="light"], [data-theme="warm"]) {
+    /* 日间：最外层接近白的灰白画布。取纯中性灰（三通道齐平、不做蓝偏移），
+       再往上就是纯白，会和卡片糊在一起；往下压会吃掉输入框与画布的层次。 */
+    --bg-base: #F7F7F8;
+    --bg-surface: #FFFFFF;
+    /* 日间强调蓝降饱和：原 #2F6FED 饱和度 84% 压在白色卡片上刺眼，
+       改成 62% 的柔和蓝，与灰白画布的冷暖一致。 */
+    --accent-color: #4D79CB;
+    --accent-ink: #2F5AA6;
+    --accent-contrast: #FFFFFF;
+    --text-main: #33383D;
+    --text-secondary: #5F6975;
+    /* 描边同样取中性灰：原 #E3E7EF 蓝-红差 12，压在灰白画布上会透出一层冷调，
+       和「灰白」这个基调打架。改后亮度几乎不变（vs 白卡 1.24 → 1.26），只去掉色偏。 */
+    --border-color: #E5E5E8;
+    /* 浅色控件只比画布暗半档：近白冷灰，不混正文色，避免灰扑扑。 */
+    --blai-control-bg: #F6F7F9;
+    --blai-control-bg-hover: #F1F3F6;
+    --blai-control-bg-pressed: #ECEFF3;
+    --blai-input-bg: var(--blai-control-bg);
+    --status-danger: #C0392B;
+    --status-success: #4C8C2B;
+}
+
+.blai-scope:is([data-theme="dark"], [data-theme="dim"]) {
+    /* 墨夜取 VSCode Dark+ 的中性灰分层：画布/容器靠明度差拉开约 13 级，
+        容器能一眼看出边界，又不像纯灰那样在深底上泛脏。蓝偏只留极小量（G-R 差 2~3），
+        正文与浅字对比度仍 >12:1，久读不刺眼。 */
+    --bg-base: #1B1D23;
+    --bg-surface: #262A33;
+    /* 强调蓝同步去青：降绿通道、保留蓝的主色相，实心块上的深字同步调整。 */
+    --accent-color: #8AA2CE;
+    --accent-ink: #ADBEDC;
+    --accent-contrast: #121722;
+    --text-main: #E0E2E6;
+    --text-secondary: #ABAEB7;
+    --border-color: #383E4A;
+    /* 深色控件只比容器 #262A33 提亮一档，三通道同步上移，保留同一支冷灰蓝相；
+       不再单独加强蓝通道，否则在墨夜里像贴了一块跳色的蓝片。 */
+    --blai-control-bg: #31353E;
+    --blai-control-bg-hover: #3C4048;
+    --blai-control-bg-pressed: #474B53;
+    --blai-input-bg: var(--blai-control-bg);
+    --status-danger: #D95757;
+    --status-success: #70BF56;
+    /* 夜间来源圆点整体提亮，避免在深卡片上糊成一团。 */
+    --blai-diff-program: #8AA2CE;
+    --blai-diff-ai: #C6A2FF;
+    --blai-diff-manual: #E0A458;
+    /* 底抬亮后遮罩与投影不必再压那么重，卡片边界靠明度差而不是靠黑边。 */
+    --blai-scrim: rgba(0, 0, 0, 0.60);
+    /* 投影颜色恒为中性黑，夜间只加深浓度；所有浮层共用这组令牌。 */
+    --blai-shadow-color: rgba(0, 0, 0, 0.42);
+    /* 深底上滚动条拇指改为浅灰，否则黑色拇指在深卡上看不见。 */
+    --blai-scrollbar-thumb-color: rgba(255, 255, 255, 0.3);
+    --blai-scrollbar-thumb-hover-color: rgba(255, 255, 255, 0.46);
+    /* 深底档语法高亮：与浅底同一张「语义色相身份表」，色相不动、只取中明度低饱和，
+       对底色 ≥4.6:1，不用荧光高亮色（此前 Tailwind 400 级在深灰底上刺眼）。
+       身份与浅底一致：转义砖红 / 量词棕黄 / 锚点绿 / 字符类青 / 分组蓝 / 分支紫 / 错误品红。
+       改过的四处：锚点原 #B5CEA8 饱和度仅 0.28 近灰→改鲜绿 #50CE5A；分支原 #5FB8C4 青色
+       与 class 青、group 蓝挤在 168~205°→改紫 #C69EE4；转义锈橙 21° 与量词棕黄 40° 只差
+       19°→砖红 #E09D90（10°）；错误色独立品红 #E196B9，不再与量词抢暖色。
+       class / group / quant 三个原色色相本就贴近身份表（168/205/40°）且对比够，保留不动。 */
+    --re-escape: #E09D90;
+    --re-class: #4EC9B0;
+    --re-group: #6CB4E8;
+    --re-quant: #D4AC5C;
+    --re-anchor: #50CE5A;
+    --re-alt: #C69EE4;
+    --re-error: #E196B9;
+    --re-pair-underline: #B9CFF5;
+    /* 深底上适当提高浓度，柔和不刺眼 */
+    --blai-test-match-bg: rgba(230, 170, 60, 0.38);
+}
+
+/* 暖米：参考 Solarized Light 的米白画布再提亮一档，深灰字；强调色取 Solarized
+   橙的柔化版（赤陶），与米色同源不抢眼，避免与前两套主题一样用蓝。 */
+.blai-scope[data-theme="warm"] {
+    --bg-base: #F4F1EA;
+    --bg-surface: #FBF9F3;
+    --accent-color: #A85832;
+    --accent-ink: #854426;
+    --accent-contrast: #FBF9F3;
+    --text-main: #3B3831;
+    --text-secondary: #6B655A;
+    --border-color: #E3DDD0;
+    /* 暖米控件只比画布暗半档：近白米色，不混深灰正文，避免发脏。 */
+    --blai-control-bg: #F2EEE5;
+    --blai-control-bg-hover: #ECE7DC;
+    --blai-control-bg-pressed: #E5DFD2;
+    --blai-input-bg: var(--blai-control-bg);
+    --status-danger: #B94A42;
+    --status-success: #5E8060;
+    --blai-diff-program: #A85832;
+    --blai-diff-ai: #8A6A9E;
+    --blai-diff-manual: #8D7A3F;
+    /* 语法高亮沿用 palette 浅底档固定色，不混正文色；米色底上仍 4.7:1 以上。 */
+    --blai-test-match-bg: rgba(190, 150, 60, 0.30);
+}
+
+/* 柔灰：取 Nord 的中性冷灰底（去掉上一版暖灰的泛黄感），文字为低亮度冷灰；
+   强调色用 Nord Aurora 的柔绿，既护眼又与米色的赤陶、墨夜的蓝区分开。 */
+.blai-scope[data-theme="dim"] {
+    --bg-base: #262A30;
+    --bg-surface: #31363E;
+    --accent-color: #A3BE8C;
+    --accent-ink: #BBD3A7;
+    --accent-contrast: #262A30;
+    --text-main: #D5D9E0;
+    --text-secondary: #A3AAB6;
+    --border-color: #454C57;
+    /* 柔灰控件沿用本主题的冷灰相，只比容器 #31363E 微亮一档；
+       不再借墨夜的深蓝灰，两套深色主题各自成体系。 */
+    --blai-control-bg: #3B4048;
+    --blai-control-bg-hover: #454A51;
+    --blai-control-bg-pressed: #4E535B;
+    --blai-input-bg: var(--blai-control-bg);
+    --status-danger: #BF616A;
+    --status-success: #7FBF86;
+    --blai-diff-program: #A3BE8C;
+    --blai-diff-ai: #B48EAD;
+    --blai-diff-manual: #D08770;
+    --blai-scrim: rgba(0, 0, 0, 0.62);
+    --blai-shadow-color: rgba(0, 0, 0, 0.44);
+    --blai-scrollbar-thumb-color: rgba(255, 255, 255, 0.24);
+    --blai-scrollbar-thumb-hover-color: rgba(255, 255, 255, 0.38);
+    /* 语法高亮沿用上方 dark/dim 深底档固定色，不混正文色。 */
+    --blai-test-match-bg: rgba(235, 203, 139, 0.32);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .panel {
+    box-shadow: none;
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .clean-row {
+    background: var(--bg-surface);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) :is(.text-btn.accent, .mini-btn.accent) {
+    color: var(--accent-contrast);
+}
+
+/* 导航选中项已经改成「只换文字色、不铺底色」，夜间必须用强调色本身 */
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .rail-btn.active,
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .nav-item.active {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .bottom-nav {
+    background: color-mix(in srgb, var(--bg-base) 12%, transparent);
+}
+
+/* 深度净化与绑定记录等浮层同样遵循「灰白底 + 白卡」的日间分区。 */
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-home-toolbar,
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-home-batch-panel,
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) .blai-clean-list-toolbar
+{
+    border-color: var(--blai-border-soft);
+}
+
+#blai-purifier-popup:is([data-theme="light"], [data-theme="warm"]) :is(.panel, .field, .clean-row) {
+    background: var(--bg-surface);
+}
+
+.blai-scope:is([data-theme="dark"], [data-theme="dim"]) select {
+    color-scheme: dark;
+}
+
+.blai-scope:is([data-theme="light"], [data-theme="warm"]) select option {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+}
+
+/* auto 原生下拉同样读酒馆派生色，避免系统明暗与酒馆主题不一致时白底白字。 */
+.blai-scope[data-theme="auto"] select option {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+}
+
+.blai-scope:is([data-theme="dark"], [data-theme="dim"]) select option {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+}
+
+#blai-purifier-popup:is([data-theme="dark"], [data-theme="dim"]) .blai-global-header {
+    /* 顶栏与首页顶栏同色（都是 --bg-surface）；分隔线走低对比令牌，
+       与左栏/底栏同一档，不再用实心控件描边把顶栏压得很重。 */
+    border-color: var(--blai-border-soft);
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+    /* 下拉列表统一令牌：原生 select 的 option 与自绘浮层菜单共用同一组外观变量。
+       浮层菜单由 popover.js 挂到 body，主题变量由 copyThemeVars 内联到菜单元素，
+       故令牌同时挂在这组菜单选择器自身（而非只在 :root），避免 var 在 :root 处提前求值。
+       悬停 / 按下 / 选中统一读 01-palette.css 的 --blai-state-*，这里只保留外观变量。 */
+.blai-scope {
+    --blai-dropdown-bg: var(--bg-surface);
+    --blai-dropdown-ink: var(--text-main);
+    /* 选中 / 展开用「底色填充」表达，不再用描边：强调色只染 18% 表面，文字用强调字色。
+       原先实心强调底 + 反差白字像浏览器原生 select 蓝底；而描边在字段里会被右侧图标截断。 */
+    --blai-focus-fill: color-mix(in srgb, var(--accent-color) 18%, var(--bg-surface));
+    --blai-focus-ink: var(--accent-ink);
+    --blai-dropdown-border: var(--border-color);
+    --blai-dropdown-radius: var(--blai-control-radius);
+    /* 菜单四方向留白：上下左 6px、右侧再加 --blai-scrollbar-gutter，行间 2px，每行自带小圆角。
+       高亮块不贴菜单边；右侧留白让滚动条不粘连文字（portal 菜单此前右侧没留，拇指会贴住选项）。 */
+    --blai-dropdown-pad: var(--blai-space-6);
+    --blai-dropdown-gap: var(--blai-space-2);
+    --blai-dropdown-shadow: var(--blai-shadow-sm);
+    --blai-dropdown-item-radius: var(--blai-radius-sm);
+    --blai-dropdown-item-pad-x: var(--blai-space-10);
+    --blai-dropdown-item-height: var(--blai-size-28);
+    /* 图标列固定宽度：图标统一 1em 见方，固定列宽让所有行文字起点严格对齐。 */
+    --blai-dropdown-icon-slot: var(--blai-size-16);
+    /* 下拉列表内的字体一律不加粗；选中态用底色 / 文字色区分，不用字重。 */
+    --blai-dropdown-item-weight: var(--blai-weight-normal);
+    /* 菜单高度统一上限：约 12 行 / 视口 60%，取小者。popover.js 会再按
+       锚点上下可用空间收紧（写内联 max-height），两者叠加即「三者取最小」。 */
+    --blai-dropdown-max-height: min(var(--blai-size-340), 60vh);
+}
+
+.blai-scope :is(select option, select optgroup) {
+    font-weight: var(--blai-weight-normal);
+}
+
+/* 输入控件底色兜底：静态主题在上面的主题块里用显式实色覆盖；auto 跟随酒馆动态混色。
+   这里保留一组中性实色，避免模板尚未挂 data-theme 时取到空值。 */
+.blai-scope {
+    --blai-control-bg: #F6F7F9;
+    --blai-control-bg-hover: #F1F3F6;
+    --blai-control-bg-pressed: #ECEFF3;
+    --blai-input-bg: var(--blai-control-bg);
+    /* 字段表面令牌：默认只复用所在容器表面，不另铺控件底色；
+       只有 AI 页与 AI 弹窗在下面把 --blai-input-bg 接到这里。 */
+    --blai-field-bg: var(--bg-surface);
+    --blai-field-bg-hover: var(--blai-field-bg);
+    /* 字段边框常驻 1px：focus 只换 --blai-field-border-color，不动宽度。
+       边框宽度恒定 + 字段都是 border-box，高亮前后尺寸完全一致，不会出现「聚焦时长高 2px」的偏移感。
+       颜色单独拆成变量，是为了让页面级 `border: var(--blai-field-border) !important`
+       也能响应焦点：焦点只覆盖变量，不必再加新的 !important。 */
+    --blai-field-border-color: var(--border-color);
+    --blai-field-border: var(--blai-border-1) solid var(--blai-field-border-color);
+    /* 焦点只换这 1px 边框的颜色，取当前主题强调色。必须定义在 .blai-scope：
+       早先挂在 :root 上读到的是尚未继承的主题变量，得到空值，AI / 规则弹窗聚焦时没有颜色。 */
+    --blai-field-focus-border: var(--accent-color);
+    /* 「无表面」显式令牌：复合字段内层输入/下拉、顶栏文字入口都用它。
+       取值仍是 transparent，但只在 tokens 定义一次，页面声明不再写裸 transparent。 */
+    --blai-surface-none: transparent;
+}
+
+/* 控件底色白名单：只有 AI 页和 AI 弹窗的输入框 / 下拉框使用控件色；
+   其他界面与对话框只靠边框圈定字段，底色沿用所在容器，不另画一层。 */
+:is(
+    #blai-purifier-popup.blai-app-shell .page-panel[data-page="ai"],
+    #blai-purifier-popup.blai-app-shell .blai-ai-settings,
+    #blai-ai-prompt-modal,
+    #blai-ai-generation-modal,
+    #blai-ai-additional-modal,
+    #blai-ai-model-manage-modal,
+    #blai-ai-prompt-guide-modal
+) {
+    --blai-field-bg: var(--blai-input-bg);
+    --blai-field-bg-hover: var(--blai-control-bg-hover);
+    /* 控件底色已能圈定字段，常态用透明边框占位（不显示但占 1px），
+       focus 时换成高亮色即可，和其余页面一样零位移。这里同时重算合成 token，
+       避免继承到父级已算好的边框色；否则 AI 页字段仍是 0px 或灰边。 */
+    --blai-field-border-color: transparent;
+    --blai-field-border: var(--blai-border-1) solid var(--blai-field-border-color);
+}
+
+/* 酒馆主题注入的是裸标签强声明：select/input/textarea 的 background 被标成主题的 --ui-color-sec 且带强制优先级，
+   反馈页这类没挂 .blai-input/.blai-textarea 的控件会被它压成主题深色块。
+   这里在这些控件上把主题读取的 --ui-color-sec 重定向到统一变量——主题的强声明仍在，
+   但它算出的颜色由我们控制，不必再加一条强制声明去硬压（遵循「变量覆盖」优先的顺序）。 */
+.blai-scope :is(input, textarea, select) {
+    --ui-color-sec: var(--blai-field-bg);
+}

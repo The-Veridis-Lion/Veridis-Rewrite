@@ -1,0 +1,26 @@
+{
+  "name": "veridis-rewrite",
+  "version": "1.0.0",
+  "description": "SillyTavern 的文本净化与局部 AI 改写扩展。用规则直接替换或删除不想保留的词句；需要时只让 AI 改写被规则命中的句子。附带规则预设、范围保护、净化对比、深度清理、更新检查与匿名反馈。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TwilitWind/Veridis-Rewrite.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/TwilitWind/Veridis-Rewrite/issues"
+  },
+  "homepage": "https://github.com/TwilitWind/Veridis-Rewrite#readme",
+  "devDependencies": {
+    "lucide-static": "^1.91.0"
+  }
+}

@@ -1,0 +1,21 @@
+/* css-frame-guard: allow .blai-home-enabled-indicator */
+/* css-frame-guard: allow .blai-custom-checkbox */
+/* 启用控件：编辑分组规则行与首页分组卡片都回到圆形复选框。
+   首页分组卡片的启用复选框在 heading 标题左侧；规则行的在动作区铅笔之后。
+   批量选择复选框保持圆角方形，在标题更左侧，两者形态与语义都不同。 */
+
+/* 圆形启用框与圆角批量框共用 --blai-checkbox-*：未选中用正文色描边看清空框，
+   选中后描边透明、只留强调色实心底 + 对勾，不叠第二层边框。 */
+#blai-edit-subrules-container .blai-subrule-enable-label .blai-custom-checkbox,
+#blai-purifier-popup .blai-home-card-heading .blai-home-enabled-control .blai-home-enabled-indicator {
+    border: var(--blai-checkbox-border-width) solid var(--blai-checkbox-border);
+    background-color: var(--bg-surface);
+    color: var(--blai-checkbox-ink);
+}
+
+#blai-edit-subrules-container .blai-subrule-enable-label input:checked + .blai-custom-checkbox,
+#blai-purifier-popup .blai-home-card-heading .blai-home-enabled-control input:checked + .blai-home-enabled-indicator {
+    border-color: var(--blai-checkbox-checked-border);
+    background-color: var(--accent-color);
+    color: var(--blai-checkbox-ink);
+}

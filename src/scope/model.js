@@ -1,19 +1,18 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 
-// Scope Tag parsing, normalization, and protection semantics.
+// 作用域标签的解析、规范化与保护语义。
 
-export function collectMvuStatusPlaceholderRanges(text) {
-    const source = String(text ?? '');
-    const literal = '<StatusPlaceHolderImpl/>';
-    const ranges = [];
-    let start = source.indexOf(literal);
-    while (start >= 0) {
-        ranges.push({ start, end: start + literal.length });
-        start = source.indexOf(literal, start + literal.length);
-    }
-    return ranges;
+export const SCOPE_TAG_MODES = Object.freeze({ PROTECT: 'protect', CLEANSE_INSIDE: 'cleanse-inside' });
+
+/** 作用域模式只有两态；任何其它值（含 undefined）一律回退 protect。 */
+export function normalizeScopeTagMode(value) {
+    return value === SCOPE_TAG_MODES.CLEANSE_INSIDE ? SCOPE_TAG_MODES.CLEANSE_INSIDE : SCOPE_TAG_MODES.PROTECT;
 }
+
+// 状态占位符的区间解析下沉到 text/ 层，供规则引擎、AI 匹配与非正文剔除共用同一份实现。
+// 此处重导出保留原有调用方的 import 名（规则引擎 / AI 匹配）。
+export { collectStatusPlaceholderRanges as collectMvuStatusPlaceholderRanges } from '../text/statusPlaceholders.js';
 
 const SCOPE_TAG_NAME_PATTERN = /^[\p{L}\p{N}_:][\p{L}\p{N}\p{M}_.:~-]*$/u;
 const SCOPE_TAG_START_PATTERN = /^<([\p{L}\p{N}_:][\p{L}\p{N}\p{M}_.:~-]*)>$/u;
@@ -55,6 +54,8 @@ export function normalizeScopeTagGroupEntry(entry, fallbackIndex = 0) {
     return {
         id,
         name: normalizeScopeTagGroupName(entry.name) || fallbackName,
+        // 分组启用是分组自身的独立开关，默认开启；老数据缺字段时按启用处理。
+        enabled: entry.enabled !== false,
     };
 }
 
@@ -79,7 +80,7 @@ export function normalizeScopeTagGroupList(entries) {
     return groups.length > 0 ? groups : [{ id: DEFAULT_SCOPE_TAG_GROUP_ID, name: DEFAULT_SCOPE_TAG_GROUP_NAME }];
 }
 
-export function normalizeScopeTagCollapsedGroupList(entries, groups = []) {
+export function normalizeCollapsedGroupList(entries, groups = []) {
     if (!Array.isArray(entries)) return [];
     const validGroupIds = new Set(normalizeScopeTagGroupList(groups).map((group) => group.id));
     const seen = new Set();
@@ -132,19 +133,6 @@ export function parseScopeTagInput(input) {
     };
 }
 
-export function normalizeXmlTagNameInput(input, fallbackTagName = 'content') {
-    const parsed = parseScopeTagInput(input);
-    if (parsed.ok) return parsed.value.tagName;
-
-    const fallback = parseScopeTagInput(fallbackTagName);
-    return fallback.ok ? fallback.value.tagName : 'content';
-}
-
-export function normalizeOptionalXmlTagNameInput(input, fallbackTagName = 'content') {
-    if (typeof input === 'string' && input.trim() === '') return '';
-    return normalizeXmlTagNameInput(input, fallbackTagName);
-}
-
 function normalizeScopeTagLabel(label) {
     return String(label ?? '').trim().replace(/\s+/g, ' ');
 }
@@ -179,7 +167,7 @@ export function formatScopeTagInput(scopeTag) {
     return label ? `${startTag}${SCOPE_TAG_LABEL_SEPARATOR}${label}` : startTag;
 }
 
-export function getBuiltinScopeTagKeyForStartTag(startTag = '') {
+export function getBuiltinStartTagKey(startTag = '') {
     return normalizeScopeTagBuiltinKey('', String(startTag ?? '').trim());
 }
 
@@ -274,11 +262,43 @@ export function mergeScopeTagsWithBuiltins(entries, dismissedBuiltinKeys = []) {
     return merged;
 }
 
+/**
+ * 净化实际生效的标签：标签自身启用 且 所属分组启用。
+ * 分组开关与标签开关各自独立——关分组不改写任何 tag.enabled，只是在这里让该组标签整体不生效。
+ * 所有净化入口（程序改写 / AI 改写 / 深度清理）统一走这里，避免各处重复判定漂移。
+ * settings 未携带 scopeTagGroups 时视为无禁用分组（向后兼容老快照）。
+ */
+export function getEffectiveEnabledScopeTags(settings = {}) {
+    const scopeTags = mergeScopeTagsWithBuiltins(settings?.scopeTags, settings?.scopeTagBuiltinDismissed);
+    const disabledGroups = new Set(
+        normalizeScopeTagGroupList(settings?.scopeTagGroups)
+            .filter((group) => group.enabled === false)
+            .map((group) => group.id)
+    );
+    if (disabledGroups.size === 0) return scopeTags.filter((tag) => tag?.enabled !== false);
+    return scopeTags.filter((tag) => {
+        if (tag?.enabled === false) return false;
+        const groupId = String(tag.groupId || DEFAULT_SCOPE_TAG_GROUP_ID).trim() || DEFAULT_SCOPE_TAG_GROUP_ID;
+        return !disabledGroups.has(groupId);
+    });
+}
+
+// 在 fromIndex 之后找最早出现的 scope tag；同一位置多个标签时取 startTag 更长的（更具体）。
+// 规则引擎（applyScopedCompiledReplacements）与 AI 改写分组（collectScopeRanges）共用，避免两处实现漂移。
+export function findNextScopeTagMatch(text, fromIndex, scopeTags) {
+    let nextMatch = null;
+    for (const scopeTag of scopeTags) {
+        const startIndex = text.indexOf(scopeTag.startTag, fromIndex);
+        if (startIndex < 0) continue;
+        if (!nextMatch || startIndex < nextMatch.index || (startIndex === nextMatch.index && scopeTag.startTag.length > nextMatch.scopeTag.startTag.length)) {
+            nextMatch = { index: startIndex, scopeTag };
+        }
+    }
+    return nextMatch;
+}
+
 export function isCotScopeSkippingEnabled(settings = null) {
     const resolvedSettings = settings || getAppContext().extension_settings?.[extensionName] || {};
-    const scopeTags = mergeScopeTagsWithBuiltins(
-        resolvedSettings.scopeTags,
-        resolvedSettings.scopeTagBuiltinDismissed
-    );
-    return scopeTags.some((tag) => tag.enabled !== false && isCotScopeTagEntry(tag));
+    const scopeTags = getEffectiveEnabledScopeTags(resolvedSettings);
+    return scopeTags.some((tag) => isCotScopeTagEntry(tag));
 }

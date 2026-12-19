@@ -1,0 +1,98 @@
+/* css-frame-guard: allow .blai-app-shell */
+/* 交互反馈态：active 双端通用，统一引用状态令牌；hover 由各页规则在
+   @media (hover:hover) 中引用同一组令牌。selected 是持续态，写在 hover 之后；
+   active 只给瞬时反馈，不抹掉选中语义。Disabled 视觉置灰并阻断交互。 */
+
+/* 按压高亮淡入淡出：transition 必须写在基础态，松手（:active 移除）时才会走退场过渡；
+   若只写在 :active 上，退场瞬间无动画。用 :where() 零特异性，各页已有的具体
+   transition 规则会照常覆盖，不误伤导航项 / 开关等自带节奏的控件。
+   非对称节奏：进场 press-in 快、退场 press-out 稍慢，松手后底色自然淡掉。
+   滑动开关（[class*="switch"]）排除：它只要滑块位移动画，不铺按压底色。 */
+:where(#blai-purifier-popup, .blai-modal-shell, #blai-tour-layer, .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace, .blai-feedback-area-options)
+    :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not([class*="switch"]) {
+    transition: background-color var(--blai-duration-press-out) var(--blai-ease-out),
+                color var(--blai-duration-press-out) var(--blai-ease-out);
+}
+
+:where(#blai-purifier-popup, .blai-modal-shell, #blai-tour-layer, .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace, .blai-feedback-area-options)
+    :is(button, [role="button"], [role="menuitem"], [role="option"]):not([class*="switch"]):not(:disabled):active {
+    transition-duration: var(--blai-duration-press-in);
+}
+
+/* 系统减少动效：滑块位移、高亮淡入淡出、按压反馈全部关闭，只保留即时状态切换。 */
+@media (prefers-reduced-motion: reduce) {
+    :where(#blai-purifier-popup, .blai-modal-shell, #blai-tour-layer, .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace, .blai-feedback-area-options)
+        :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not([class*="switch"]) {
+        transition: none;
+    }
+    :is(.blai-ai-switch-track, .blai-clean-switch-track, .blai-tools-switch-track),
+    :is(.blai-ai-switch-track, .blai-clean-switch-track, .blai-tools-switch-track)::before {
+        transition: none;
+    }
+}
+
+/* AI 连接字段内的小图标、自绘下拉触发器、附加/生成参数入口整行空间不足，按下不铺色块：从通用 active 反馈里排除。
+   下拉触发器按下若铺色，会在最外层焦点框内冒出一层与字段底色不同的亮块。
+   日志/提交反馈四个标签只靠强调色文字 + 指示条表达选中，按下不铺高亮底：
+   [data-feedback-view] 是前三个标签，[data-feedback-mobile-view] 是第四个「提交反馈」。
+   滑动开关 [class*="switch"] 不铺按压底色：它只要滑块位移动画，底色由轨道自身表达。
+   处理方式分段选择器 .blai-subrule-rewrite-option 同理：选中态由底层滑块平移表达，
+   按压不再铺高亮底，否则手机端点按会在滑块上冒出一块突兀的中性色。 */
+#blai-purifier-popup button:not(:disabled):not(.accent):not([class*="primary"]):not(.blai-danger-btn):not(.blai-clean-danger-button):not(.is-danger):not(.is-active):not([aria-pressed="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not([data-feedback-mobile-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-ai-additional-open):not(.blai-ai-generation-open):active,
+#blai-purifier-popup .field.blai-proxy-field:not(.is-disabled):not(.is-active):active,
+.blai-modal-shell button:not(:disabled):not(.accent):not([class*="primary"]):not(.blai-danger-btn):not(.is-danger):not(.blai-ai-model-manage-delete):not(.blai-binding-history-delete):not(.is-active):not([aria-pressed="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):active,
+#blai-purifier-popup .blai-global-icon-button:active,
+#blai-purifier-popup .blai-home-dataset-actions button:active,
+#blai-purifier-popup .blai-home-toolbar-button:active,
+#blai-purifier-popup .blai-home-batch-actions button:not(.blai-home-danger-action):active,
+#blai-purifier-popup .blai-home-card-menu-toggle:active,
+#blai-purifier-popup .blai-home-card-pencil:active,
+#blai-purifier-popup.blai-app-shell .text-btn:not(:disabled):active,
+#blai-purifier-popup.blai-app-shell .mini-btn:not(:disabled):active,
+#blai-purifier-popup.blai-app-shell .round-btn:not(:disabled):active,
+#blai-purifier-popup.blai-app-shell .blai-icon-btn:not(:disabled):active,
+#blai-purifier-popup .blai-tools-primary-button:active,
+/* 浮层菜单、加载遮罩、AI toast 不在 #blai-purifier-popup 里，单独接同一组 active。 */
+.blai-portal-menu :is(button, [role="menuitem"]):not(:disabled):active,
+.blai-native-select-menu button:not(:disabled):active,
+.blai-loading-cancel:not(:disabled):active,
+.blai-ai-toast-stop:not(:disabled):active,
+#blai-mini-ball:not(:disabled):active,
+.blai-mode-sheet-option:not(.is-active):not(:disabled):active {
+    background-color: var(--blai-state-active-bg) !important;
+}
+
+/* 只有红底文字主按钮（确认框「删除」、批量删除）按下同色加深。
+   纯图标危险按钮（日志清空、API 预设删除、模型移除、解绑、搜索历史清除）
+   与菜单删除项一样走普通中性 active，不铺红底。 */
+:is(#blai-purifier-popup, .blai-modal-shell)
+    :is(.blai-home-danger-action, .blai-rule-search-history-clear):not(:disabled):active {
+    background-color: var(--blai-state-danger-solid-active-bg) !important;
+    color: var(--danger-contrast);
+}
+
+/* 选中项的点击反馈：同色加深，不用中性底覆盖持续态。
+   四个日志/提交反馈标签不参与：选中态只用强调色文字 + 指示条，按下不铺色块。
+   分段选择器 .blai-subrule-rewrite-option 也不参与：选中态由滑块表达，按压不铺高亮底。 */
+:is(#blai-purifier-popup, .blai-modal-shell, #blai-tour-layer, .blai-portal-menu, .blai-native-select-menu)
+    :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not([data-feedback-view]):not([data-feedback-mobile-view]):not(:disabled):active {
+    background-color: var(--blai-state-selected-active-bg) !important;
+}
+
+/* 字段内图标与自绘下拉触发器空间不足：按下用 focus fill 给局部反馈，不铺中性块。 */
+#blai-purifier-popup :is(.blai-ai-compound-control .blai-ai-icon-button, .blai-ai-key-control .blai-ai-embedded-button, .blai-native-select-trigger):not(:disabled):active {
+    background-color: var(--blai-state-selected-bg) !important;
+}
+
+/* 导览层按钮不挂在 #blai-purifier-popup 下，单独接同一组状态令牌。 */
+#blai-tour-layer button:not(:disabled):active {
+    background-color: var(--blai-state-active-bg);
+}
+#blai-tour-layer .blai-tour-primary:not(:disabled):active {
+    background-color: var(--blai-state-primary-active-bg);
+}
+
+:is(#blai-purifier-popup, .blai-modal-shell, #blai-tour-layer, #blai-feedback-workspace, .blai-portal-menu, .blai-native-select-menu, .blai-feedback-area-options)
+    :is(button, a, input, select, textarea, [role="button"], .blai-proxy-field):is(:disabled, .is-disabled, .blai-is-disabled) {
+    pointer-events: none;
+}

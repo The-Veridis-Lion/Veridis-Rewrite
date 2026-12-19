@@ -1,19 +1,14 @@
 import { renderMultiItemPromptPure } from '../aiRewrite/planning.js';
-import { collectAiXmlScopeSegments } from '../aiRewrite/matching.js';
 import { buildAiRewriteGenerateRawConfig } from '../aiRewrite/generation.js';
 import { getPresetAiRewriteSettings } from '../presets/model.js';
-import { getDeepCleanItemAiScopeSettings } from './scan.js';
+import { getDeepCleanItemAiScopeSettings, scopeSettingsFromSemantics } from './scan.js';
 
 const normalSourceLimit = 40_000;
 const completePromptLimit = 50_000;
 
-function isMessageItem(item) {
-    return item?.kind === 'user-message' || item?.kind === 'assistant-swipe';
-}
-
 function getFrozenPromptSettings(input) {
     const aiSettings = getPresetAiRewriteSettings(input.preset);
-    if (!aiSettings) throw new Error('Deep Clean frozen preset has no AI Prompt settings');
+    if (!aiSettings) throw new Error('冻结的预设中没有 AI 提示词设置');
     return {
         ...aiSettings,
         protectXmlComments: input.processingSemantics?.aiProtectXmlComments === true,
@@ -21,46 +16,14 @@ function getFrozenPromptSettings(input) {
 }
 
 function getPromptScopeSettings(input) {
-    const semantics = input.processingSemantics || {};
-    return {
-        scopeTags: semantics.scopeTags || [],
-        scopeTagBuiltinDismissed: semantics.scopeTagBuiltinDismissed || [],
-        scopeTagMode: semantics.scopeTagMode === 'cleanse-inside' ? 'cleanse-inside' : 'protect',
-    };
+    return scopeSettingsFromSemantics(input.processingSemantics || {});
 }
 
 function getItemAiSettings(input, item, promptSettings) {
     return {
         ...promptSettings,
-        ...getDeepCleanItemAiScopeSettings(input, item),
+        ...getDeepCleanItemAiScopeSettings(input),
     };
-}
-
-function projectBodyRequestSource(source, rewriteItems, aiSettings) {
-    const segments = collectAiXmlScopeSegments(source, aiSettings);
-    if (segments.length === 0) return null;
-
-    let requestSource = '';
-    const projectedItems = [];
-    segments.forEach((segment, segmentIndex) => {
-        if (segmentIndex > 0) requestSource += '\n';
-        const projectedOuterStart = requestSource.length;
-        requestSource += source.slice(segment.outerStart, segment.outerEnd);
-        const offset = projectedOuterStart - segment.outerStart;
-        rewriteItems.forEach((item) => {
-            if (item.start < segment.start || item.end > segment.end) return;
-            projectedItems.push({
-                ...item,
-                segmentIndex,
-                relativeStart: item.start - segment.start,
-                start: item.start + offset,
-                end: item.end + offset,
-            });
-        });
-    });
-
-    if (projectedItems.length !== rewriteItems.length) return null;
-    return { requestSource, rewriteItems: projectedItems, sourceSegments: segments };
 }
 
 function createPlanningContext(run) {
@@ -78,24 +41,21 @@ function buildRequestItem(context, itemIndex) {
     if (!item || item.aiEligible !== true || item.protectionReason) return null;
 
     const programResult = context.programProposedResults.find((entry) => entry?.itemIndex === itemIndex);
-    const effectiveSource = String(programResult?.programCandidate ?? item.originalText ?? '');
-    const programRewriteItems = Array.isArray(programResult?.rewriteItems) ? programResult.rewriteItems : [];
-    if (programRewriteItems.length === 0) return null;
+    const effectiveSource = String(programResult?.aiSourceText ?? item.originalText ?? '');
+    const aiRewriteItems = Array.isArray(programResult?.aiSourceRewriteItems) ? programResult.aiSourceRewriteItems : [];
+    if (aiRewriteItems.length === 0) return null;
 
     const itemAiSettings = getItemAiSettings(context.input, item, context.promptSettings);
-    const bodyScoped = isMessageItem(item) && context.input.messageAiScope !== 'whole-message';
-    const projection = bodyScoped
-        ? projectBodyRequestSource(effectiveSource, programRewriteItems, itemAiSettings)
-        : {
-            requestSource: effectiveSource,
-            rewriteItems: programRewriteItems.map((rewriteItem) => ({
-                ...rewriteItem,
-                segmentIndex: 0,
-                relativeStart: rewriteItem.start,
-            })),
-            sourceSegments: [{ start: 0, end: effectiveSource.length }],
-        };
-    if (!projection || projection.rewriteItems.length === 0) return null;
+    const projection = {
+        requestSource: effectiveSource,
+        rewriteItems: aiRewriteItems.map((rewriteItem) => ({
+            ...rewriteItem,
+            segmentIndex: 0,
+            relativeStart: rewriteItem.start,
+        })),
+        sourceSegments: [{ start: 0, end: effectiveSource.length }],
+    };
+    if (projection.rewriteItems.length === 0) return null;
 
     return {
         itemIndex,
@@ -127,7 +87,7 @@ export function renderDeepCleanAiRequest(run, request) {
 
 export function planDeepCleanAiRequests(run, itemIndexes = null) {
     if (run.input?.processingMode !== 'program-ai') {
-        throw new Error('Deep Clean AI planning requires Program + AI mode');
+        throw new Error('AI 规划需要「程序 + AI」模式');
     }
 
     const context = createPlanningContext(run);

@@ -1,0 +1,140 @@
+/* css-frame-guard: allow .blai-diff-search-hit */
+/* css-frame-guard: allow .blai-diff-filter-panel */
+/* 净化对比顶栏：第二行（常态 / 搜索）仍互斥；撤回所选独立成第三行，
+   常驻吸顶组里、只在撤回态放出，第二行的计数与导航箭头始终可见不被覆盖。
+   槽本身只负责显示切换，几何与控件尺寸沿用 00-diff / 01-diff-polish 的令牌。 */
+#blai-diff-modal .blai-diff-toolbar-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-modal-head-toolbar-gap);
+    min-width: 0;
+    width: 100%;
+}
+
+#blai-diff-modal .blai-diff-toolbar-search,
+#blai-diff-modal .blai-diff-toolbar-pick {
+    display: none;
+}
+
+#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='search'] .blai-diff-toolbar-normal {
+    display: none;
+}
+
+#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='search'] .blai-diff-toolbar-search {
+    display: flex;
+}
+
+/* 撤回条是工具行的兄弟节点，不再挤占第二行；模式属性挂在工具行上，用相邻兄弟选择器放出。 */
+#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='pick'] + .blai-diff-toolbar-pick {
+    display: flex;
+}
+
+/* 搜索框外层承担伸缩；清除叉号绝对定位在框内右侧，视觉上只留一个“内部叉号”。 */
+#blai-diff-modal .blai-diff-search-field {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* 搜索框：单行输入，宽度自适应占满剩余空间；外观与工具行控件同档。 */
+#blai-diff-modal .blai-diff-search-input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: var(--blai-diff-head-control, var(--blai-size-28));
+    margin: 0;
+    padding: 0 var(--blai-space-24) 0 var(--blai-space-8);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+}
+
+#blai-diff-modal .blai-diff-search-input::placeholder {
+    color: var(--text-secondary);
+}
+
+/* 隐藏 type=search 的原生灰底叉号，只保留下面自绘的 Lucide 叉号，避免框内出现两个叉号。
+   只写 appearance:none 在部分 Chrome 版本仍会露出原生叉号，必须同时 display:none。 */
+#blai-diff-modal .blai-diff-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none !important;
+}
+
+/* 内部叉号：与规则搜索同款 Lucide 叉号，正文色，输入框无内容时隐藏。 */
+#blai-diff-modal .blai-diff-search-clear {
+    position: absolute;
+    top: 50%;
+    right: var(--blai-space-6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-control-icon);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+#blai-diff-modal .blai-diff-search-input:not(:placeholder-shown) + .blai-diff-search-clear {
+    display: inline-flex;
+}
+
+/* 搜索命中：字符级 <mark> 淡底，正文任意文字都能命中，不再只描整个改写项。 */
+#blai-diff-modal .blai-diff-search-hit {
+    background-color: color-mix(in srgb, var(--accent-color) 18%, transparent);
+    color: inherit;
+    border-radius: var(--blai-radius-4);
+}
+
+/* 命中处的逐条定位：单层描边压在 mark 上，与命中淡底叠加成当前落点。 */
+#blai-diff-modal .blai-diff-search-hit.blai-diff-nav-current {
+    outline: var(--blai-border-1) solid var(--blai-border-highlight);
+    outline-offset: 0;
+}
+
+/* 搜索无命中时内容区不再保留无关正文，只留一条简短空状态。 */
+#blai-diff-modal .blai-diff-search-empty {
+    padding: var(--blai-space-12) var(--blai-space-8);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.6;
+}
+
+/* 筛选面板改为锚在吸顶组右下的浮层：展开不占布局高度，正文不被推走。 */
+#blai-diff-modal .blai-diff-filter-panel:not([hidden]) {
+    position: absolute;
+    top: 100%;
+    right: var(--blai-modal-head-pad-x);
+    z-index: var(--blai-z-inner-raised);
+    flex-wrap: nowrap;
+    gap: var(--blai-modal-head-control-gap);
+    padding: var(--blai-space-6);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    box-shadow: var(--blai-shadow-sm);
+}
+
+@media screen and (max-width: 600px) {
+#blai-diff-modal .blai-diff-toolbar-slot {
+    gap: var(--blai-modal-head-toolbar-gap);
+}
+
+#blai-diff-modal .blai-diff-toolbar-pick {
+    flex-wrap: wrap;
+}
+
+#blai-diff-modal .blai-diff-search-input {
+    font-size: var(--blai-fs-note);
+}
+}

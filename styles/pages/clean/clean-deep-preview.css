@@ -1,0 +1,597 @@
+/* css-frame-guard: allow .blai-deep-clean-preview-filter-option */
+/* 深度清理：预览筛选、纵向条目导航与当前条目差异。桌面与窄容器共用同一套单列布局。 */
+
+#blai-deep-clean-workspace .blai-deep-clean-source-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    flex: 0 0 auto;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* 顶栏、正文、导航条、底栏；条目列表展开时正文再拆成列表与文档两行。 */
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    overflow: hidden;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview.is-list-open {
+    grid-template-rows: auto minmax(0, 2fr) minmax(0, 3fr) auto auto;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-header {
+    grid-row: 1;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-toolbar {
+    grid-row: 3;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview.is-list-open .blai-deep-clean-preview-list {
+    grid-row: 2;
+    max-height: none;
+    margin-top: 0;
+    border-top: 0;
+    border-bottom: var(--blai-border-1) solid var(--blai-border-soft);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-detail {
+    grid-row: 2;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview.is-list-open .blai-deep-clean-preview-detail {
+    grid-row: 3;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview.is-list-open .blai-deep-clean-preview-toolbar {
+    grid-row: 4;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-actions {
+    grid-row: 4;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview.is-list-open .blai-deep-clean-preview-actions {
+    grid-row: 5;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-header {
+    padding: var(--blai-space-6) var(--blai-space-16);
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+}
+
+/* 手机与桌面共用同一两行顶栏：第一行列表入口 + 条目导航 + 筛选，第二行复选框 + 条目标题。
+   窄屏只收紧间距，不再按断点换掉结构。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar,
+#blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar {
+    margin-top: var(--blai-space-2);
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar-trailing,
+#blai-deep-clean-workspace .blai-deep-clean-preview-entry-trailing {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+    flex: 0 0 auto;
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar-trailing {
+    gap: var(--blai-space-6);
+}
+
+/* 正文下方的导航细条只放改写项导航，手机与桌面结构一致；data 属性不变，事件照旧委托。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-toolbar {
+    min-width: 0;
+    padding: var(--blai-space-6) var(--blai-space-16);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    border-top: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-nav-strip {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-12);
+    flex: 0 0 auto;
+}
+
+/* 导航条自带上边界，紧邻的底栏不再重复画一条线。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-toolbar + .blai-deep-clean-preview-actions {
+    border-top: 0;
+}
+
+/* 筛选在桌面与手机都收成同一个下拉入口；菜单走 popover 挂到 body。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-preview-filter-wrap, .blai-deep-clean-preview-settings-wrap) {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+/* 四项预览偏好各自记忆，但档位值与净化对比共用同一套 reading 令牌；
+   两档都必须显式映射，否则 data 属性存在而 CSS 没规则，会停在默认值。 */
+#blai-deep-clean-workspace {
+    --blai-deep-clean-preview-font-small: var(--blai-reading-font-small);
+    --blai-deep-clean-preview-font-medium: var(--blai-reading-font-medium);
+    --blai-deep-clean-preview-body-font-size: var(--blai-deep-clean-preview-font-small);
+    --blai-deep-clean-preview-line-height: var(--blai-reading-line-height-standard);
+    --blai-deep-clean-preview-paragraph-gap: var(--blai-reading-paragraph-gap-standard);
+}
+/* small=标准（默认）、medium=放大。 */
+#blai-deep-clean-workspace[data-deep-clean-preview-font-size="small"] {
+    --blai-deep-clean-preview-body-font-size: var(--blai-deep-clean-preview-font-small);
+}
+#blai-deep-clean-workspace[data-deep-clean-preview-font-size="medium"] {
+    --blai-deep-clean-preview-body-font-size: var(--blai-deep-clean-preview-font-medium);
+}
+
+/* 筛选入口与列表入口、翻页箭头同属顶栏文字控件：不画常驻边框与底色，
+   常驻态直接落在顶栏底色上，只在 hover 时用 --blai-control-hover-* 给反馈。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-preview-bar, .blai-deep-clean-header-actions) :is(.blai-deep-clean-preview-filter-trigger, .blai-deep-clean-preview-settings-trigger) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    min-height: var(--blai-size-28);
+    padding: 0 var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-normal);
+    white-space: nowrap;
+}
+
+/* 漏斗是筛选的语义图标，不靠加粗区分入口；字号跟入口文字同一档。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-filter-trigger > .blai-ico-filter {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control);
+}
+
+/* ⋮ 是无边框图标入口：方形热区、图标居中，不画背景和描边。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-settings-trigger {
+    width: var(--blai-size-28);
+    padding: 0;
+    justify-content: center;
+}
+
+/* 顶栏里的 ⋮ 与关闭叉号同档触点：32px 方形、次级文字色、图标字号一致。 */
+#blai-deep-clean-workspace .blai-deep-clean-header-actions .blai-deep-clean-preview-settings-trigger {
+    width: var(--blai-size-32);
+    min-height: var(--blai-size-32);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control-icon);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-filter-trigger-count {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 筛选浮层与其他自绘下拉共用 --blai-dropdown-* 令牌：popover.js 挂到 body 后
+   令牌和主题变量已内联到菜单自身，这里不再写死背景、描边、圆角与字号。 */
+.blai-deep-clean-preview-filter-menu {
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+    min-width: var(--blai-size-96);
+    padding: var(--blai-dropdown-pad);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    box-shadow: var(--blai-dropdown-shadow);
+    box-sizing: border-box;
+}
+
+.blai-deep-clean-preview-filter-menu[hidden] {
+    display: none;
+}
+
+.blai-deep-clean-preview-filter-option {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    min-height: var(--blai-dropdown-item-height);
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    border: 0;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+}
+
+.blai-deep-clean-preview-filter-option-count {
+    margin-left: auto;
+    color: var(--blai-dropdown-ink);
+    font-variant-numeric: tabular-nums;
+}@media (hover: hover) {
+
+
+.blai-deep-clean-preview-filter-option:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+.blai-deep-clean-preview-filter-option[aria-pressed="true"] {
+    background: var(--blai-state-selected-bg);
+    color: var(--blai-state-selected-ink);
+}
+@media (hover: hover) {
+.blai-deep-clean-preview-filter-option:hover .blai-deep-clean-preview-filter-option-count {
+    color: var(--blai-state-hover-ink);
+}
+}
+.blai-deep-clean-preview-filter-option[aria-pressed="true"] .blai-deep-clean-preview-filter-option-count {
+    color: var(--blai-state-selected-ink);
+}
+
+/* 顶栏里的列表入口、条目翻页与筛选触发器统一用轻量文字控件，不堆边框和底色；
+   hover 反馈统一走 --blai-control-hover-* 令牌，与顶栏叉号、返回箭头同一套。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar > .blai-deep-clean-preview-list-toggle,
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar [data-deep-clean-preview-nav],
+#blai-deep-clean-workspace .blai-deep-clean-preview-nav-strip [data-deep-clean-preview-nav] {
+    min-height: var(--blai-size-28);
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-normal);
+    box-shadow: none;
+}
+
+/* 顶栏与正文上方的文字控件共用一套 token 化悬停反馈：中性圆角底 + 正文色。
+   覆盖列表入口、条目翻页箭头、改写翻页箭头与筛选入口，不再各自为政。 */
+@media (hover: hover) {
+#blai-deep-clean-workspace :is(
+    .blai-deep-clean-preview-bar > .blai-deep-clean-preview-list-toggle,
+    .blai-deep-clean-preview-bar [data-deep-clean-preview-nav],
+    .blai-deep-clean-preview-nav-strip [data-deep-clean-preview-nav],
+    .blai-deep-clean-preview-change-nav button,
+    .blai-deep-clean-preview-filter-trigger,
+    .blai-deep-clean-preview-settings-trigger
+):not(:disabled):hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+
+/* 列表入口图标与下一行复选框落在同一条竖线上：保留左右内边距让 hover 高亮底不贴边，
+   再用等量负 margin 把按钮整体左移，图标起点仍落在顶栏内边距那条线上。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-bar > .blai-deep-clean-preview-list-toggle {
+    margin-left: calc(-1 * var(--blai-space-6));
+}
+
+/* 两组导航都用左右箭头：条目导航在第一行右侧，改写项导航在第二行最右。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-item-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+}
+
+/* 条目步骤导航与「条目 N」入口同一档字号，顶栏控件不再大小混杂。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-item-step {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 复选框固定在标题左侧，不参与标题的省略号压缩。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-include {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: var(--blai-space-4);
+    color: var(--text-main);
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-normal);
+    white-space: nowrap;
+}
+
+/* 上一条 / 下一条只留字体图标：按钮盒保持方形，屏幕阅读器用 aria-label。 */
+#blai-deep-clean-workspace :is(.blai-deep-clean-preview-bar, .blai-deep-clean-preview-nav-strip) [data-deep-clean-preview-nav] {
+    width: var(--blai-size-28);
+    padding: 0;
+    justify-content: center;
+    font-size: var(--blai-fs-control-icon);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-list-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+}
+
+/* 条目列表默认收起；展开后只占内容区一部分高度，永远纵向滚动。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-list {
+    min-width: 0;
+    min-height: 0;
+    max-height: min(40%, var(--blai-size-260));
+    margin-top: var(--blai-space-6);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-top: var(--blai-border-1) solid var(--blai-border-soft);
+}
+
+/* 列表行左右内边距与顶栏一致：序号起点和下一行复选框落在同一条竖线上。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-row {
+    width: 100%;
+    min-height: var(--blai-size-28);
+    padding: var(--blai-space-3) var(--blai-space-16);
+    display: grid;
+    grid-template-columns: var(--blai-space-24) minmax(0, 1fr) var(--blai-space-12);
+    align-items: center;
+    gap: var(--blai-space-6);
+    border: 0;
+    border-bottom: var(--blai-border-1) solid var(--blai-border-soft);
+    background: transparent;
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-fs-note);
+    text-align: left;
+    box-shadow: none;
+}@media (hover: hover) {
+
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-row:hover {
+    background: var(--blai-state-row-hover-bg);
+}
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-row.is-active {
+    background: var(--blai-state-selected-bg);
+    box-shadow: inset var(--blai-border-1) 0 0 var(--blai-border-highlight);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-row.is-skipped {
+    opacity: .55;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-row-index {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-row-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-detail {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-document {
+    height: 100%;
+    min-height: 0;
+    padding: var(--blai-space-8) var(--blai-space-12);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-entry {
+    margin-bottom: var(--blai-space-6);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-6);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar h3 {
+    margin: 0;
+    min-width: 0;
+    flex: 0 1 auto;
+    /* 条目名不放大、不加粗；压过 .blai-modal-shell h3 的 !important 加粗；长标题省略截断。 */
+    font-size: var(--blai-fs-control-compact);
+    font-weight: var(--blai-weight-normal) !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-change-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-change-nav button {
+    width: var(--blai-size-24);
+    min-height: var(--blai-size-24);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control-icon);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-change-counter {
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border-radius: var(--blai-radius-3);
+    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-ink);
+    font-size: var(--blai-fs-control);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-projection {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text-main);
+    font-size: var(--blai-deep-clean-preview-body-font-size);
+    line-height: var(--blai-deep-clean-preview-line-height);
+}
+
+/* 预览差异与「透视净化」共用同一组阶段色：删除线、来源色底纹、正文常规字重。 */
+/* 全文模式正文：外层仍按原样流式排版，但正文按「自然段」拆成块级段落，
+   只有含改写的段落挂卡片（淡底 + 左侧线），纯原文段落保持无底无框，扫读时一眼定位命中位置。
+   段内 equal / del / ins / 复选框继续内联流式，不按 block 分块把每个改写项拉成独占行。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff.blai-diff-full-text {
+    display: block;
+    padding: var(--blai-space-8) var(--blai-space-10);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: var(--blai-deep-clean-preview-body-font-size);
+    line-height: var(--blai-deep-clean-preview-line-height);
+}
+
+/* 自然段之间只靠段距令牌分隔；命中段落卡片在段内承接底色与左线，不额外叠 margin。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-paragraph + .blai-deep-clean-preview-paragraph {
+    margin-top: var(--blai-deep-clean-preview-paragraph-gap);
+}
+
+/* css-frame-guard: allow .blai-deep-clean-preview-paragraph.is-changed */
+/* 命中段落卡片：与净化对比 .blai-diff-full-modified 同款——容器色底 + 3px 左线 + 圆角。
+   左线颜色用边框中性色，不复用强调色，避免和 del/ins 的来源色混读。
+   下内边距靠 line-height 自带行距收口，不再叠 padding-block 把卡片撑成上下不对齐的块。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff .blai-deep-clean-preview-paragraph.is-changed,
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff .blai-deep-clean-preview-snippet.is-changed {
+    padding: var(--blai-space-6) var(--blai-space-10);
+    background: var(--bg-surface);
+    border-left: var(--blai-border-3) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+}
+
+/* 改写项：左侧圆角复选框默认勾选；撤销后只显示原文、加来源色点，不铺底。
+   复选框锚定「首行」行盒中线：正文常在句中换行，若让复选框跟着 inline 流走，
+   换行后会掉到第二行、看着向下偏移。改成绝对定位到首行，正文用 padding-left 让位，
+   与净化对比撤回所选的复选框同一套锚定逻辑。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-change {
+    display: inline;
+    position: relative;
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-change-check {
+    position: absolute;
+    left: var(--blai-rewrite-check-gap);
+    top: calc(var(--blai-deep-clean-preview-line-height) / 2 * 1em);
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    height: var(--blai-checkbox-size);
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-change-body {
+    display: inline;
+    padding-left: calc(var(--blai-rewrite-check-gap) * 2 + var(--blai-checkbox-size));
+}
+/* 复选框几何与配色走全局 --blai-checkbox-* token 与 .blai-check-native，不在这里写字面量。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-change.is-reverted .blai-deep-clean-preview-change-body {
+    opacity: .75;
+}
+/* 步骤导航定位到当前改写项：与净化对比一样只给 del/ins 节点上淡底，
+   不描整段容器、不碰复选框；不再加描边，避免行尾出现加粗竖线像光标。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff .blai-diff-change.blai-diff-nav-current {
+    background-color: color-mix(in srgb, var(--accent-color) 16%, transparent);
+    outline: none;
+    border-radius: var(--blai-radius-4);
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-equal {
+    color: var(--text-main);
+}
+
+/* 片段模式：每条改写独立成块，段距令牌只作用于片段之间；全文模式作用于正文上下留白。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff.is-snippet {
+    display: grid;
+    gap: var(--blai-deep-clean-preview-paragraph-gap);
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff:not(.is-snippet) {
+    padding-block: var(--blai-deep-clean-preview-paragraph-gap);
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-snippet {
+    min-width: 0;
+}
+
+/* 「已撤销」入口放在改写导航行左侧：纯文字，不加边框/背景，不占底栏高度。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-actions-spacer {
+    flex: 1 1 auto;
+}
+#blai-deep-clean-workspace .blai-deep-clean-preview-reverted-open {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    flex: 0 0 auto;
+    padding: 0 var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--blai-diff-source-manual-color);
+    font-size: var(--blai-fs-control);
+    font-weight: var(--blai-weight-medium);
+    cursor: pointer;
+}@media (hover: hover) {
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-reverted-open:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+
+/* del/ins 基础态（来源色/底纹/删除线/字重）收敛到 components/12-diff-change.css，
+   与净化对比同源；这里只保留深度清理预览自己的作用域微调。 */
+#blai-deep-clean-workspace .blai-deep-clean-preview-diff ins {
+    border-radius: var(--blai-radius-4);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-loading {
+    min-height: var(--blai-size-80);
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--blai-space-6);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-actions {
+    padding: var(--blai-space-12) var(--blai-space-16);
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: var(--blai-space-8);
+    border-top: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-preview-preview-empty {
+    display: grid;
+    place-content: start start;
+    justify-items: start;
+    gap: var(--blai-space-8);
+    padding: var(--blai-space-18);
+}
+
+@container (max-width: 700px) {
+    #blai-deep-clean-workspace .blai-deep-clean-preview-bar,
+    #blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar {
+        gap: var(--blai-space-4);
+    }
+    #blai-deep-clean-workspace .blai-deep-clean-preview-document {
+        padding: var(--blai-space-6) var(--blai-space-8);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-preview-actions {
+        padding: var(--blai-space-10) var(--blai-space-12);
+        gap: var(--blai-space-4);
+    }
+}

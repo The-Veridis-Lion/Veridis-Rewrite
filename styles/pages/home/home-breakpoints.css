@@ -1,0 +1,32 @@
+/* 首页宽屏断点。 */
+
+/* 电脑端三个弹窗统一尺寸：更窄更高，避免横向松散。 */
+@media (min-width: 601px) {
+    #blai-rule-search-modal {
+        padding: var(--blai-space-14);
+    }
+
+    #blai-rule-search-modal > .blai-rule-search-card {
+        width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28)));
+        max-width: var(--blai-size-560);
+        height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+        max-height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+        border-radius: var(--blai-radius-lg);
+    }
+
+    #blai-rule-search-modal > .blai-rule-search-card {
+        padding: 0;
+    }
+
+    #blai-scope-tag-editor-modal > .blai-scope-tag-editor-card {
+        padding: var(--blai-space-16) var(--blai-space-20) var(--blai-space-18);
+        box-sizing: border-box;
+    }
+
+    #blai-rule-search-modal .blai-rule-search-body {
+        min-height: 0;
+    }
+
+    #blai-rule-edit-modal #blai-edit-subrules-container {
+        max-height: none;
+    }}

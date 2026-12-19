@@ -1,0 +1,262 @@
+/* 分组排序弹窗：单列清单 + 启用开关 + 上下移动。
+   属大弹窗分类（.blai-modal），卡片宽高由基类统一给；这里只管内部布局。
+   字号 / 间距只从语义令牌取值；草稿由事件层保存时才落盘。 */
+/* css-frame-guard: allow .blai-group-sort-row */
+/* css-frame-guard: allow .blai-group-sort-ghost */
+
+#blai-group-sort-modal > .blai-modal-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#blai-group-sort-modal .blai-group-sort-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--blai-space-12);
+    padding: var(--blai-modal-head-pad-y) var(--blai-modal-pad-x);
+    flex-shrink: 0;
+}
+
+#blai-group-sort-modal .blai-group-sort-heading {
+    display: grid;
+    gap: var(--blai-space-4);
+    min-width: 0;
+}
+
+#blai-group-sort-modal .blai-group-sort-heading h3 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.3;
+}
+
+#blai-group-sort-modal .blai-group-sort-heading p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+}
+
+#blai-group-sort-modal .blai-group-sort-list {
+    position: relative; /* 插入线以列表为定位参照 */
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--blai-space-4);
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--blai-space-4) var(--blai-modal-pad-x) var(--blai-space-12);
+    box-sizing: border-box;
+}
+
+#blai-group-sort-modal .blai-group-sort-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+    flex: 0 0 auto;
+    min-height: var(--blai-size-44);
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-base);
+    box-sizing: border-box;
+}
+
+@media (hover: hover) {
+    #blai-group-sort-modal .blai-group-sort-row:hover {
+        background: color-mix(in srgb, var(--text-main) 5%, var(--bg-base));
+    }
+}
+
+/* 拖动把手：整行靠它抓取。图标走基类同字号档，不再叠基线补偿。 */
+#blai-group-sort-modal .blai-group-sort-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: var(--blai-size-20);
+    height: var(--blai-size-28);
+    color: var(--text-secondary);
+    cursor: grab;
+    touch-action: none; /* 触摸拖动时不被页面滚动抢走 */
+}
+#blai-group-sort-modal .blai-group-sort-handle:active {
+    cursor: grabbing;
+}
+@media (hover: hover) {
+    #blai-group-sort-modal .blai-group-sort-handle:hover {
+        color: var(--text-main);
+    }
+}
+#blai-group-sort-modal .blai-group-sort-handle:focus-visible {
+    outline: var(--blai-border-1) solid var(--accent-color);
+    outline-offset: var(--blai-focus-offset);
+    border-radius: var(--blai-radius-sm);
+}
+
+#blai-group-sort-modal .blai-group-sort-index {
+    flex: 0 0 auto;
+    min-width: var(--blai-size-18);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+#blai-group-sort-modal .blai-group-sort-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#blai-group-sort-modal .blai-group-sort-switch {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    position: relative;
+    cursor: pointer;
+}
+
+#blai-group-sort-modal .blai-group-sort-switch input {
+    position: absolute;
+    width: var(--blai-size-1);
+    height: var(--blai-size-1);
+    opacity: 0;
+}
+
+#blai-group-sort-modal .blai-group-sort-moves {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+    flex: 0 0 auto;
+}
+
+#blai-group-sort-modal .blai-group-sort-move {
+    display: inline-grid;
+    place-items: center;
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    #blai-group-sort-modal .blai-group-sort-move:not(:disabled):hover {
+        background: var(--blai-state-hover-bg);
+        color: var(--text-main);
+    }
+}
+
+#blai-group-sort-modal .blai-group-sort-move:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+#blai-group-sort-modal .blai-group-sort-empty {
+    padding: var(--blai-space-24) var(--blai-space-12);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    text-align: center;
+}
+
+#blai-group-sort-modal .blai-group-sort-actions {
+    flex-shrink: 0;
+    padding: var(--blai-space-12) var(--blai-modal-pad-x) var(--blai-space-16);
+    box-sizing: border-box;
+}
+
+/* ---------------- 拖动预览（方案 A：幽灵卡 + 插入线） ----------------
+   源行原地变淡加虚线框做参照；幽灵卡跟随指针；插入线精确到「第几行之前」。
+   只加视觉层，不改行在文档流里的位置，避免列表抖动。 */
+
+/* 源行：保留占位，降亮度 + 虚线框，提供稳定参照系。 */
+#blai-group-sort-modal .blai-group-sort-row.is-drag-source {
+    opacity: .4;
+    background: transparent;
+    border: var(--blai-border-1) dashed var(--accent-color);
+}
+
+/* 幽灵卡：整行内容的浮起副本，fixed 跟随指针。
+   注意：它 append 到 document.body（脱离 #blai-group-sort-modal 作用域），
+   所以这里用全局类选择器，不能写成 #blai-group-sort-modal 的后代，否则样式不生效。 */
+.blai-group-sort-ghost {
+    position: fixed;
+    z-index: var(--blai-z-modal-raised);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+    min-height: var(--blai-size-44);
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border: var(--blai-border-1) solid var(--accent-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    box-shadow: var(--blai-shadow-md);
+    opacity: .97;
+    pointer-events: none;
+    box-sizing: border-box;
+    will-change: transform;
+}
+.blai-group-sort-ghost .blai-group-sort-index {
+    min-width: var(--blai-size-18);
+}
+.blai-group-sort-ghost .blai-group-sort-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 插入线：两行之间 2px 亮线 + 两端圆点，落点精确到「插到这行之前」。 */
+#blai-group-sort-modal .blai-group-sort-insert-line {
+    position: absolute;
+    left: var(--blai-modal-pad-x);
+    right: var(--blai-modal-pad-x);
+    height: var(--blai-border-2);
+    border-radius: var(--blai-radius-full);
+    background: var(--accent-color);
+    box-shadow: 0 0 0 var(--blai-space-3) color-mix(in srgb, var(--accent-color) 18%, transparent);
+    pointer-events: none;
+}
+#blai-group-sort-modal .blai-group-sort-insert-line::before,
+#blai-group-sort-modal .blai-group-sort-insert-line::after {
+    content: "";
+    position: absolute;
+    top: calc((var(--blai-border-2) - var(--blai-space-8)) / 2);
+    width: var(--blai-space-8);
+    height: var(--blai-space-8);
+    border-radius: var(--blai-radius-full);
+    background: var(--accent-color);
+}
+#blai-group-sort-modal .blai-group-sort-insert-line::before {
+    left: calc(var(--blai-space-4) * -1);
+}
+#blai-group-sort-modal .blai-group-sort-insert-line::after {
+    right: calc(var(--blai-space-4) * -1);
+}
+
+/* 手机端全屏：卡片通用规则给了 14px 内边距，head / list / actions 又各有
+   一档 --blai-modal-pad-x，左右双重叠加到 28px，白白吃掉列表行宽。
+   这里只把卡片横向内边距归零，纵向仍保留通用规则的 safe-area；
+   ID + 类选择器特异性高于 99-mobile.css 的通用卡片规则，覆盖生效。 */
+@media (max-width: 600px) {
+    #blai-group-sort-modal > .blai-modal-card {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}

@@ -1,4 +1,4 @@
-// Owns Persona-description persistence through SillyTavern settings and post-save live Persona synchronization.
+// 通过 SillyTavern 设置负责 Persona 描述的持久化，以及保存后的实时 Persona 同步。
 
 import { getDeepCleanHostOwnershipSnapshot, getSillyTavernContextSnapshot } from '../../host/context.js';
 import { cloneJson, isRecord, postJson } from './io.js';
@@ -11,28 +11,28 @@ export async function applyPersonaUnit(fetchImpl, context, changes) {
         {},
         'Deep Clean Persona settings read failed',
     );
-    if (typeof response?.settings !== 'string') throw new Error('Deep Clean Persona settings response has no settings JSON');
+    if (typeof response?.settings !== 'string') throw new Error('人设设置响应中没有配置数据');
     let settings;
     try {
         settings = JSON.parse(response.settings);
     } catch {
-        throw new Error('Deep Clean Persona settings JSON is invalid');
+        throw new Error('人设设置数据无效');
     }
     const powerUser = settings?.power_user;
     const descriptions = powerUser?.persona_descriptions;
     if (!isRecord(settings) || !isRecord(powerUser) || !isRecord(descriptions)) {
-        throw new Error('Deep Clean Persona settings owner is invalid');
+        throw new Error('人设设置的归属无效');
     }
     const livePowerUser = getSillyTavernContextSnapshot()?.powerUserSettings;
     if (!isRecord(livePowerUser) || !isRecord(livePowerUser.persona_descriptions)) {
-        throw new Error('Deep Clean live Persona owner is unavailable');
+        throw new Error('无法获取当前人设的归属');
     }
 
     for (const change of changes) {
         const personaKey = change.locator.personaKey;
         const descriptor = descriptions[personaKey];
         if (!isRecord(descriptor) || descriptor.description !== change.originalText) {
-            throw new Error(`Deep Clean Persona changed after Freeze: ${personaKey}`);
+            throw new Error(`冻结后人设发生变化：${personaKey}`);
         }
         descriptor.description = change.reviewedText;
         if (settings.user_avatar === personaKey) powerUser.persona_description = change.reviewedText;
@@ -45,7 +45,7 @@ export async function applyPersonaUnit(fetchImpl, context, changes) {
         settings,
         'Deep Clean Persona settings save failed',
     );
-    if (saved?.result !== 'ok') throw new Error('Deep Clean Persona settings save was not confirmed');
+    if (saved?.result !== 'ok') throw new Error('人设设置未确认保存');
 
     const currentPersonaIdentity = getDeepCleanHostOwnershipSnapshot().currentPersonaIdentity;
     for (const change of changes) {

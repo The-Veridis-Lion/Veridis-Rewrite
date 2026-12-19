@@ -1,4 +1,4 @@
-/** Owns LoreFrame presence detection and its protected DOM selector. */
+/** 负责检测 LoreFrame 是否存在及其受保护的 DOM 选择器。 */
 import { logger } from '../log.js';
 import { getGlobalObject } from '../host/context.js';
 

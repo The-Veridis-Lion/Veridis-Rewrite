@@ -1,0 +1,608 @@
+/* css-frame-guard: allow .blai-ai-prompt-input */
+/* AI 页：API 连接、生成参数、开关与两栏布局。 */
+
+/* 未启用 AI 改写时，自动触发开关必须是不可交互状态 —— 灰掉并禁用指针。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-switch.is-disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-switch.is-disabled .blai-ai-switch-track {
+    color: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.2;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status[data-state="ok"] {
+    color: var(--accent-ink);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-status[data-state="failed"] {
+    color: var(--status-danger);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-warning {
+    margin: var(--blai-space-12) 0 0;
+    padding: var(--blai-space-8) var(--blai-space-10);
+    border-left: var(--blai-border-2) solid var(--status-danger);
+    background: color-mix(in srgb, var(--status-danger) 16%, transparent);
+    color: var(--status-danger);
+    font-size: var(--blai-fs-note);
+    line-height: 1.45;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-input {
+    width: 100% !important;
+    min-height: var(--blai-size-360) !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: var(--blai-input-pad-area) !important;
+    box-sizing: border-box !important;
+    resize: vertical !important;
+    border: var(--blai-field-border) !important;
+    border-radius: var(--blai-control-radius) !important;
+    background: var(--blai-field-bg) !important;
+    color: var(--text-main) !important;
+    font-family: inherit !important;
+    font-size: var(--blai-fs-body) !important;
+    line-height: 1.55 !important;
+    box-shadow: none !important;
+}
+
+/* 生成参数并入「API 连接」白卡：不再画分隔线，靠块间距分区。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host {
+    min-width: 0;
+    margin-top: var(--blai-space-16);
+    padding-top: 0;
+    border-top: 0;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host > .blai-ai-section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host .blai-ai-section-header {
+    margin-bottom: var(--blai-space-12) !important;
+    padding-bottom: 0 !important;
+    border-bottom: 0 !important;
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid {
+    gap: var(--blai-space-12);
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid .blai-ai-control-label {
+    min-height: var(--blai-size-32);
+    display: flex;
+    align-items: flex-end;
+}
+
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid .blai-ai-control-heading {
+    min-height: var(--blai-size-32);
+    align-items: flex-end;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open {
+    display: none;
+}
+
+/* 焦点环缓冲放在基础层、双端都生效；不要写进下方 max-width:600px 块，
+   否则桌面端输入框贴边、外扩焦点环被 overflow 裁掉一段。 */
+#blai-ai-generation-modal .blai-ai-generation-modal-body {
+    padding: var(--blai-focus-ring-gutter);
+}
+
+@media (max-width: 1024px) {#blai-purifier-popup.blai-app-shell .blai-ai-columns {
+    grid-template-columns: minmax(0, 1fr);
+}}
+
+@media (max-width: 600px) {
+:is(#blai-purifier-popup.blai-app-shell, #blai-ai-generation-modal) .blai-ai-parameter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-settings {
+    padding: var(--blai-space-12) var(--blai-space-6) var(--blai-page-bottom-gap);
+    gap: var(--blai-space-18);
+    box-sizing: border-box;
+}
+
+#blai-purifier-popup.blai-app-shell :is(.blai-ai-primary-column, .blai-ai-secondary-column) {
+    gap: var(--blai-space-24) !important;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-host {
+    display: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-14) var(--blai-space-12);
+}
+
+/* 手机端与「附加参数」同一套无边框行入口：文字左对齐，右箭头独立留白。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open {
+    min-width: 0;
+    min-height: var(--blai-size-52);
+    padding: var(--blai-space-9) var(--blai-space-10) var(--blai-space-9) 0;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--blai-space-3) var(--blai-space-8);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-main);
+    box-shadow: none;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open > span {
+    grid-column: 1;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+}
+
+/* 宿主 SillyTavern 有全局 `small { opacity: 0.7 }`，会让这两处入口说明比同容器
+   其它说明浅 30%，看起来像两种色调。显式复位为 1，颜色才能真正统一。
+   附加 / 生成参数是二级标题：说明文字号比容器大标题说明降一档到 note。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open > small {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+    opacity: 1;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-generation-open:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-card {
+    width: 100%;
+    height: min(var(--blai-size-640), calc(var(--blai-viewport-h) - var(--blai-size-40)));
+    max-width: var(--blai-size-420);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-modal-pad-x);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-14);
+    overflow: hidden;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head :is(h3, p) {
+    margin: 0;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-head p {
+    margin-top: var(--blai-space-5);
+    color: var(--text-secondary);
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-body .blai-ai-section-header {
+    display: none !important;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-actions {
+    margin: 0 !important;
+}
+
+#blai-ai-generation-modal .blai-ai-generation-modal-actions .blai-primary-btn {
+    width: 100%;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-api-preset-actions {
+    grid-template-columns: repeat(3, var(--blai-size-44));
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-api-preset-actions .blai-ai-icon-button {
+    width: var(--blai-size-44);
+    height: var(--blai-size-44);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-section-header {
+    gap: var(--blai-space-10) !important;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-header {
+    /* 标题独占第一行，两个开关并排占满第二行，整组落在 API 预设上方。
+       仍在正常 flex 流中，不用 absolute，窄屏不会与说明文字重叠。 */
+    position: relative;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: var(--blai-size-62);
+    gap: var(--blai-space-8);
+}
+
+/* 标题与副标题居左并独占一行，给下面的开关组让出整行宽度。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-header > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+    align-self: flex-start;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-title-row {
+    justify-content: flex-start;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-rewrite-switches {
+    /* 两个开关同排、整组左对齐；开关紧跟各自文字，不把半行宽度摊成一大段空白。 */
+    position: static;
+    flex: 1 1 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: var(--blai-space-16);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-rewrite-switches .blai-ai-switch {
+    flex: 0 0 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: var(--blai-switch-gap);
+    min-height: var(--blai-size-28);
+    font-size: var(--blai-fs-note);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-input {
+    min-height: var(--blai-size-150) !important;
+}}
+
+/* 电脑端与「编辑规则」弹窗同一把尺子：宽 560px、高整屏减 28px。 */
+@media (min-width: 601px) {
+#blai-ai-prompt-modal {
+    padding: var(--blai-space-14);
+    align-items: center;
+    justify-content: center;
+}
+
+#blai-ai-prompt-modal .blai-ai-prompt-modal-card {
+    width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28))) !important;
+    height: calc(var(--blai-viewport-h) - var(--blai-size-28)) !important;
+    max-width: var(--blai-size-560) !important;
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-28)) !important;
+    padding: var(--blai-modal-pad-x) !important;
+    border-radius: var(--blai-radius-lg) !important;
+}}
+
+/* 附加参数入口：与连接表单同处一张卡，不再单独画一圈边框；
+   右侧箭头提示这是可进入的设置页，整行平铺、文字左对齐。
+   用 id+双 class 提高特异性压过主题裸标签声明，避免新增强声明。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open {
+    min-width: 0;
+    min-height: var(--blai-size-52);
+    padding: var(--blai-space-9) var(--blai-space-10) var(--blai-space-9) 0;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--blai-space-3) var(--blai-space-8);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-main);
+    box-shadow: none;
+    text-align: left;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open > span {
+    grid-column: 1;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open > small {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+    opacity: 1;
+}
+
+/* 两个设置行入口共用右箭头：保留静态圆角内边距，不贴着行尾；
+   整行沿用同一套中性 hover（桌面）与按下反馈（双端）。
+   字号走「导航强调档」--blai-icon-fs-emphasis（双端 18px），与标题返回箭头同一档。
+   关键坑：这个 <i> 同时是 32px 点击热区 + 图标本身，基类 .blai-ico 的 mask-size:contain
+   会把图标撑满整个元素盒——所以只改 font-size 无效，可见尺寸会被锁在 32px。
+   必须同时把 mask-size 覆盖到强调档字号，可见图标才真正是 18px；
+   热区 32px、hover 背景、居中都不变。 */
+#blai-purifier-popup.blai-app-shell :is(.blai-ai-additional-open > .blai-ai-additional-chevron, .blai-ai-generation-open > .blai-ai-generation-chevron) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    justify-self: end;
+    box-sizing: border-box;
+    width: var(--blai-size-32);
+    height: var(--blai-size-32);
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--blai-radius-sm);
+    color: var(--text-secondary);
+    font-size: var(--blai-icon-fs-emphasis);
+    line-height: 1;
+    -webkit-mask-size: var(--blai-icon-fs-emphasis) var(--blai-icon-fs-emphasis);
+    mask-size: var(--blai-icon-fs-emphasis) var(--blai-icon-fs-emphasis);
+}
+
+/* 整行入口的高亮块：圆角 + 左右留白，底色不贴文案；松手时按 press-out 自然淡掉。
+   几何与过渡写在 hover / active 之前，两个状态只换颜色、不改形状，避免按下时布局跳动。 */
+#blai-purifier-popup.blai-app-shell :is(.blai-ai-additional-open, .blai-ai-generation-open) {
+    padding-inline: var(--blai-highlight-inset-x);
+    border-radius: var(--blai-highlight-radius);
+    transition: background-color var(--blai-duration-press-out) var(--blai-ease-out),
+                color var(--blai-duration-press-out) var(--blai-ease-out);
+}
+
+/* 整行入口补上 button 元素把特异性顶到与通用反馈同一档：桌面中性 hover，
+   按下双端同色加深；active 不放在 hover 查询里。 */
+@media (hover: hover) {
+#blai-purifier-popup.blai-app-shell button:is(.blai-ai-additional-open, .blai-ai-generation-open):hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+    transition-duration: var(--blai-duration-press-in);
+}
+}
+#blai-purifier-popup.blai-app-shell button:is(.blai-ai-additional-open, .blai-ai-generation-open):active {
+    background: var(--blai-state-active-bg);
+    transition-duration: var(--blai-duration-press-in);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-additional-open:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+/* 按钮上的简约填写状态：未填写灰点、已填写主题关键色实心点。 */
+.blai-ai-additional-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-normal);
+}
+
+.blai-ai-additional-state::before {
+    content: '';
+    width: var(--blai-size-6);
+    height: var(--blai-size-6);
+    border-radius: var(--blai-radius-full);
+    background: var(--text-secondary);
+    opacity: .55;
+}
+
+.blai-ai-additional-state[data-filled="true"] {
+    color: var(--accent-color);
+}
+
+.blai-ai-additional-state[data-filled="true"]::before {
+    background: var(--accent-color);
+    opacity: 1;
+}
+
+/* 附加参数弹窗：复用通用 .blai-modal-shell 的显示/遮罩/动画机制。 */
+#blai-ai-additional-modal .blai-ai-additional-modal-card {
+    width: min(var(--blai-size-640), 100%);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-modal-pad-x);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-14);
+    overflow: hidden;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head :is(h3, p) {
+    margin: 0;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-head p {
+    margin-top: var(--blai-space-5);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-body {
+    min-height: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-12);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* textarea 贴 body 四边；外扩焦点环需这一圈缓冲才不被 overflow 裁掉。 */
+    padding: var(--blai-focus-ring-gutter);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-5);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field > span {
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-ai-additional-modal .blai-ai-additional-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--blai-fs-body);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+#blai-ai-additional-modal .blai-ai-additional-modal-actions {
+    margin: 0;
+    justify-content: flex-end;
+}
+
+/* 手动模型管理弹窗：居中小卡片，复用全局提示词弹窗的 head / actions 外观。 */
+#blai-ai-model-manage-modal {
+    z-index: var(--blai-z-modal);
+    padding: var(--blai-space-14);
+    align-items: center;
+    justify-content: center;
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-card {
+    width: min(var(--blai-size-420), 100%);
+    max-height: min(70vh, var(--blai-size-560));
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-12);
+    padding: var(--blai-modal-pad-x);
+    border-radius: var(--blai-radius-lg);
+    overflow: hidden;
+}
+
+/* 关闭叉号与标题同处一行、贴最右；标题与说明留给左列，叉号单独占右列。 */
+#blai-ai-model-manage-modal .blai-ai-prompt-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-model-manage-modal #blai-ai-model-manage-close,
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 所有模型共用一个外框，行之间用缩进分隔线，避免每行各套一个框显得碎。 */
+#blai-ai-model-manage-modal .blai-ai-model-manage-list {
+    min-height: 0;
+    display: grid;
+    gap: 0;
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    /* 滚动条端角不继承容器圆角，按同一圆角裁剪，避免拇指漏出背景块。 */
+    clip-path: inset(0 round var(--blai-radius-sm));
+    background: var(--blai-input-bg);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-8);
+    min-height: var(--blai-size-36);
+    padding: 0 var(--blai-space-10);
+}
+
+/* 分隔线左右各缩进一个行内边距，与文字/删除按钮对齐。 */
+#blai-ai-model-manage-modal .blai-ai-model-manage-row + .blai-ai-model-manage-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--blai-space-10);
+    right: var(--blai-space-10);
+    height: var(--blai-border-1);
+    background: var(--border-color);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+}
+
+/* 手动模型移除：纯图标按钮，和同排图标一样透明底，只用危险色染红图标。 */
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--status-danger);
+}@media (hover: hover) {
+
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--status-danger);
+}
+}
+#blai-ai-model-manage-modal .blai-ai-model-manage-delete:active {
+    background: var(--blai-state-active-bg);
+    color: var(--status-danger);
+}
+
+#blai-ai-model-manage-modal .blai-ai-model-manage-empty {
+    margin: 0;
+    padding: var(--blai-space-10);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+}
+
+@media (max-width: 600px) {
+#blai-ai-model-manage-modal .blai-ai-model-manage-card {
+    width: calc(100vw - var(--blai-size-20));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    padding: var(--blai-space-12);
+}}
