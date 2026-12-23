@@ -1,4 +1,4 @@
-/** One cancellable, on-demand worker per comparison; no persistent cache or main-thread fallback. */
+/** 每次比较一个可取消的按需 worker；没有持久缓存，也没有主线程回退。 */
 function runComparison(kind, payload, signal) {
     return new Promise((resolve, reject) => {
         if (signal?.aborted) { reject(signal.reason); return; }
@@ -18,9 +18,9 @@ function runComparison(kind, payload, signal) {
             worker.onmessage = ({ data }) => finish(data.error ? new Error(data.error) : null, data.result);
             worker.onerror = (event) => {
                 event.preventDefault();
-                finish(new Error(event.message || 'Difference worker failed'));
+                finish(new Error(event.message || '文本比较任务执行失败。'));
             };
-            worker.onmessageerror = () => finish(new Error('Difference worker returned an unreadable result'));
+            worker.onmessageerror = () => finish(new Error('无法读取文本比较结果。'));
             signal?.addEventListener('abort', abort, { once: true });
             worker.postMessage({ kind, ...payload });
         } catch (error) {
@@ -29,8 +29,9 @@ function runComparison(kind, payload, signal) {
     });
 }
 
-export function renderDiffDocumentInBackground(pairs, mode, { signal } = {}) {
-    return runComparison('document', { pairs, mode }, signal);
+/** visibleSections 为 null 表示全部来源；数组表示只渲染这些来源的改写。 */
+export function renderDiffDocumentInBackground(pairs, mode, { signal, visibleSections = null } = {}) {
+    return runComparison('document', { pairs, mode, visibleSections }, signal);
 }
 
 export function compareTextPairsInBackground(pairs, { signal } = {}) {

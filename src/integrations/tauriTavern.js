@@ -1,4 +1,4 @@
-/** Owns TauriTavern host detection/readiness and its windowed-chat dirty-mark integration. */
+/** 负责 TauriTavern 宿主的检测/就绪，以及其窗口化聊天脏标记集成。 */
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';
 import { getGlobalObject, getSillyTavernContextSnapshot } from '../host/context.js';

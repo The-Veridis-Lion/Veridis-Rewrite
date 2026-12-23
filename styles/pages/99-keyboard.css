@@ -1,0 +1,9 @@
+/* 手机软键盘避让：只给规则编辑弹窗正文补出滚动行程，卡片总高与贴底操作栏不动。
+   高度由 keyboardAvoidance.js 按当前遮挡量算好后写入 --blai-keyboard-scroll-pad；
+   未弹出键盘时变量兜底为 0，样式对桌面端完全无影响。 */
+@media (max-width: 600px) {
+    :is(#blai-rule-edit-modal .blai-edit-modal-body,
+        #blai-subrule-edit-modal .blai-subrule-modal-body).blai-keyboard-open {
+        padding-bottom: var(--blai-keyboard-scroll-pad, var(--blai-keyboard-inset, 0px));
+    }
+}

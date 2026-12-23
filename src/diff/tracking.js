@@ -6,7 +6,7 @@ function getDiffTrackedMessageLimit() {
     return normalizeDiffTrackedMessageLimit(settings?.diffTrackedMessageLimit);
 }
 
-// Derives only which current-chat messages belong to the configured Diff tracking window.
+// 只推导当前聊天中哪些消息属于配置的 Diff 跟踪窗口。
 export function isTrackableDiffMessage(msg) {
     return !!(msg && typeof msg === 'object' && msg.is_user !== true);
 }

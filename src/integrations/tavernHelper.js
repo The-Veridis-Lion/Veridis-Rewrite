@@ -1,4 +1,4 @@
-/** Owns TavernHelper host API discovery and its anonymous-feedback environment projection. */
+/** 负责 TavernHelper 宿主 API 的发现，以及其为匿名反馈做的环境投影。 */
 import { getGlobalObject } from '../host/context.js';
 
 const shujukuLoaderPattern = /^\s*import\s+['"]https:\/\/gcore\.jsdelivr\.net\/gh\/AlbusKen\/shujuku@([^/'"]+)\/index\.js['"]\s*;?/m;
@@ -10,7 +10,7 @@ export function getTavernHelperGlobalApi() {
         const parentApi = root?.parent?.TavernHelper;
         if (parentApi && typeof parentApi === 'object') return parentApi;
     } catch {
-        // Cross-window access can fail outside the SillyTavern host.
+        // 在 SillyTavern 宿主之外，跨窗口访问可能失败。
     }
     return null;
 }

@@ -1,4 +1,4 @@
-/** Owns active MVU presence detection only; MVU owns its requests and message updates. */
+/** 只负责检测 MVU 是否活跃；MVU 自己负责其请求与消息更新。 */
 import { getGlobalObject } from '../host/context.js';
 
 function getMvuGlobalApi() {
@@ -8,7 +8,7 @@ function getMvuGlobalApi() {
         const parentApi = root?.parent?.Mvu;
         if (parentApi && typeof parentApi === 'object') return parentApi;
     } catch {
-        // Cross-window access can fail outside the SillyTavern host.
+        // 在 SillyTavern 宿主之外，跨窗口访问可能失败。
     }
     return null;
 }

@@ -1,14 +1,24 @@
-// Owns the dedicated feedback and Deep Clean diagnostics workspace rendering.
+// 负责专用反馈工作区与深度清理诊断工作区渲染。
 import { feedbackAreas, feedbackTypes } from './payload.js';
-import { getAiRewriteDebugDisplayText } from '../aiRewrite/debug.js';
+import {
+    applyDebugDisplayOrder,
+    getAiRewriteDebugDisplayText,
+    getAiRewriteDebugEventCount,
+    readDebugDisplayOrderPreference,
+} from '../aiRewrite/debug.js';
 import { formatAiCommunicationRecords } from '../aiRewrite/communicationMonitor.js';
+import {
+    diagnosticSummaryRows,
+    diagnosticTitle,
+    formatDeepCleanDiagnosticsText,
+} from './diagnosticsFormat.js';
 import { projectFeedbackUpdateWarning } from '../update/status.js';
 
-// Retain the actual editable form, including browser-owned File selections, for this page.
+// 为本页保留真实可编辑表单，包括浏览器持有的文件选择。
 let feedbackDraftForm = null;
 
 const feedbackAreaLabels = Object.freeze({
-    'Deep Clean': '深度净化',
+    'Deep Clean': '深度清理',
     'AI Rewrite': 'AI 改写',
     'Program Rewrite': '程序改写',
     'Streaming Filter': '流式过滤',
@@ -25,12 +35,40 @@ function feedbackAreaDisplayLabel(value) {
     return feedbackAreaLabels[value] || value;
 }
 
-export function updateFeedbackAreaSummary() {
-    const summary = document.querySelector('#blai-feedback-workspace .blai-feedback-area-select > summary');
-    if (!summary) return;
-    const selectedLabels = [...document.querySelectorAll('#blai-feedback-form input[name="feedbackArea"]:checked')]
-        .map((input) => feedbackAreaDisplayLabel(input.value));
-    summary.textContent = selectedLabels.length ? selectedLabels.join('、') : '选择涉及区域';
+/** 涉及区域对话框：checkbox 是业务读取源，表单摘要与对话框计数分别同步。 */
+export function updateFeedbackAreaSummary({ updateForm = true } = {}) {
+    const form = document.getElementById('blai-feedback-form');
+    const panel = document.getElementById('blai-feedback-area-options');
+    const inputs = [...document.querySelectorAll('#blai-feedback-area-options input[name="feedbackArea"]')];
+    if (!form && updateForm) return;
+    const checked = inputs.filter((input) => input.checked);
+    panel?.querySelectorAll('.blai-feedback-area-chip').forEach((chip) => {
+        const input = chip.querySelector('input[name="feedbackArea"]');
+        chip.classList.toggle('is-checked', input?.checked === true);
+    });
+    const headCount = panel?.querySelector('.blai-feedback-area-head-count');
+    if (headCount) headCount.textContent = `已选 ${checked.length} / ${inputs.length}`;
+    if (!updateForm) return;
+    const summary = form.querySelector('.blai-feedback-area-summary');
+    if (summary) {
+        summary.innerHTML = checked.length === 0
+            ? '<span class="blai-feedback-area-summary-empty">未选择</span>'
+            : checked.map((input) => `<span class="blai-feedback-area-selected">${escapeHtml(feedbackAreaDisplayLabel(input.value))}</span>`).join('');
+    }
+    const count = form.querySelector('.blai-feedback-area-count');
+    if (count) count.textContent = checked.length > 0 ? `已选 ${checked.length} 项` : '展开';
+}
+
+/** 对话框选项常驻 DOM，表单首次渲染时填一次即可，不随日志标签重绘。 */
+function renderFeedbackAreaOptions() {
+    const grid = document.getElementById('blai-feedback-area-grid');
+    if (!grid) return;
+    grid.innerHTML = feedbackAreas.map((area) => `
+        <label class="blai-feedback-area-chip">
+            <input class="blai-check-native" type="checkbox" name="feedbackArea" value="${escapeHtml(area)}">
+            <span>${escapeHtml(feedbackAreaDisplayLabel(area))}</span>
+        </label>
+    `).join('');
 }
 
 function escapeHtml(value) {
@@ -42,10 +80,13 @@ function escapeHtml(value) {
         .replace(/'/g, '&#039;');
 }
 
+const emptyRuntimeLogText = '暂无运行事件。';
+const emptyAiContextText = '暂无通信记录。';
+
 function diagnosticAttachment(label, name, available = true, description = '') {
     return `
         <label class="blai-feedback-check${available ? '' : ' is-unavailable'}">
-            <input type="checkbox" name="${name}"${available ? '' : ' disabled'}>
+            <input class="blai-check-native" type="checkbox" name="${name}"${available ? '' : ' disabled'}>
             <span class="blai-feedback-check-copy">
                 <span class="blai-feedback-check-title">${escapeHtml(label)}</span>
                 ${description ? `<small class="blai-feedback-check-description">${escapeHtml(description)}</small>` : ''}
@@ -56,10 +97,10 @@ function diagnosticAttachment(label, name, available = true, description = '') {
 }
 
 export function renderFeedbackForm(slots = {}) {
-    const content = document.getElementById('blai-feedback-workspace-content');
+    // 反馈表单常驻右侧栏，不再跟着顶部标签重渲染；这里只负责首次挂载与附件可用性同步。
+    const content = document.getElementById('blai-feedback-rail-content');
     if (!content) return;
-    if (feedbackDraftForm) {
-        content.replaceChildren(feedbackDraftForm);
+    if (feedbackDraftForm?.isConnected) {
         projectFeedbackUpdateWarning();
         updateFeedbackAreaSummary();
         if (!feedbackDraftForm.querySelector('#blai-feedback-preview-generate').disabled) {
@@ -74,34 +115,32 @@ export function renderFeedbackForm(slots = {}) {
         }
         return;
     }
+    // 文案按 Ant Design 中文文案规范收敛：用户视角、术语一致、说明只保留决策所需信息。
     content.innerHTML = `
         <form id="blai-feedback-form" class="blai-feedback-form" novalidate>
             <div class="blai-feedback-form-main">
-                <label class="blai-feedback-control">
-                    <span>类型</span>
-                    <select id="blai-feedback-type" name="feedbackType">
-                        <option value="">请选择类型</option>
-                        ${feedbackTypes.map((type) => `<option value="${escapeHtml(type)}">${type === 'Feature' ? '功能建议' : escapeHtml(type)}</option>`).join('')}
-                    </select>
-                </label>
+                <div class="blai-feedback-form-pair">
+                    <label class="blai-feedback-control">
+                        <span>类型</span>
+                        <select id="blai-feedback-type" name="feedbackType">
+                            <option value="">请选择类型</option>
+                            ${feedbackTypes.map((type) => `<option value="${escapeHtml(type)}">${type === 'Feature' ? '功能建议' : escapeHtml(type)}</option>`).join('')}
+                        </select>
+                    </label>
 
-                <fieldset class="blai-feedback-fieldset">
-                    <legend>涉及区域</legend>
-                    <p>可选择多个相关区域；例如深度净化中的结果或审查问题，可以同时选择「深度净化」和「净化结果 / 审查」。</p>
-                    <details class="blai-feedback-area-select">
-                        <summary>选择涉及区域</summary>
-                        <div>
-                        ${feedbackAreas.map((area) => `
-                            <label><input type="checkbox" name="feedbackArea" value="${escapeHtml(area)}"><span>${escapeHtml(feedbackAreaDisplayLabel(area))}</span></label>
-                        `).join('')}
-                        </div>
-                    </details>
-                </fieldset>
+                    <label class="blai-feedback-control">
+                        <span>标题</span>
+                        <input id="blai-feedback-title" name="feedbackTitle" type="text" autocomplete="off">
+                    </label>
+                </div>
 
-                <label class="blai-feedback-control">
-                    <span>标题</span>
-                    <input id="blai-feedback-title" name="feedbackTitle" type="text" autocomplete="off">
-                </label>
+                <div class="blai-feedback-control blai-feedback-area-field">
+                    <span id="blai-feedback-area-label">涉及区域</span>
+                    <button type="button" id="blai-feedback-area-trigger" class="blai-feedback-area-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="blai-feedback-area-modal" aria-labelledby="blai-feedback-area-label">
+                        <span class="blai-feedback-area-summary"></span>
+                        <span class="blai-feedback-area-count">展开</span>
+                    </button>
+                </div>
 
                 <label class="blai-feedback-control">
                     <span>详细说明</span>
@@ -112,29 +151,33 @@ export function renderFeedbackForm(slots = {}) {
             <aside class="blai-feedback-form-side">
                 <section class="blai-feedback-attachments" aria-labelledby="blai-feedback-attachments-title">
                     <h3 id="blai-feedback-attachments-title">可选诊断附件</h3>
-                    <p>仅勾选的附件会在生成预览时读取。</p>
-                    ${diagnosticAttachment('第三方扩展与酒馆助手脚本环境', 'installedEnabledExtensions', true, '包括已安装且未禁用的第三方扩展，以及酒馆助手中已启用的全局脚本；不会附加脚本正文。')}
-                    ${diagnosticAttachment('运行日志', 'runtimeLog', true, '包括 Veridis 已记录的结构化运行事件；不会附加 AI 上下文中的提示词、请求或回复正文。')}
-                    ${diagnosticAttachment('最近一次失败的 Deep Clean 诊断', 'deepCleanLatestFailure', Boolean(slots.latestFailure))}
-                    ${diagnosticAttachment('上一次失败的 Deep Clean 诊断', 'deepCleanPreviousFailure', Boolean(slots.previousFailure))}
-                    ${diagnosticAttachment('最近一次成功的 Deep Clean 诊断', 'deepCleanLastSuccess', Boolean(slots.lastSuccess))}
+                    <p>仅附上你勾选的诊断信息。</p>
+                    ${diagnosticAttachment('已启用的扩展与脚本', 'installedEnabledExtensions', true, '包含第三方扩展和酒馆助手全局脚本，不附加脚本正文。')}
+                    ${diagnosticAttachment('运行日志', 'runtimeLog', true, '包含词汇映射记录的结构化运行事件，不含提示词、请求正文或模型回复。')}
+                    ${diagnosticAttachment('失败记录 · 最新', 'deepCleanLatestFailure', Boolean(slots.latestFailure))}
+                    ${diagnosticAttachment('失败记录 · 更早', 'deepCleanPreviousFailure', Boolean(slots.previousFailure))}
+                    ${diagnosticAttachment('成功记录 · 最近', 'deepCleanLastSuccess', Boolean(slots.lastSuccess))}
                     <div class="blai-feedback-file-picker">
                         <div class="blai-feedback-file-copy">
-                            <span>选择文件（可多选）</span>
-                            <p id="blai-feedback-files-help">最多 5 个文件，每个不超过 10 MiB；支持图片、PDF、文本和 JSON。仅上传你主动选择的文件。</p>
+                            <span>附加文件</span>
+                            <p id="blai-feedback-files-help">最多 5 个，每个不超过 10 MiB；支持图片、PDF、文本和 JSON。只有你选择的文件会随反馈提交。</p>
                         </div>
                         <input id="blai-feedback-files" name="feedbackFiles" type="file" multiple accept="image/*,application/pdf,text/*,application/json" aria-describedby="blai-feedback-files-help">
-                        <button id="blai-feedback-files-trigger" class="blai-feedback-file-trigger" type="button" aria-controls="blai-feedback-files"><i class="fas fa-paperclip" aria-hidden="true"></i><span>选择文件</span></button>
+                        <button id="blai-feedback-files-trigger" class="blai-feedback-file-trigger" type="button" aria-controls="blai-feedback-files"><i class="blai-ico blai-ico-paperclip" aria-hidden="true"></i><span>选择文件</span></button>
                     </div>
                 </section>
 
-                <p class="blai-feedback-privacy" role="note">
-                    Veridis 不会自动读取或附加 API Key、聊天内容、提示词、AI 回复、角色卡正文或世界书正文。请勿在详细说明或所选文件中包含敏感信息。
-                </p>
-
-                <button id="blai-feedback-preview-generate" class="blai-feedback-primary" type="button">生成提交预览</button>
-                <div id="blai-feedback-status" class="blai-feedback-status" aria-live="polite"></div>
+                <div class="blai-feedback-form-actions">
+                    <div id="blai-feedback-status" class="blai-feedback-status" aria-live="polite"></div>
+                    <button id="blai-feedback-preview-generate" class="blai-feedback-primary" type="button" aria-label="生成提交预览" title="生成提交预览">生成预览</button>
+                </div>
             </aside>
+
+            <div class="blai-feedback-form-footer">
+                <p class="blai-feedback-privacy" role="note">
+                    插件不会自动附加 API Key、聊天内容、提示词、AI 回复、角色卡正文或世界书正文。提交前可检查详细说明和所选文件，避免包含敏感信息。
+                </p>
+            </div>
 
             <section id="blai-feedback-preview-section" class="blai-feedback-preview" hidden>
                 <header>
@@ -146,69 +189,120 @@ export function renderFeedbackForm(slots = {}) {
                 <pre id="blai-feedback-preview-json" tabindex="0"></pre>
                 <div id="blai-feedback-preview-files"></div>
                 <label class="blai-feedback-confirm">
-                    <input id="blai-feedback-confirm" type="checkbox">
+                    <input id="blai-feedback-confirm" class="blai-check-native" type="checkbox">
                     <span>我已检查并确认提交以上完整内容。</span>
                 </label>
-                <button id="blai-feedback-submit" class="blai-feedback-primary" type="button" disabled>提交匿名反馈</button>
+                <button id="blai-feedback-submit" class="blai-feedback-primary" type="button" aria-label="提交匿名反馈" title="提交匿名反馈" disabled>提交反馈</button>
                 <div id="blai-feedback-submit-status" class="blai-feedback-submit-status" aria-live="polite"></div>
             </section>
         </form>
     `;
     feedbackDraftForm = document.getElementById('blai-feedback-form');
+    renderFeedbackAreaOptions();
     projectFeedbackUpdateWarning();
     updateFeedbackAreaSummary();
+}
+
+// 顶栏动作按钮统一由这里生成。日志类视图只用图标，文字放进 title / aria-label。
+function logActionButton(id, icon, label, {
+    pressed = null,
+    danger = false,
+    iconOnly = false,
+    disabled = false,
+    title = '',
+} = {}) {
+    const classes = ['blai-feedback-heading-action'];
+    if (danger) classes.push('is-danger');
+    if (iconOnly) classes.push('is-icon-only');
+    const pressedAttr = pressed === null ? '' : ` aria-pressed="${pressed}"`;
+    const disabledAttr = disabled ? ' disabled' : '';
+    const accessibleLabel = title || label;
+    const labelAttr = ` title="${escapeHtml(accessibleLabel)}" aria-label="${escapeHtml(accessibleLabel)}"`;
+    const labelHtml = iconOnly ? '' : `<span>${escapeHtml(label)}</span>`;
+    return `<button id="${id}" class="${classes.join(' ')}" type="button"${pressedAttr}${disabledAttr}${labelAttr}><i class="${icon}" aria-hidden="true"></i>${labelHtml}</button>`;
+}
+
+function logActionGroup(buttons) {
+    return `<div class="blai-feedback-heading-actions">${buttons.join('')}</div>`;
 }
 
 export function renderRuntimeLog() {
     const content = document.getElementById('blai-feedback-workspace-content');
     if (!content) return;
+    const order = readDebugDisplayOrderPreference();
+    applyDebugDisplayOrder(order);
+    const descending = order === 'desc';
+    const logText = getAiRewriteDebugDisplayText();
+    const hasEntries = logText !== emptyRuntimeLogText;
     content.innerHTML = `
         <section class="blai-feedback-local-view">
             <header class="blai-feedback-local-heading">
-                <div><h2>运行日志</h2><p>查看 Veridis 最近记录的本地运行诊断事件。</p></div>
-                <button id="blai-feedback-copy-log" type="button">复制日志</button>
+                <div>
+                    <h2>运行日志<span class="blai-feedback-log-badge"><b id="blai-feedback-log-count">${getAiRewriteDebugEventCount()}</b> 条</span></h2>
+                    <p>最近 100 条运行事件，按时间${descending ? '倒序' : '正序'}显示。</p>
+                </div>
+                ${logActionGroup([
+                    logActionButton('blai-feedback-log-order', descending ? 'blai-ico blai-ico-arrow-down-wide-narrow' : 'blai-ico blai-ico-arrow-up-wide-narrow', descending ? '日期倒序' : '日期正序', {
+                        pressed: descending,
+                        iconOnly: true,
+                        title: descending ? '当前为日期倒序，点击切换为日期正序' : '当前为日期正序，点击切换为日期倒序',
+                    }),
+                    logActionButton('blai-feedback-log-copy', 'blai-ico blai-ico-copy', '复制运行日志', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '复制运行日志到剪贴板',
+                    }),
+                    logActionButton('blai-feedback-log-export', 'blai-ico blai-ico-file-down', '导出运行日志', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '导出运行日志为文本文件',
+                    }),
+                    logActionButton('blai-feedback-clear-log', 'blai-ico blai-ico-eraser', '清空运行日志', {
+                        danger: true,
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '清空全部运行日志',
+                    }),
+                ])}
             </header>
             <pre id="blai-ai-debug-log" class="blai-feedback-log-output" tabindex="0" aria-live="polite"></pre>
         </section>
     `;
-    content.querySelector('#blai-ai-debug-log').textContent = getAiRewriteDebugDisplayText();
+    content.querySelector('#blai-ai-debug-log').textContent = logText;
 }
 
 export function renderAiContext() {
     const content = document.getElementById('blai-feedback-workspace-content');
     if (!content) return;
+    const recordText = formatAiCommunicationRecords();
+    const hasEntries = recordText !== emptyAiContextText;
     content.innerHTML = `
         <section class="blai-feedback-local-view">
             <header class="blai-feedback-local-heading">
-                <div><h2>AI 上下文</h2><p>查看 Veridis 实际发送给 AI 的请求上下文及返回结果。其中可能包含提示词、上下文和 AI 回复，仅在本地显示。</p></div>
-                <button id="blai-ai-monitor-clear" type="button">清空</button>
+                <div><h2>模型返回</h2><p>仅本地保存的请求与返回结果，可能含提示词和模型回复。</p></div>
+                ${logActionGroup([
+                    logActionButton('blai-ai-monitor-copy', 'blai-ico blai-ico-copy', '复制模型返回', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '复制模型返回到剪贴板',
+                    }),
+                    logActionButton('blai-ai-monitor-export', 'blai-ico blai-ico-file-down', '导出模型返回', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '导出模型返回为文本文件',
+                    }),
+                    logActionButton('blai-ai-monitor-clear', 'blai-ico blai-ico-eraser', '清空模型返回', {
+                        danger: true,
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '清空全部模型返回记录',
+                    }),
+                ])}
             </header>
-            <pre id="blai-ai-monitor-output" class="blai-feedback-log-output" tabindex="0" aria-label="AI 上下文"></pre>
+            <pre id="blai-ai-monitor-output" class="blai-feedback-log-output" tabindex="0" aria-label="模型返回"></pre>
         </section>
     `;
-    content.querySelector('#blai-ai-monitor-output').textContent = formatAiCommunicationRecords();
-}
-
-function diagnosticSummaryRows(record) {
-    const summary = record?.summary || {};
-    const rows = [
-        ['时间', record?.endedAt],
-        ['时长', Number.isFinite(record?.durationMs) ? `${record.durationMs} ms` : '—'],
-        ['处理模式', record?.mode?.processingMode || '—'],
-        ['终止阶段', record?.terminalStage || '—'],
-        ['结果', record?.outcome || '—'],
-    ];
-    if (record?.failureCode) rows.push(['失败代码', record.failureCode]);
-    rows.push(
-        ['扫描项', summary.scannedItemCount ?? '—'],
-        ['受影响项', summary.affectedItemCount ?? '—'],
-        ['已应用项', summary.appliedItemCount ?? '—'],
-        ['失败项', summary.failedItemCount ?? '—'],
-    );
-    if (Object.hasOwn(summary, 'failedAiRequestCount')) {
-        rows.push(['AI 请求失败', summary.failedAiRequestCount]);
-    }
-    return rows;
+    content.querySelector('#blai-ai-monitor-output').textContent = recordText;
 }
 
 function diagnosticSlot(slot, title, record) {
@@ -224,7 +318,7 @@ function diagnosticSlot(slot, title, record) {
         <section class="blai-feedback-diagnostic-record" data-diagnostic-slot="${slot}">
             <div class="blai-feedback-diagnostic-heading">
                 <h3>${escapeHtml(title)}</h3>
-                <button type="button" data-feedback-expand-diagnostic="${slot}" aria-expanded="false">展开安全 JSON</button>
+                <button type="button" data-feedback-expand-diagnostic="${slot}" aria-expanded="false" aria-label="展开安全 JSON" title="展开安全 JSON">展开</button>
             </div>
             <dl>
                 ${diagnosticSummaryRows(record).map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}
@@ -237,36 +331,67 @@ function diagnosticSlot(slot, title, record) {
 export function renderDeepCleanDiagnostics(slots = {}) {
     const content = document.getElementById('blai-feedback-workspace-content');
     if (!content) return;
+    const titles = [
+        [diagnosticTitle('失败记录 · 最新'), slots.latestFailure],
+        [diagnosticTitle('失败记录 · 更早'), slots.previousFailure],
+        [diagnosticTitle('成功记录 · 最近'), slots.lastSuccess],
+    ];
+    const hasEntries = titles.some(([, record]) => Boolean(record));
     content.innerHTML = `
         <div class="blai-feedback-diagnostics-view">
             <header class="blai-feedback-diagnostics-intro">
                 <div>
-                    <h2>Deep Clean 诊断</h2>
-                    <p>仅显示本地保存的安全执行信息。</p>
+                    <h2>清理诊断</h2>
+                    <p>仅本地保存的深度清理安全记录。</p>
                 </div>
-                <button id="blai-feedback-clear-deep-clean" type="button">清除本地 Deep Clean 诊断</button>
+                ${logActionGroup([
+                    logActionButton('blai-feedback-diagnostics-copy', 'blai-ico blai-ico-copy', '复制清理诊断', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '复制清理诊断到剪贴板',
+                    }),
+                    logActionButton('blai-feedback-diagnostics-export', 'blai-ico blai-ico-file-down', '导出清理诊断', {
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '导出清理诊断为文本文件',
+                    }),
+                    logActionButton('blai-feedback-clear-deep-clean', 'blai-ico blai-ico-eraser', '清空清理诊断', {
+                        danger: true,
+                        iconOnly: true,
+                        disabled: !hasEntries,
+                        title: '清空全部清理诊断记录',
+                    }),
+                ])}
             </header>
-            ${diagnosticSlot('latestFailure', '最近一次失败', slots.latestFailure)}
-            ${diagnosticSlot('previousFailure', '上一次失败', slots.previousFailure)}
-            ${diagnosticSlot('lastSuccess', '最近一次成功', slots.lastSuccess)}
+            ${diagnosticSlot('latestFailure', titles[0][0], titles[0][1])}
+            ${diagnosticSlot('previousFailure', titles[1][0], titles[1][1])}
+            ${diagnosticSlot('lastSuccess', titles[2][0], titles[2][1])}
+            <pre id="blai-feedback-diagnostics-text" hidden></pre>
         </div>
     `;
+    content.querySelector('#blai-feedback-diagnostics-text').textContent = formatDeepCleanDiagnosticsText(titles);
 }
 
+// 反馈与诊断是底部导航里的一个页面：显示状态由 .page-panel[data-page="feedback"].active 决定，
+// 因此这里不再维护 aria-hidden，只切换当前视图与按钮态。
 export function openFeedbackWorkspace(view) {
     const workspace = document.getElementById('blai-feedback-workspace');
     if (!workspace) return;
-    workspace.setAttribute('aria-hidden', 'false');
     workspace.dataset.feedbackView = view;
     workspace.querySelectorAll('[data-feedback-view]').forEach((button) => {
         const active = button.dataset.feedbackView === view;
         button.classList.toggle('is-active', active);
         button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-selected', String(active));
     });
-}
-
-export function closeFeedbackWorkspace() {
-    document.getElementById('blai-feedback-workspace')?.setAttribute('aria-hidden', 'true');
+    // 手机端「提交反馈」是第 4 个标签：与左侧三项在此统一互斥，避免同时亮起。
+    // 桌面/窄屏它是覆盖层开关，不参与此互斥，也不写 is-active。
+    if (window.matchMedia('(max-width: 600px)').matches) {
+        const mobileTab = document.getElementById('blai-feedback-rail-toggle');
+        const active = view === 'feedback';
+        mobileTab?.classList.toggle('is-active', active);
+        mobileTab?.setAttribute('aria-selected', String(active));
+    }
 }
 
 export function renderFeedbackPreview(payloadJson, attachments = []) {

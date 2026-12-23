@@ -1,0 +1,12 @@
+/* 破坏性操作菜单项 → danger 语义色映射（文字 + 图标同一入口）。
+   只在这里给破坏性类赋 --blai-menu-item-ink；各菜单的基础文字/图标规则用回退值读取它，
+   不再靠后置 color 覆写。这样悬停 / 焦点 / 主题切换都保持危险色，不会盖回正文色。 */
+
+:is(
+    .blai-rule-menu-item--danger,
+    .blai-subrule-menu-item--danger,
+    .blai-clean-group-menu-item--danger,
+    .blai-preset-action-danger
+) {
+    --blai-menu-item-ink: var(--blai-menu-danger-ink);
+}

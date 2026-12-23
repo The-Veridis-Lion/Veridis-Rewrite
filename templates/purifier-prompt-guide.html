@@ -1,0 +1,67 @@
+<div id="blai-ai-prompt-guide-modal" class="blai-modal-shell blai-modal blai-plugin-dialog blai-scope" aria-hidden="true">
+    <div class="blai-modal-card blai-ai-guide-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-prompt-guide-title">
+        <div class="blai-ai-prompt-modal-head">
+            <div class="blai-ai-prompt-modal-title">
+                <h3 id="blai-ai-prompt-guide-title"><i class="blai-ico blai-ico-book-open" aria-hidden="true"></i> 提示词格式与宏</h3>
+                <p>模型只需返回 JSON 对象；插件会自动追加输出约束与本次 id。</p>
+            </div>
+            <button id="blai-ai-prompt-guide-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭提示词格式说明"><i class="blai-ico blai-ico-x"></i></button>
+        </div>
+
+        <div class="blai-ai-guide-body">
+            <section class="blai-ai-guide-section">
+                <h4>1. 推荐写法</h4>
+                <p class="blai-dialog-body-text">把规则、原文和一句输出约束写清楚即可。下方模板可照抄到提示词里，再按你的偏好微调。</p>
+                <pre class="blai-ai-guide-code"><code id="blai-ai-guide-template-code"></code></pre>
+            </section>
+
+            <section class="blai-ai-guide-section">
+                <h4>2. 模型返回的四种合法格式</h4>
+                <p class="blai-dialog-body-text">只要 <code>xxx</code> 是合法 JSON 对象，下面四种都能被插件识别。代码块的语言标记大小写不敏感。</p>
+                <div class="blai-ai-guide-formats">
+                    <div class="blai-ai-guide-format">
+                        <span>裸 JSON（推荐）</span>
+                        <pre class="blai-ai-guide-code"><code>{"hit-1":"改写结果"}</code></pre>
+                    </div>
+                    <div class="blai-ai-guide-format">
+                        <span>无语言代码块</span>
+                        <pre class="blai-ai-guide-code"><code>```
+{"hit-1":"改写结果"}
+```</code></pre>
+                    </div>
+                    <div class="blai-ai-guide-format">
+                        <span>json 代码块</span>
+                        <pre class="blai-ai-guide-code"><code>```json
+{"hit-1":"改写结果"}
+```</code></pre>
+                    </div>
+                    <div class="blai-ai-guide-format">
+                        <span>JSON 代码块</span>
+                        <pre class="blai-ai-guide-code"><code>```JSON
+{"hit-1":"改写结果"}
+```</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section class="blai-ai-guide-section">
+                <h4>3. 可用宏</h4>
+                <div class="blai-ai-guide-macros">
+                    <div class="blai-ai-guide-macro">
+                        <code>{{rewriteRulesJson}}</code>
+                        <p class="blai-dialog-body-text">本次命中的 AI 改写要求，自动压成 <code>r1 / r2…</code> 的 JSON 对象。</p>
+                    </div>
+                    <div class="blai-ai-guide-macro">
+                        <code>{{annotatedSource}}</code>
+                        <p class="blai-dialog-body-text">带 <code>&lt;rewrite_target&gt;</code> 标注的原文上下文；变量与保护区间会自动遮挡。</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <div class="blai-modal-actions blai-ai-prompt-modal-actions">
+            <button id="blai-ai-prompt-guide-done" type="button" class="blai-primary-btn">完成</button>
+        </div>
+    </div>
+</div>

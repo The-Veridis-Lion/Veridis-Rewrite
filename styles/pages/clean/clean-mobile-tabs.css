@@ -1,0 +1,7 @@
+/* 净化页手机端标签栏：标签范围 / 净化设置。
+   桌面端整栏隐藏，两栏照常并行；手机端（99-mobile-split.css）才显示并做二选一切换。
+   顶栏与标签栏在手机端共用 --bg-surface 容器色，不分两层背景。 */
+
+#blai-purifier-popup .blai-clean-mobile-header {
+    display: none;
+}

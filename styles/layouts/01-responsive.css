@@ -1,0 +1,227 @@
+/* 外壳响应式：窄屏导航下移、平板断点、正文留白。 */
+
+@media (min-width: 601px) and (max-width: 1024px) {
+#blai-purifier-popup.blai-app-shell {
+    width: 100vw;
+    max-width: 100vw;
+    height: var(--blai-viewport-h);
+    max-height: var(--blai-viewport-h);
+    grid-template-columns: 70px minmax(0, 1fr);
+}
+
+#blai-purifier-popup.blai-app-shell .rail {
+    padding-inline: var(--blai-space-7);
+}
+
+#blai-purifier-popup.blai-app-shell .pages {
+    padding: var(--blai-space-18);
+}}
+
+/* 主题分区：外壳 --bg-base、模块卡 --bg-surface；后者由主题 tint 派生，保证亮一层。 */
+/* 内容区必须是透明的，让最外层 --bg-base 的浅灰透上来；否则 .pages 自带的白底
+   会把整片内容区刷白，模块白卡与底色就没有明度差。带 .blai-app-shell 是为了压过
+   上面 602 / 494 两条同特异性的白底声明（它们都带 .blai-app-shell，先出现）。 */
+#blai-purifier-popup.blai-app-shell :is(.pages, .page-panel) {
+    background: transparent;
+}
+
+/* 内容区四周留白 = 模块间距（--blai-canvas-pad 与 --blai-panel-gap 同值） */
+#blai-purifier-popup.blai-app-shell .pages {
+    padding: var(--blai-canvas-pad);
+}
+
+#blai-purifier-popup.blai-app-shell .page-panel {
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+}
+
+/* AI / 净化 / 工具 / 日志四页：滚动视口铺满 .pages，不再用固定上下留白夹住内容。
+   留白改放在页面根容器内部，随内容一起滚走；这与首页规则卡 / 日志正文的做法一致。 */
+#blai-purifier-popup.blai-app-shell .pages:has(> .page-panel.active:is([data-page="ai"], [data-page="clean"], [data-page="tools"], [data-page="feedback"])) {
+    padding: 0;
+}
+
+#blai-purifier-popup.blai-app-shell .page-panel:is([data-page="ai"], [data-page="clean"], [data-page="tools"], [data-page="feedback"]) {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+}
+
+#blai-purifier-popup.blai-app-shell :is(.blai-ai-settings, .blai-clean-page, .blai-tools-page) {
+    padding: var(--blai-canvas-pad);
+    box-sizing: border-box;
+}
+
+#blai-purifier-popup :is(.blai-ai-columns, .blai-clean-columns, .blai-tools-columns) {
+    gap: var(--blai-column-gap) !important;
+}
+
+#blai-purifier-popup :is(.blai-ai-primary-column, .blai-ai-secondary-column, .blai-clean-primary-column, .blai-clean-secondary-column, .blai-tools-primary-column, .blai-tools-secondary-column) {
+    gap: var(--blai-panel-gap) !important;
+}
+
+#blai-purifier-popup .blai-ai-settings {
+    gap: var(--blai-panel-gap);
+}
+
+/* 首页规则卡与顶栏之间的缝隙走 token；反馈页留白由自身两栏主体的 canvas-pad 负责。
+   上间距由卡片 margin-top(--blai-canvas-pad) 与顶栏 padding-bottom 二选一承担：
+   下方首页顶栏专用规则把 padding-bottom 归零，避免两段在 sticky+grid 下互相抵消。 */
+#blai-purifier-popup .blai-home-page .blai-home-rules {
+    margin: var(--blai-canvas-pad) !important;
+}
+
+#blai-purifier-popup :is(.blai-global-header, .rail, .bottom-nav) {
+    background: var(--bg-surface) !important;
+    box-shadow: none !important;
+}
+
+/* 左栏右侧细边框：三套主题都保留，作为与内容区的视觉分界 */
+#blai-purifier-popup .rail {
+    border: 0;
+    border-right: var(--blai-border-1) solid var(--border-color);
+}
+
+#blai-purifier-popup .bottom-nav {
+    border: 0;
+    border-top: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-18);
+}
+
+/* 模块卡片：无边框白底 + 圆角，与最外层底色形成分区。
+   AI / 净化 / 工具三页的每个模块（section）都是一张独立白卡，
+   外底是 --bg-base 的灰白，白卡与灰白之间靠明度差分块，不加边框。 */
+#blai-purifier-popup :is(.blai-ai-section, .blai-clean-section, .blai-tools-section, .blai-clean-danger-zone) {
+    padding: var(--blai-panel-pad);
+    border: 0;
+    border-radius: var(--blai-radius-14);
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+/* 两栏等高：栏内最后一张卡吃掉剩余高度，左右卡片底边齐平 */
+#blai-purifier-popup :is(.blai-ai-primary-column, .blai-ai-secondary-column, .blai-clean-primary-column, .blai-clean-secondary-column, .blai-tools-primary-column, .blai-tools-secondary-column) {
+    align-content: stretch;
+}
+
+/* 窄栏模块（工具页右栏「附加功能」）用紧凑内边距，避免内容被推到卡片右侧只占一半宽度 */
+#blai-purifier-popup .blai-tools-secondary-column > .blai-tools-section {
+    padding: var(--blai-panel-pad-tight);
+}
+
+#blai-purifier-popup :is(.blai-ai-section-header, .blai-clean-section-header, .blai-tools-section-header) {
+    border-bottom: 0 !important;
+}
+
+/* 模块内部不再用半透明底色叠底，统一纯色，避免发脏 */
+#blai-purifier-popup :is(.blai-clean-tag-group, .blai-ai-control, .blai-tools-binding-item, .blai-tools-extra-block, .blai-feedback-log-output) {
+    background: var(--bg-surface) !important;
+}
+
+/* 净化模式卡片的底色与边框由选中态自己控制（见 pages/clean/00-clean.css），这里不再压平 */
+
+#blai-purifier-popup .blai-clean-tag-item.is-active {
+    background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-surface));
+}
+
+#blai-purifier-popup .blai-clean-mode-cards {
+    gap: var(--blai-space-10) !important;
+}
+
+/* 首页/反馈：顶栏通栏，内容区独立留白；分隔线按全局→页内顺序排列。 */
+#blai-purifier-popup.blai-app-shell .pages:has(> .page-panel.active[data-page="overview"]),
+#blai-purifier-popup.blai-app-shell .pages:has(> .page-panel.active[data-page="feedback"]) {
+    padding: 0;
+}
+
+#blai-purifier-popup.blai-app-shell :is(.page-panel.blai-home-page, .page-panel.blai-feedback-page) {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+}
+
+/* 全局顶栏：只留 1px 细边框，不再投影（需求：顶栏底部投影改细边框） */
+#blai-purifier-popup .blai-global-header {
+    border: 0;
+    border-bottom: var(--blai-border-1) solid var(--blai-border-soft);
+    box-shadow: none;
+}
+
+/* 首页与反馈页各有一条页内顶栏，两条分隔线中间夹着页内顶栏，看上去是双层顶栏。
+   这两页去掉全局顶栏的分隔线，把两条合成一条（页内顶栏自己的下边框保留）。
+   两行间距只由页内顶栏的 padding-top(--blai-head-row-gap) 表达，全局头下留白归零。 */
+#blai-purifier-popup:is([data-active-page="overview"], [data-active-page="feedback"]) .blai-global-header {
+    border-bottom: 0;
+    padding-bottom: var(--blai-space-0);
+}
+
+/* 页内顶栏本身就是白底，去掉圆角，让白底一直铺到两侧 */
+#blai-purifier-popup .blai-home-page .blai-home-topbar,
+#blai-purifier-popup .blai-feedback-page .blai-feedback-workspace-header {
+    border-radius: 0;
+    border-bottom: var(--blai-border-1) solid var(--blai-border-soft);
+    box-shadow: none;
+}
+
+/* 首页 / 反馈页的「全局标题 → 页内首行控件」间距 = 页内顶栏一条 padding-top，
+   双端统一读 --blai-head-row-gap（桌面 8 / 手机 6）；全局头下留白在
+   overview / feedback 页归零，避免两段 padding 相加。其它页全局头不动。 */
+#blai-purifier-popup :is(.blai-home-page .blai-home-topbar, .blai-feedback-page .blai-feedback-workspace-header) {
+    padding-top: var(--blai-head-row-gap);
+}
+
+/* 首页顶栏自身内部：最后一行（预设行 / 批量行）到顶栏底边留白，避免内容贴边。
+   这是顶栏内部 padding，不推动下方卡片；日志页不能照搬——它的分隔线必须压在
+   标签指示条上，内部留白改由标签 span 的 padding-bottom 表达（见 feedback-workspace.css）。 */
+#blai-purifier-popup .blai-home-page .blai-home-topbar {
+    padding-bottom: var(--blai-head-inner-gap);
+}
+
+/* 反馈页顶栏下方不留白：选中标签的指示条画在标签 span 底边，顶栏底部分隔线
+   （border-bottom）必须压在同一像素行上，才是「指示条即下划线」的一条线观感。
+   若在 header 再垫 --blai-head-bottom-gap，分隔线会落在指示条下方 8/10px，
+   形成“指示条在上、分隔线在下”的双线。这里把下留白归零，
+   同一段留白改由 .blai-feedback-workspace-body 的 padding-top 承担（见 feedback-workspace.css），
+   正文位置不变，只让分隔线上移到指示条处。首页不在此列——它的下方间距由卡片
+   .blai-home-rules 的 margin-top 单一承担。 */
+#blai-purifier-popup .blai-feedback-page .blai-feedback-workspace-header {
+    padding-bottom: 0;
+}
+
+#blai-purifier-popup .blai-home-page .blai-home-rules {
+    border-radius: var(--blai-radius-14);
+}
+
+/* 反馈页整体不需要卡片包裹：顶栏一条 + 正文一条，各自独立留白 */
+#blai-purifier-popup .blai-feedback-page .blai-feedback-workspace {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#blai-purifier-popup .blai-feedback-page .blai-feedback-workspace-header {
+    background: var(--bg-surface);
+}
+
+#blai-purifier-popup .blai-feedback-page .blai-feedback-workspace-content {
+    background: var(--bg-surface);
+    border-radius: var(--blai-radius-14);
+}
+
+@media (max-width: 600px) {
+    /* 手机端首页规则卡外边距 12px，与顶栏文字起点对齐；顶栏自身不动。
+       反馈页留白由两栏主体的 canvas-pad 负责，不在这里再叠一层 margin。 */
+    /* 默认档在 tokens/03-scale.css，实际档位由 99-mobile.css 覆盖。 */
+    #blai-purifier-popup .blai-home-page .blai-home-rules {
+        margin: var(--blai-mobile-content-margin) !important;
+    }
+
+    /* 五页背景左右内边距统一：.pages 不留白，AI/净化/工具内容容器自己收 6px；
+       首页规则卡单独收 12px 与顶栏文字对齐，反馈页 6px。 */
+    #blai-purifier-popup.blai-app-shell .pages {
+        padding: 0;
+    }}

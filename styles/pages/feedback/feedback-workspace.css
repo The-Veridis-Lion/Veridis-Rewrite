@@ -1,0 +1,759 @@
+/* css-frame-guard: allow .blai-feedback-workspace-nav */
+/* css-frame-guard: allow .blai-feedback-area-options */
+/* 涉及区域触发框是下拉式字段，按输入框口径允许边框与底色。 */
+/* css-frame-guard: allow .blai-feedback-area-trigger */
+/* 反馈页：工作区、视图标签、提交表单。 */
+
+/* 反馈工作区。 */
+
+/* 反馈与诊断是底部第 5 个导航页，作为页面容器而不是浮层。 */
+#blai-purifier-popup.blai-app-shell .page-panel.blai-feedback-page {
+    padding: 0;
+    overflow: hidden;
+}
+
+#blai-purifier-popup.blai-app-shell .page-panel.blai-feedback-page.active {
+    display: block;
+}
+
+/* 反馈页正文字体：优先用酒馆主题正文（--mainFontFamily，随主题设置变化），
+   主题没定义时退到设备系统无衬线字体。日志/JSON 框以前用 monospace，
+   Windows 下等宽字体没有中文字形，中文会掉进宋体，这里一并改成正文字体。 */
+#blai-feedback-workspace {
+    --blai-feedback-font: var(--mainFontFamily, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    /* 四个标签页里所有"框"（日志 / 上下文 / 诊断 JSON / 提交预览）统一内边距，
+       文字不再贴着边框：左右 16px、上下 14px。 */
+    --blai-feedback-box-pad: var(--blai-space-14) var(--blai-space-16);
+    /* 正文卡内边距：吸顶标题行用同一组值做负外边距，才能铺满整条。 */
+    --blai-feedback-page-pad-x: clamp(var(--blai-space-16), 1.6vw, var(--blai-space-22));
+    --blai-feedback-page-pad-y: clamp(var(--blai-space-16), 1.6vw, var(--blai-space-22));
+    font-family: var(--blai-feedback-font);
+    position: static;
+    inset: auto;
+    z-index: auto;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr);
+    /* 页面是画布色，正文与右侧反馈栏各自为容器色模块，不再套内层边框。 */
+    background: var(--bg-base);
+    color: var(--text-main);
+}
+
+#blai-feedback-workspace[hidden] {
+    display: none !important;
+}
+
+/* 顶栏：四个视图直接作为标签页铺满整条，标题已由全局顶栏承担。 */
+#blai-feedback-workspace .blai-feedback-workspace-header {
+    min-width: 0;
+    /* 左右与全局页头、首页顶栏、正文卡片共用 --blai-canvas-pad，
+       三行左边缘同线；首标签的 padding-left 已在下方归零，不会二次叠加。
+       上留白只由 layouts/01-responsive.css 的 --blai-head-row-gap 表达。 */
+    padding-inline: var(--blai-canvas-pad);
+    /* 顶栏底边分隔线由 layouts/01-responsive.css 提供，此处不再声明第二条。 */
+    display: grid;
+    gap: 0;
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+#blai-feedback-workspace .blai-feedback-header-row {
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+}
+
+/* 右侧反馈栏开关：常驻在标签行末尾，收起时也保留文字，避免找不到入口。 */
+#blai-feedback-workspace .blai-feedback-rail-toggle {
+    flex: 0 0 auto;
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    padding: 0 var(--blai-space-10);
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#blai-feedback-workspace .blai-feedback-rail-toggle[aria-expanded="true"] {
+    color: var(--accent-ink);
+}
+
+#blai-feedback-workspace .blai-feedback-rail-toggle i:last-child {
+    font-size: var(--blai-fs-note);
+}
+
+/* 主体两栏：外边距与模块间距都走画布 token，和工具页等模块页保持同一套留白。 */
+#blai-feedback-workspace .blai-feedback-workspace-body {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--blai-size-360);
+    gap: var(--blai-panel-gap);
+    /* 顶栏下留白原垫在 header 的 padding-bottom（--blai-head-bottom-gap），
+       那会让分隔线落在标签指示条下方、形成双线；现把同一段留白挪到这里，
+       分隔线得以上移到指示条处，正文相对视口的位置保持不变。 */
+    padding: var(--blai-canvas-pad);
+    padding-top: calc(var(--blai-canvas-pad) + var(--blai-head-bottom-gap));
+}
+
+#blai-feedback-workspace .blai-feedback-workspace-header span {
+    display: block;
+    color: var(--accent-ink);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: .16em;
+    line-height: 1.1;
+}
+
+#blai-feedback-workspace .blai-feedback-workspace-header button {
+    min-width: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+    padding: 0 var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-main);
+}@media (hover: hover) {
+
+
+#blai-feedback-workspace .blai-feedback-workspace-header button:not(.is-active):not([aria-pressed="true"]):hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+
+#blai-feedback-workspace .blai-feedback-workspace-nav {
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 0;
+    /* 页内顶栏（.blai-feedback-workspace-header）已有唯一一条底部分隔线；
+       这里不能再画，否则桌面端标签下方会叠成两条。 */
+    display: flex;
+    align-items: flex-end;
+    gap: var(--blai-space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+#blai-feedback-workspace .blai-feedback-workspace-nav::-webkit-scrollbar {
+    height: 0;
+}
+
+#blai-feedback-workspace .blai-feedback-workspace-nav button {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: var(--blai-size-34);
+    padding: 0 var(--blai-space-12);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-medium);
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+/* 需求二.8：标签按钮要按文字宽度排布，不能被顶栏的 38px 图标按钮规则压成方块。 */
+#blai-feedback-workspace .blai-feedback-workspace-nav button {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: var(--blai-size-34);
+    flex: 0 0 auto;
+}
+
+/* 指示条画在文字 span 上，宽度与标题文字严格一致；span 的下内边距就是与分隔线的距离。
+   顶栏自身 padding-bottom 恒为 0（分隔线要压在指示条上），内部留白只能加在这里。 */
+#blai-feedback-workspace .blai-feedback-workspace-nav button > span {
+    display: inline-block;
+    position: relative;
+    padding-bottom: var(--blai-head-inner-gap);
+    /* 上面 .blai-feedback-workspace-header span 把 header 内所有 span 染成强调色，
+       会误伤这四个标签；这里显式继承按钮色，未选中保持浅色、选中才由按钮规则变强调色。 */
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    letter-spacing: normal;
+    line-height: inherit;
+}
+
+/* 只有选中的标签用强调色文字；字重双端一致，不靠“点中变粗”提示状态。 */
+#blai-feedback-workspace .blai-feedback-workspace-nav button.is-active {
+    background: transparent;
+    color: var(--accent-ink);
+    /* 宿主的 aria-pressed 规则会把选中按钮降成 400；这里显式锁回同一字重。 */
+    font-weight: var(--blai-weight-medium);
+}
+
+/* 1px 指示条压在页内顶栏那条唯一分隔线上，高亮描边双端统一 1px。 */
+#blai-feedback-workspace .blai-feedback-workspace-nav button.is-active > span::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    bottom: calc(-1 * var(--blai-border-1));
+    height: var(--blai-border-1);
+    background: var(--accent-color);
+}
+
+/* 正文是一张容器色模块：画布底上只铺这一层，不再给内部块逐个描边。 */
+#blai-feedback-workspace .blai-feedback-workspace-content {
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--blai-feedback-page-pad-y) var(--blai-feedback-page-pad-x) var(--blai-space-32);
+    border-radius: var(--blai-radius-14);
+    background: var(--bg-surface);
+}
+
+/* 日志与请求是阅读型内容：居中收窄，避免全屏下一行文字拉得过长。 */
+#blai-feedback-workspace .blai-feedback-workspace-content .blai-feedback-local-view {
+    width: 100%;
+    max-width: var(--blai-size-900);
+    margin: 0 auto;
+}
+
+/* 诊断有三列键值表，保留更宽，但同样不铺满超宽屏。 */
+#blai-feedback-workspace .blai-feedback-workspace-content .blai-feedback-diagnostics-view {
+    width: 100%;
+    max-width: var(--blai-size-1180);
+    margin: 0 auto;
+}
+
+/* 右侧反馈栏：与正文同级，独立滚动；内部表单只排一列。 */
+#blai-feedback-workspace .blai-feedback-rail {
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--blai-feedback-page-pad-y) var(--blai-feedback-page-pad-x) var(--blai-space-24);
+    border-radius: var(--blai-radius-14);
+    background: var(--bg-surface);
+}
+
+/* 右栏标题：与正文标题同档，补上常驻模块的名称，不额外加边框。 */
+#blai-feedback-workspace .blai-feedback-rail-title {
+    margin: 0 0 var(--blai-space-10);
+    color: var(--text-main);
+    font-size: var(--blai-fs-sub);
+    font-weight: var(--blai-weight-bold);
+    line-height: 1.3;
+}
+
+#blai-feedback-workspace .blai-feedback-rail .blai-feedback-form {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--blai-space-16);
+}
+
+#blai-feedback-workspace .blai-feedback-rail .blai-feedback-form-pair {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#blai-feedback-workspace .blai-feedback-rail .blai-feedback-form-footer {
+    grid-column: auto;
+}
+
+/* 运行日志视图：日志框自带滚动条，内容区再出一条最右侧滚动条显得冗余，
+   这里隐藏内容区滚动条但仍保留其滚动能力（其它 tab 如提交反馈仍显示）。 */
+#blai-feedback-workspace .blai-feedback-workspace-content:has(.blai-feedback-log-output) {
+    scrollbar-width: none;
+}
+#blai-feedback-workspace .blai-feedback-workspace-content:has(.blai-feedback-log-output)::-webkit-scrollbar {
+    display: none;
+}
+
+#blai-feedback-workspace .blai-feedback-form {
+    width: min(var(--blai-size-1180), 100%);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(250px, .85fr);
+    gap: clamp(var(--blai-space-14), 1.6vw, var(--blai-space-22));
+    align-items: start;
+}
+
+#blai-feedback-workspace .blai-feedback-form-main {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-14);
+}
+
+/* 隐私说明独占表单底部横条；提交按钮组移入右列，紧贴附件区，
+   不再被左侧较长的 textarea 撑到底部、留出大片空白。 */
+#blai-feedback-workspace .blai-feedback-form-footer {
+    grid-column: 1 / -1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+}
+
+#blai-feedback-workspace .blai-feedback-form-footer .blai-feedback-privacy {
+    padding: 0;
+    border: 0;
+    /* 隐私说明是长文本，窄窗口下会从一行折成两行。给它预留两行的高度并垂直居中，
+       使窗口宽度/字体加载变化时所在行高恒定，避免这段文字在 1 行/2 行之间跳动。 */
+    min-height: var(--blai-size-32);
+    align-self: center;
+}
+
+/* 按钮组在右列附件区下方，状态文字与按钮靠右对齐，不拉开与附件区的距离。 */
+#blai-feedback-workspace .blai-feedback-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blai-space-10);
+}
+
+#blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-status {
+    text-align: right;
+}
+
+#blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-primary {
+    min-width: var(--blai-size-152);
+}
+
+/* 桌面端：表单高度随内容增长（不锁死为可视区高度）。
+   旧版把 content/form/form-main 都用 minmax(0,1fr)+height:100% 铺满，再用 textarea 吃掉剩余高度。
+   代价是「涉及区域」<details> 展开时中间块变高，textarea 顶部被推下、底部越过固定在第二行的 footer，
+   把隐私说明文字盖住——表现就是那段浅字「跑到详细说明上方 / 与文本框底部重叠」。
+   改成高度自适应后，footer 永远跟在正文之后，details 展开只会把下方内容顺势推下去，不再重叠；
+   content 本身 overflow-y:auto，内容超出可视区时正常滚动。 */
+@media (min-width: 821px) {
+    #blai-feedback-workspace .blai-feedback-workspace-content:has(#blai-feedback-form) {
+        display: grid;
+        grid-template-rows: auto;
+        padding-bottom: var(--blai-space-16);
+    }
+
+    #blai-feedback-workspace .blai-feedback-form:has(#blai-feedback-preview-section[hidden]) {
+        height: auto;
+        min-height: 0;
+        align-items: start;
+        grid-template-rows: none;
+    }
+
+    #blai-feedback-workspace .blai-feedback-form:has(#blai-feedback-preview-section[hidden]) > .blai-feedback-form-main {
+        grid-template-rows: none;
+        height: auto;
+    }
+
+    #blai-feedback-workspace .blai-feedback-form-main > .blai-feedback-control:last-child {
+        grid-template-rows: auto auto;
+        min-height: 0;
+    }
+
+    #blai-feedback-workspace .blai-feedback-form-main > .blai-feedback-control:last-child textarea {
+        height: auto;
+        min-height: var(--blai-size-160);
+        resize: vertical;
+    }
+
+    #blai-feedback-workspace .blai-feedback-form:has(#blai-feedback-preview-section[hidden]) > .blai-feedback-form-side {
+        min-height: 0;
+        padding-right: var(--blai-space-2);
+    }
+}
+
+#blai-feedback-workspace .blai-feedback-form-pair {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-14);
+}
+
+#blai-feedback-workspace .blai-feedback-form-side {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-10);
+}
+
+/* 版本提示：表单外的独立提示块，按文字宽度收缩；与表单之间只用这一个间距令牌。 */
+#blai-feedback-workspace .blai-feedback-update-warning {
+    justify-self: start;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 var(--blai-feedback-update-gap);
+    padding: var(--blai-space-7) var(--blai-space-11);
+    border: var(--blai-border-1) solid color-mix(in srgb, var(--blai-border-highlight) 42%, var(--border-color));
+    border-radius: var(--blai-radius-8);
+    background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    line-height: 1.65;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    align-self: start;
+    min-height: max-content;
+}
+
+#blai-feedback-workspace .blai-feedback-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* 字段名与子表单标签仍是正文信息，不加到标题档。 */
+#blai-feedback-workspace .blai-feedback-fieldset legend,
+#blai-feedback-workspace .blai-feedback-control > span {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+}
+
+/* 附件区 / 预览区是容器内二级标题，统一 sub 档。 */
+#blai-feedback-workspace .blai-feedback-attachments h3,
+#blai-feedback-workspace .blai-feedback-preview h3 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-sub);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-feedback-workspace .blai-feedback-fieldset > p,
+#blai-feedback-workspace .blai-feedback-attachments > p,
+#blai-feedback-workspace .blai-feedback-preview header p {
+    margin: var(--blai-space-4) 0 var(--blai-space-9);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.55;
+}
+
+#blai-feedback-workspace .blai-feedback-control {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-6);
+}
+
+/* 提交反馈表单里的字段统一引用 --blai-field-bg（见 tokens/02-themes.css）：
+   默认沿用容器表面，只靠边框圈定字段；主题的裸标签 !important 覆盖由
+   02-themes.css 的 --ui-color-sec 重定向统一处理。 */
+#blai-feedback-workspace .blai-feedback-control :is(input, textarea, select) {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    border: var(--blai-field-border);
+    border-radius: var(--blai-radius-10);
+    /* 主题对 input/textarea 下过 `border:1 像素 solid var(--ui-color-sec)` 的强声明，
+       重定向后边框颜色被染成控件底色（白底白框＝看不见），select 更是被清成 none。
+       主题的 box-shadow 没有强声明，用同色 inset 阴影补一圈可见边框，既不新增强制声明，
+       也与「选择涉及区域」details 的边框同源（同用 --border-color）。 */
+    box-shadow: inset 0 0 0 var(--blai-border-1) var(--border-color);
+    background-color: var(--blai-field-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-fs-body);
+}
+
+/* 单行字段（类型 / 标题）与涉及区域触发框统一取 --blai-field-height，
+   和 AI 连接配置输入框同一档高度，避免相邻框高低不齐。 */
+#blai-feedback-workspace .blai-feedback-control input,
+#blai-feedback-workspace .blai-feedback-control select {
+    height: var(--blai-field-height);
+    min-height: var(--blai-field-height);
+    padding: var(--blai-input-pad-inline);
+}
+
+/* 涉及区域：收起时只是一行字段摘要，展开走显式对话框。
+   触发框沿用字段外观，只在边框与文字上做层级，不再出现独立深色块。 */
+#blai-feedback-workspace .blai-feedback-area-trigger {
+    width: 100%;
+    height: var(--blai-field-height);
+    min-height: var(--blai-field-height);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    box-sizing: border-box;
+    padding: var(--blai-input-pad-inline);
+    border: var(--blai-field-border);
+    border-radius: var(--blai-radius-10);
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--blai-fs-body);
+    text-align: left;
+    cursor: pointer;
+}
+
+#blai-feedback-workspace .blai-feedback-area-summary {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--blai-space-4);
+    min-width: 0;
+}
+
+#blai-feedback-workspace .blai-feedback-area-selected {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border-radius: var(--blai-radius-8);
+    background: var(--blai-state-selected-bg);
+    color: var(--blai-state-selected-ink);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+}
+
+#blai-feedback-workspace .blai-feedback-area-summary-empty,
+#blai-feedback-workspace .blai-feedback-area-count {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+#blai-feedback-workspace .blai-feedback-area-count {
+    flex: 0 0 auto;
+}
+
+/* 涉及区域对话框：外层卡片负责容器外观，这里只负责选项布局。 */
+.blai-feedback-area-options {
+    --blai-checkbox-bg: var(--bg-surface);
+    box-sizing: border-box;
+    width: 100%;
+    max-height: min(var(--blai-size-340), 52vh);
+    overflow-y: auto;
+    color: var(--text-main);
+}
+
+.blai-feedback-area-options .blai-feedback-area-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--blai-space-8);
+    margin-bottom: var(--blai-space-10);
+}
+
+.blai-feedback-area-options .blai-feedback-area-head-title {
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-medium);
+}
+
+.blai-feedback-area-options .blai-feedback-area-head-count {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+/* 选项网格：每项只保留热区与边框，不再给每项铺底色。 */
+.blai-feedback-area-options .blai-feedback-area-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-6);
+}
+
+.blai-feedback-area-options .blai-feedback-area-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-height: var(--blai-size-32);
+    box-sizing: border-box;
+    padding: var(--blai-space-6) var(--blai-space-8);
+    border: var(--blai-border-1) solid var(--blai-border-soft);
+    border-radius: var(--blai-radius-8);
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color var(--blai-duration-base) ease, color var(--blai-duration-base) ease;
+}
+
+.blai-feedback-area-options .blai-feedback-area-chip:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border-color));
+}
+
+.blai-feedback-area-options .blai-feedback-area-chip.is-checked {
+    border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
+    color: var(--blai-state-selected-ink);
+    font-weight: var(--blai-weight-medium);
+}
+
+/* 11 项末项独占一行时居中，避免左侧落单。 */
+.blai-feedback-area-options .blai-feedback-area-chip:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-width: calc(50% - var(--blai-space-6) / 2);
+}
+
+/* 底部只放清空动作；它属于对话框操作，不再画冗余分隔线。 */
+.blai-feedback-area-options .blai-feedback-area-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--blai-space-8);
+    margin-top: var(--blai-space-8);
+}
+
+.blai-feedback-area-options .blai-feedback-area-clear {
+    flex: 0 0 auto;
+    min-height: var(--blai-size-30);
+    padding: 0 var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-8);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    cursor: pointer;
+}
+
+.blai-feedback-area-options .blai-feedback-area-clear:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--text-main);
+}
+
+/* 对话框壳：与普通 modal 共用遮罩和层级，卡片尺寸单独约束。 */
+#blai-feedback-area-modal .blai-modal-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-12);
+    width: min(92vw, var(--blai-size-420));
+    max-width: var(--blai-size-420);
+    padding: var(--blai-modal-pad-x);
+    box-sizing: border-box;
+}
+
+#blai-feedback-area-modal .blai-feedback-area-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+}
+
+#blai-feedback-area-modal .blai-feedback-area-dialog-head h3 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-sub);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-feedback-area-modal .blai-feedback-area-dialog-head p {
+    margin: var(--blai-space-4) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.5;
+}
+
+#blai-feedback-area-modal .blai-modal-actions {
+    justify-content: flex-end;
+}
+
+#blai-feedback-workspace .blai-feedback-control textarea {
+    min-height: var(--blai-size-160);
+    padding: var(--blai-input-pad-area);
+    resize: vertical;
+    line-height: 1.55;
+}
+
+#blai-feedback-workspace .blai-feedback-attachments {
+    display: grid;
+    gap: var(--blai-space-4);
+}
+
+#blai-feedback-workspace .blai-feedback-file-picker {
+    margin-top: var(--blai-space-9);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--blai-space-12);
+}
+
+#blai-feedback-workspace .blai-feedback-file-copy {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-5);
+    overflow-wrap: anywhere;
+}
+
+#blai-feedback-workspace .blai-feedback-file-copy > span {
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+}
+
+#blai-feedback-workspace .blai-feedback-file-copy > p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.55;
+}
+
+#blai-feedback-workspace .blai-feedback-file-picker input[type="file"] {
+    position: absolute;
+    width: var(--blai-size-1);
+    height: var(--blai-size-1);
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+#blai-feedback-workspace .blai-feedback-file-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-8);
+    white-space: nowrap;
+}
+
+#blai-feedback-workspace :is(.blai-feedback-check, .blai-feedback-confirm) {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-9);
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    line-height: 1.45;
+}
+
+#blai-feedback-workspace .blai-feedback-check {
+    padding: var(--blai-space-6) 0;
+    border-bottom: var(--blai-border-1) solid color-mix(in srgb, var(--border-color) 70%, transparent);
+}
+
+/* 宽屏两栏常驻：反馈栏不提供收起，避免出现正文独占后内容被居中的怪排版。 */
+@media (min-width: 1200px) {
+    #blai-feedback-workspace .blai-feedback-rail-toggle {
+        display: none;
+    }
+}
+
+/* 窄屏默认单栏，反馈栏通过顶栏开关以覆盖层展开，避免挤压日志表格。 */
+@media (max-width: 1199px) {
+    #blai-feedback-workspace .blai-feedback-workspace-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail {
+        display: none;
+    }
+
+    #blai-feedback-workspace[data-feedback-rail="open"] .blai-feedback-rail {
+        display: block;
+        position: absolute;
+        z-index: var(--blai-z-menu);
+        inset: var(--blai-canvas-pad);
+    }
+}

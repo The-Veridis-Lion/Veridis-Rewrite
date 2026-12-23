@@ -1,10 +1,10 @@
 /**
- * Owns host-rendered message refresh and post-render visual settling.
- * It does not mutate authoritative message text or own chat persistence.
+ * 负责宿主渲染消息的刷新与渲染后的视觉稳定。
+ * 它不改写权威消息文本，也不负责聊天持久化。
  */
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';
-import { ensureMessageDiffButton } from '../diff/view.js';
+import { ensureMessageDiffButton, injectDiffButtons } from '../diff/view.js';
 import { beginAtomicMessageDisplaySwap, getMessageDomNode } from '../dom/message.js';
 import { getSillyTavernContextSnapshot } from '../host/context.js';
 import { isBaiBaiToolkitInstalled } from '../integrations/baiBai.js';
@@ -108,17 +108,27 @@ function scheduleMessageUpdatedEvent(index, context) {
     });
 }
 
-function releaseAtomicMessageDisplayAfterRender(index, atomicSwap, pendingEvents = []) {
-    if (!atomicSwap) return;
+function runAfterFrame(callback) {
+    if (typeof globalThis.requestAnimationFrame === 'function') globalThis.requestAnimationFrame(callback);
+    else if (typeof globalThis.setTimeout === 'function') globalThis.setTimeout(callback, 0);
+    else callback();
+}
+
+function releaseAtomicMessageDisplayAfterRender(index, atomicSwap, pendingEvents = [], onReleased) {
+    if (!atomicSwap) {
+        // 快照没建起来也要给上层同一个收尾点，避免两条路径时序漂移。
+        Promise.allSettled(pendingEvents).then(() => runAfterFrame(() => onReleased?.()));
+        return;
+    }
     Promise.allSettled(pendingEvents).then(() => {
         const release = () => {
             const messageNode = getMessageDomNode(index);
-            if (messageNode) ensureMessageDiffButton(index, messageNode);
             atomicSwap.release();
+            // 快照移除后真实节点才成为有效布局锚点，按钮定位必须放在这一步之后。
+            if (messageNode) ensureMessageDiffButton(index, messageNode);
+            onReleased?.();
         };
-        if (typeof globalThis.requestAnimationFrame === 'function') globalThis.requestAnimationFrame(release);
-        else if (typeof globalThis.setTimeout === 'function') globalThis.setTimeout(release, 0);
-        else release();
+        runAfterFrame(release);
     });
 }
 
@@ -148,7 +158,7 @@ function schedulePostRefreshDomSettle(index) {
 /**
  * 使用 SillyTavern 宿主渲染器刷新消息块，避免直接写 raw text 破坏排版。
  * @param {number} index 消息索引。
- * @param {{delay?: number, allowReloadFallback?: boolean, emitRenderedEvent?: boolean|'auto', atomic?: boolean, atomicSwap?: {release: () => void}|null}} [options={}] 刷新选项。
+ * @param {{delay?: number, allowReloadFallback?: boolean, emitRenderedEvent?: boolean|'auto', atomic?: boolean, atomicSwap?: {release: () => void}|null, onReleased?: () => void}} [options={}] 刷新选项。
  * @returns {boolean} 已触发刷新则返回 true。
  */
 export function refreshMessageDisplay(index, options = {}) {
@@ -177,7 +187,10 @@ export function refreshMessageDisplay(index, options = {}) {
                 || (options.emitRenderedEvent === 'auto'
                     && !usesManagedTauriTavernChatSurface()
                     && looksLikeTemplateRenderedContent(index, message));
-            const shouldNotifyRenderedEvent = shouldEmitRenderedEvent || isBaiBaiInstalled;
+            // 显式 false 表示交给调用方在快照释放后再补事件，第三方插件也不能抢跑。
+            const shouldNotifyRenderedEvent = options.emitRenderedEvent === false
+                ? false
+                : (shouldEmitRenderedEvent || isBaiBaiInstalled);
             const needsHostSettle = isTauriTavernHost() || isBaiBaiInstalled;
             const shouldEmitMessageUpdatedEvent = isLoreFrameInstalled()
                 && !shouldNotifyRenderedEvent;
@@ -189,10 +202,11 @@ export function refreshMessageDisplay(index, options = {}) {
             if (needsHostSettle && options.atomic !== true) {
                 schedulePostRefreshDomSettle(index);
             }
-            releaseAtomicMessageDisplayAfterRender(index, atomicSwap, pendingEvents);
+            releaseAtomicMessageDisplayAfterRender(index, atomicSwap, pendingEvents, options.onReleased);
             return true;
         } catch (e) {
             atomicSwap?.release();
+            options.onReleased?.();
             logger.warn(`updateMessageBlock 调用失败 index=${index}`, e);
             if (options.allowReloadFallback === true) {
                 return reloadChatAsDisplayFallback(stContext, index);
@@ -202,9 +216,46 @@ export function refreshMessageDisplay(index, options = {}) {
     }
 
     options.atomicSwap?.release?.();
+    options.onReleased?.();
     warnMissingMessageRefresh(index);
     if (options.allowReloadFallback === true) {
         return reloadChatAsDisplayFallback(stContext, index);
     }
     return false;
+}
+
+/**
+ * 撤销 / 重新净化 / AI 写回后的统一收尾。
+ * display_text 属于宿主与第三方正则的显示稿，插件不删；这里只让宿主在可见 DOM 上重跑渲染。
+ * 分两段：先原子生成最终节点并撤掉快照，再补渲染事件重绘状态栏，最后等锚点稳定重算 diff 按钮。
+ * @param {number} index 消息索引。
+ * @returns {Promise<void>} 两段收尾完成。
+ */
+export function settleMessageRerender(index) {
+    if (!Number.isInteger(index) || index < 0) return Promise.resolve();
+    const appContext = getAppContext();
+    const stContext = getSillyTavernContextSnapshot();
+    const message = (Array.isArray(stContext.chat) ? stContext.chat[index] : null)
+        || (Array.isArray(appContext.chat) ? appContext.chat[index] : null);
+    if (!message) return Promise.resolve();
+
+    return new Promise((resolve) => {
+        let settled = false;
+        const finish = () => { if (!settled) { settled = true; resolve(); } };
+        refreshMessageDisplay(index, {
+            atomic: true,
+            emitRenderedEvent: false,
+            allowReloadFallback: true,
+            onReleased: () => {
+                // 快照释放后节点可见，此时补渲染事件，正则状态栏才会按真实布局生成。
+                void scheduleRenderedEvent(index, message, stContext).then(() => {
+                    // 状态栏会改变正文高度，再等一帧让 swipe 行锚点稳定后重算按钮位置。
+                    runAfterFrame(() => {
+                        injectDiffButtons([index]);
+                        finish();
+                    });
+                });
+            },
+        });
+    });
 }

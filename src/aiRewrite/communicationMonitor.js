@@ -2,6 +2,25 @@ const maxAiCommunicationRecords = 10;
 const redactedCredentialValue = '[REDACTED]';
 const aiCommunicationRecords = [];
 const recordSeparator = '='.repeat(80);
+const communicationClockFormatter = new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+});
+
+function formatCommunicationTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value || '—');
+    return communicationClockFormatter.format(date).replace(/\//g, '-');
+}
+
+function formatCommunicationText(value) {
+    return String(value ?? '').replace(/\[REDACTED\]/g, '[已隐藏]');
+}
 
 export function snapshotAiCommunicationRequest(requestConfig) {
     const credentialOwner = requestConfig.custom_api;
@@ -47,33 +66,29 @@ export function recordAiCommunicationFailure({ startedAt, endedAt, requestJson, 
     });
 }
 
-export function getAiCommunicationRecords() {
-    return aiCommunicationRecords.slice();
-}
-
 export function formatAiCommunicationRecords() {
     if (aiCommunicationRecords.length === 0) return '暂无通信记录。';
     return aiCommunicationRecords.map((record) => {
         const lines = [
-            `[${record.timestamp}]`,
-            `状态: ${record.status === 'succeeded' ? '成功' : '失败'}`,
-            `耗时: ${record.durationMs} ms`,
-            '令牌用量: 不可用',
+            `时间：${formatCommunicationTime(record.timestamp)}`,
+            `状态：${record.status === 'succeeded' ? '成功' : '失败'}`,
+            `耗时：${record.durationMs} 毫秒`,
+            '令牌用量：不可用',
             '',
-            '请求 — Veridis → TavernHelper.generateRaw',
-            record.requestJson,
+            '请求：词汇映射 → 酒馆助手（generateRaw）',
+            formatCommunicationText(record.requestJson),
             '',
         ];
         if (record.status === 'succeeded') {
-            lines.push('返回 — TavernHelper.generateRaw → Veridis', record.response);
+            lines.push('返回：酒馆助手（generateRaw） → 词汇映射', formatCommunicationText(record.response));
         } else {
             lines.push(
-                '错误 — TavernHelper.generateRaw → Veridis',
-                `名称: ${record.error.name ?? '不可用'}`,
-                `消息: ${record.error.message ?? '不可用'}`,
+                '错误：酒馆助手（generateRaw） → 词汇映射',
+                `名称：${record.error.name ?? '不可用'}`,
+                `消息：${record.error.message ?? '不可用'}`,
             );
-            if (record.error.status !== undefined) lines.push(`状态码: ${record.error.status}`);
-            if (record.error.code !== undefined) lines.push(`代码: ${record.error.code}`);
+            if (record.error.status !== undefined) lines.push(`状态码：${record.error.status}`);
+            if (record.error.code !== undefined) lines.push(`代码：${record.error.code}`);
         }
         lines.push('', recordSeparator);
         return lines.join('\n');
@@ -92,7 +107,8 @@ export function clearAiCommunicationRecords() {
 
 export function isAiCommunicationMonitorMounted(documentRef = globalThis.document) {
     const workspace = documentRef?.getElementById?.('blai-feedback-workspace');
-    return workspace?.getAttribute?.('aria-hidden') === 'false'
+    const page = workspace?.closest?.('.page-panel[data-page="feedback"]');
+    return Boolean(page?.classList?.contains('active'))
         && workspace?.dataset?.feedbackView === 'ai-context'
-        && Boolean(documentRef.getElementById('blai-ai-monitor-output'));
+        && Boolean(documentRef?.getElementById?.('blai-ai-monitor-output'));
 }

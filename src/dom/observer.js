@@ -1,6 +1,6 @@
-/** Owns host DOM observation, Diff-button projection, and chat-input rewriting. Finalized message text is not mutated here. */
+/** 负责宿主 DOM 观察、Diff 按钮投影与聊天输入框改写。最终消息文本不在此处改写。 */
 import { getAppContext } from '../host/appContext.js';
-import { streamingRuntimeState } from '../host/streamingState.js';
+import { shouldDeferNodeProjection, isPlacementClassMutation, placementMessageNode } from '../diff/bottomEntryPlacement.js';
 import { programRuntimeState } from '../rules/state.js';
 import { applyScopedReplacements, buildProcessors } from '../rules/engine.js';
 import { isAllowedChatInputElement, isProtectedNode } from './protection.js';
@@ -33,7 +33,10 @@ function collectDiffButtonIndex(messageNode, retainedDiffIndices, touchedMessage
 
 export function initDomObserver({ injectDiffButtons }) {
     const chatObserver = new MutationObserver((mutations) => {
-        if (isPurifying || streamingRuntimeState.isStreamingGeneration === true) return;
+        if (isPurifying) return;
+        // 流式生成期间只放行尾部入口的定位类变化，新增节点的常规投影仍等生成结束；
+        // 具体判定与三态定位都集中在 diff/bottomEntryPlacement.js。
+        const placementOnly = shouldDeferNodeProjection();
 
         const retainedDiffIndices = new Set(getLatestTrackableDiffIndices());
         const touchedMessageIndices = new Set();
@@ -41,15 +44,23 @@ export function initDomObserver({ injectDiffButtons }) {
         try {
             for (let mi = 0; mi < mutations.length; mi++) {
                 const m = mutations[mi];
-                for (let ni = 0; ni < m.addedNodes.length; ni++) {
-                    const node = m.addedNodes[ni];
-                    if (node.nodeType === 1) {
-                        const messageNodes = [];
-                        collectMessageNodes(node, messageNodes);
-                        messageNodes.forEach((mesNode) => {
-                            collectDiffButtonIndex(mesNode, retainedDiffIndices, touchedMessageIndices);
-                        });
+                if (!placementOnly) {
+                    for (let ni = 0; ni < m.addedNodes.length; ni++) {
+                        const node = m.addedNodes[ni];
+                        if (node.nodeType === 1) {
+                            const messageNodes = [];
+                            collectMessageNodes(node, messageNodes);
+                            messageNodes.forEach((mesNode) => {
+                                collectDiffButtonIndex(mesNode, retainedDiffIndices, touchedMessageIndices);
+                            });
+                        }
                     }
+                }
+                // 宿主用 .mes / .swipeRightBlock 上的 class 控制原生尾部行显隐；
+                // 判定由定位模块统一给出，尾部入口才能在新/旧对话间切换独立行与同排。
+                if (isPlacementClassMutation(m)) {
+                    const mesNode = placementMessageNode(m);
+                    collectDiffButtonIndex(mesNode, retainedDiffIndices, touchedMessageIndices);
                 }
             }
         } finally {
@@ -60,7 +71,29 @@ export function initDomObserver({ injectDiffButtons }) {
     });
 
     const chatEl = document.getElementById('chat');
-    if (chatEl) chatObserver.observe(chatEl, { childList: true, subtree: true, characterData: true });
+    if (chatEl) chatObserver.observe(chatEl, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class'],
+    });
+
+    // body 上的 swipeAllMessages / hideAllSwipeButtons 会整体改变原生尾部行可见性；
+    // 只有这两个开关变化时才重投一次，避免普通 body class 抖动带来无意义刷新。
+    let lastSwipeFlags = '';
+    const readSwipeFlags = () => [
+        document.body.classList.contains('swipeAllMessages'),
+        document.body.classList.contains('hideAllSwipeButtons'),
+    ].join('|');
+    lastSwipeFlags = readSwipeFlags();
+    const bodyObserver = new MutationObserver(() => {
+        const nextFlags = readSwipeFlags();
+        if (nextFlags === lastSwipeFlags) return;
+        lastSwipeFlags = nextFlags;
+        injectDiffButtons();
+    });
+    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     let currentTheaterShadow = null;
     const theaterIntervalId = setInterval(() => {
@@ -74,7 +107,10 @@ export function initDomObserver({ injectDiffButtons }) {
             currentTheaterShadow = null;
         }
     }, 800);
-    window.addEventListener('beforeunload', () => clearInterval(theaterIntervalId), { once: true });
+    window.addEventListener('beforeunload', () => {
+        clearInterval(theaterIntervalId);
+        bodyObserver.disconnect();
+    }, { once: true });
 
     document.addEventListener('input', (e) => {
         const el = e.target;

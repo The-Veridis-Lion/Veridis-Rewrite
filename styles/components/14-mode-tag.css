@@ -1,0 +1,65 @@
+/* 语法标签样式唯一来源：分组列表（首页规则卡）与规则列表（编辑分组弹窗规则行）。
+   两处标签的布局、配色、字重全在这里定义，别的文件不再散落改色，
+   避免加载顺序把"集中覆盖"反噬成"被基础定义盖掉"、反复改错。
+   data-blai-mode 只标记语法语义（文本 / 简易 / 正则），标签靠文字本身区分。 */
+
+/* ── 分组列表 · 首页规则卡内的标签 ──
+   基础布局：所有徽标共用（含不带语法语义的「AI 改写」）。 */
+:is(#blai-purifier-popup, #blai-rule-edit-modal) .blai-home-rule-badge {
+    flex: 0 0 auto;
+    min-height: var(--blai-size-18);
+    padding: 0;
+    border-radius: 0;
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--blai-fs-body);
+    line-height: 1.2;
+}
+
+/* 语法标签：只用文字、强调色实色、无背景，正文字号但加粗，
+   和后面的规则正文只靠字重拉开层级。 */
+:is(#blai-purifier-popup, #blai-rule-edit-modal) .blai-home-rule-badge[data-blai-mode] {
+    color: var(--accent-color);
+    background: none;
+    font-weight: var(--blai-weight-bold);
+}
+
+/* ── 规则列表 · 编辑分组弹窗规则行的标签 ──
+   基础布局：所有徽标共用（含不带语法语义的「AI 改写」）。 */
+#blai-edit-subrules-container .blai-mapping-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    min-width: var(--blai-size-45);
+    height: var(--blai-size-21);
+    margin: 0;
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border-radius: var(--blai-radius-full);
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+}
+
+/* 语法标签：强调色圆角实底 + 对比色文字，正文字号 + 加粗（沿用已确认的胶囊外观）。
+   不锁固定高度，改用上下 padding 撑开胶囊，让上下留白比左右更饱满一点。 */
+#blai-edit-subrules-container .blai-mapping-badge[data-blai-mode] {
+    min-width: 0;
+    padding-block: var(--blai-space-6);
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+    font-weight: var(--blai-weight-bold);
+}
+
+/* ── 编辑规则弹窗顶栏档位按钮 ──
+   正常字重、强调色文字、无背景，和首页标签同一套口径。 */
+#blai-modal-sub-mode-pill[data-blai-mode] {
+    color: var(--accent-color);
+    background: none;
+    font-weight: var(--blai-weight-normal);
+}
+
+/* ── 模式下拉当前项 ── 强调色文字。 */
+.blai-mode-sheet-option[data-blai-mode].is-active .blai-mode-sheet-option-title {
+    color: var(--accent-color);
+}

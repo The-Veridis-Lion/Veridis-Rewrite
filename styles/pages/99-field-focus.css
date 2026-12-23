@@ -1,0 +1,12 @@
+/* 输入框焦点色统一收口：本文件必须排在 ORDER.json 最后。
+   页面级规则会给部分字段写 `border: ... !important` 的常驻透明边框；它们若排在焦点规则之后，
+   会把先前只改 border-color 的焦点态盖掉。这里在层叠末端只改 --blai-field-border-color，
+   由字段自身的 --blai-field-border 重新合成边框颜色，不新增 !important、不动宽度 / padding / 盒模型，
+   因此焦点前后零位移，也不会再出现"字段长高 1px"的错觉。
+   复合字段的内层（.blai-ai-embedded-field）由外层 :focus-within 表达焦点，排除在外；
+   校验失败的字段保留 .blai-invalid 红边，不被焦点色冲掉。 */
+#blai-purifier-popup :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
+.blai-modal-shell :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
+#blai-purifier-popup .blai-home-preset-select:focus-visible {
+    --blai-field-border-color: var(--blai-field-focus-border);
+}

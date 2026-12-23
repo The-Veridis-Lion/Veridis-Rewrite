@@ -1,0 +1,35 @@
+{
+  "note": "桌面端形式基线：这些选择器+声明组合必须保留。改手机端时若误改桌面，分端闸门会拦下；确属有意改桌面才更新本文件。",
+  "items": [
+    {
+      "file": "pages/feedback/feedback-workspace.css",
+      "selector": "#blai-feedback-workspace",
+      "decls": "background: var(--bg-base)",
+      "why": "日志页桌面画布底（手机端才改容器色）"
+    },
+    {
+      "file": "pages/feedback/feedback-workspace.css",
+      "selector": ".blai-feedback-workspace-body",
+      "decls": "grid-template-columns: minmax(0, 1fr) var(--blai-size-360)",
+      "why": "日志页桌面正文+右栏两列"
+    },
+    {
+      "file": "pages/clean/clean-main.css",
+      "selector": ".blai-clean-columns",
+      "decls": "grid-template-columns: minmax(0, 5fr) minmax(0, 3fr)",
+      "why": "净化页桌面两栏（手机端才上下二选一）"
+    },
+    {
+      "file": "layouts/01-responsive.css",
+      "selector": ":is(.pages, .page-panel)",
+      "decls": "background: transparent",
+      "why": "内容区透出画布底，模块卡才显容器色"
+    },
+    {
+      "file": "layouts/00-shell.css",
+      "selector": ".blai-global-header",
+      "decls": "background: var(--bg-surface)",
+      "why": "全局顶栏容器色"
+    }
+  ]
+}

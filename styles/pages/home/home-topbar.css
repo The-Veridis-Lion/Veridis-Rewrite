@@ -1,0 +1,515 @@
+/* 首页顶栏、卡片菜单、编辑弹窗筛选与规则搜索框。 */
+/* css-frame-guard: allow .blai-home-topbar */
+
+/* 首页顶栏两行：上排预设与规则操作，下排分组标题与工具。 */
+#blai-purifier-popup .blai-home-topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--blai-z-inner-raised);
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    /* 预设 / 操作 / 工具三段只用留白分组，不画竖线；组间距离走父级 gap。 */
+    gap: var(--blai-space-16);
+    /* 上留白由 layouts/01-responsive.css 的 --blai-head-row-gap 表达；左右与规则卡同线。
+       下方 padding-bottom 由下方同选择器规则归零：顶栏到卡片间距只由卡片 margin-top
+       承担，避免两段在 sticky + grid 下互相抵消（用户反馈贴太近）。 */
+    padding-inline: var(--blai-canvas-pad);
+    padding-bottom: 0;
+    /* 与卡片同为 --bg-surface，滚动时两者会糊成一片；用一条极淡底边划出边界。 */
+    border: 0;
+    border-bottom: var(--blai-border-1) solid var(--border-color);
+    border-radius: 0;
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+/* 批量面板独占一行时，工具行与批量行同属顶栏操作区，行距收一档。
+   只改 row-gap：工具按钮之间的列间距仍走 16px，不受影响。 */
+#blai-purifier-popup.blai-is-batch-mode .blai-home-topbar {
+    row-gap: var(--blai-space-8);
+}
+
+/* 桌面两行合并一行：把两个 row 摊平，让内部三组直接成为顶栏的 flex 项。 */
+#blai-purifier-popup .blai-home-topbar-row {
+    display: contents;
+}
+
+/* 顶栏预设按内容宽度排，箭头由 home-toolbar.css 的按钮伪元素紧跟文字。
+   左右留 8px 内边距：文字与 hover/active 高亮底都不贴边，且高亮连箭头一起覆盖。 */
+#blai-purifier-popup .blai-home-topbar .blai-home-preset-select {
+    height: var(--blai-size-30);
+    margin: 0 !important;
+    padding: 0 var(--blai-space-8);
+    min-width: 0;
+    /* 顶栏所有可点控件共用一档高亮圆角，点击/激活底不出现直角。 */
+    border-radius: var(--blai-highlight-radius);
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button {
+    min-height: var(--blai-size-30);
+    border-radius: var(--blai-highlight-radius);
+}
+
+/* 顶栏文字按钮：高亮底四边留白走统一 token，不再逐页写死 padding / 圆角。
+   min-height 仍主导按钮高度，底色不贴图标与文字。 */
+#blai-purifier-popup .blai-home-topbar .blai-home-toolbar-button {
+    min-height: var(--blai-size-30);
+    padding: var(--blai-hit-pad-y) var(--blai-hit-pad-x);
+    border-radius: var(--blai-highlight-radius);
+}
+
+/* 行一与行二之间不再画分隔线，只靠行距分区 */
+#blai-purifier-popup .blai-home-topbar-row-secondary {
+    padding: 0 0 var(--blai-space-4);
+    border-top: 0;
+}
+
+/* 批量模式：五个动作上方不画分隔线，顶栏只靠留白分区；
+   批量行自己的下边界仍保留，用来和正文卡片分开。双端一致。 */
+#blai-purifier-popup.blai-is-batch-mode .blai-home-topbar-row-secondary {
+    border-bottom: 0;
+}
+
+#blai-purifier-popup .blai-home-topbar-main {
+    min-width: 0;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--blai-topbar-icon-gap);
+}
+
+/* 桌面单行不保留分区标题；手机端在断点里恢复显示。 */
+#blai-purifier-popup .blai-home-topbar-title {
+    display: none;
+}
+
+#blai-purifier-popup .blai-home-topbar-title strong {
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    /* 作为分区标题加粗，与右侧普通动作文字区分层级。 */
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: .01em;
+}
+
+#blai-purifier-popup .blai-home-topbar-title span {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+}
+
+/* 区块说明常态为空（筛选为「全部」时 JS 清空），:empty 一并收掉残留的 flex 间距。 */
+#blai-purifier-popup .blai-home-topbar-title span:empty {
+    display: none;
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions {
+    margin-left: 0;
+}
+
+#blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+    margin-left: auto;
+    flex-wrap: nowrap;
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    /* 窄桌面收紧三段间距，保证预设 / 统计 / 工具仍在同一行不溢出。 */
+    #blai-purifier-popup .blai-home-topbar {
+        gap: var(--blai-space-8);
+    }}
+
+@media (min-width: 601px) and (max-width: 780px) {
+    /* home-preview-search.css 在该断点把预设框撑满整行；扁平后恢复内容宽度。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-preset-field {
+        width: auto;
+        flex: 0 1 auto;
+        max-width: min(var(--blai-size-280), 40vw);
+    }
+}
+
+@media (max-width: 600px) {
+    #blai-purifier-popup .blai-home-topbar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        /* 上留白由 01-responsive.css 的 --blai-head-row-gap 表达；顶栏自身内部
+           的下方留白走 --blai-head-inner-gap（同文件定义），避免最后一行贴边；
+           顶栏→卡片的外部间距仍由卡片 margin 单独承担，两者互不干扰。 */
+        padding-inline: var(--blai-canvas-pad);
+        padding-bottom: var(--blai-head-inner-gap);
+    }
+
+    /* 手机恢复两行：row 重新成为布局盒，不再被桌面的 contents 摊平。 */
+    #blai-purifier-popup .blai-home-topbar-row {
+        display: flex;
+    }
+
+    /* 行一：预设名 + 新建/重命名在左；统计徽章已删除，只留两列。 */
+    #blai-purifier-popup .blai-home-topbar-row-primary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--blai-space-6) var(--blai-space-6);
+    }
+
+    #blai-purifier-popup .blai-home-topbar-main {
+        display: contents;
+    }
+
+    /* 菜单由 popover.js 挂到 body；在网格里保留绝对定位兜底，
+       展开瞬间就不会自动生成第二行把下方画布顶下去。 */
+    #blai-purifier-popup .blai-home-topbar-row-primary .blai-preset-menu {
+        position: absolute;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-preset-field {
+        grid-column: 1;
+        grid-row: 1;
+        width: auto;
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    /* 预设名走正文档，与它的说明文字同一字号；图标仍用 title 档。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-preset-select {
+        font-size: var(--blai-fs-body);
+    }
+
+    /* 新建 / 重命名：常驻图标按钮，隐藏文字省宽度；无实心背景，走中性 hover 底。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions {
+        grid-column: 2;
+        grid-row: 1;
+        gap: var(--blai-space-2);
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button {
+        width: var(--blai-size-32);
+        min-width: var(--blai-size-32);
+        min-height: var(--blai-size-32);
+        padding: 0;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button span {
+        display: none;
+    }
+
+    /* 行二收敛：批量编辑与排序收进「更多」，只留新建 / 搜索 / 筛选 / 更多四个入口；
+       动作少了，按钮就能从 30px 回到 36px，热区不再挤成一排。 */
+    #blai-purifier-popup .blai-home-topbar #blai-batch-toggle,
+    #blai-purifier-popup .blai-home-topbar .blai-home-sort-wrap {
+        display: none;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-more-wrap {
+        display: inline-flex;
+    }
+
+    /* 行二：保留「规则分组」标题居左，隐藏浅字副标题；四个入口标签水平同排。 */
+    #blai-purifier-popup .blai-home-topbar-row-secondary {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--blai-space-8);
+    }
+
+    #blai-purifier-popup .blai-home-topbar-title {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    #blai-purifier-popup .blai-home-topbar-title span {
+        display: none;
+    }
+
+    /* 四个入口恢复「图标 + 两字」水平同排：按钮自身是 inline-flex + align-items:center
+       （交叉轴居中，图标与文字一行对齐），间距交给父级 gap，不画竖线、不额外加高。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+        display: flex;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        /* 图标间距与全局头、其他页面同走一个 token，避免首页单独放大或缩小。 */
+        gap: var(--blai-topbar-icon-gap);
+    }
+
+    /* 内边距不再单独清零：与桌面共用 --blai-hit-pad-x/y，高亮底不贴文案。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-button {
+        min-width: 0;
+        min-height: var(--blai-size-30);
+        gap: var(--blai-space-3);
+        font-size: var(--blai-fs-note);
+    }}
+
+/* ---------------------------------------------------------------------------
+ * 需求三 / 需求四 / 需求五 / 需求六 新增界面
+ * 1) 首页规则卡片：左侧铅笔 + 右侧下拉菜单（上移/下移/复制/移动/删除）
+ * 2) 分组详情页顶栏：AI 改写 / 程序改写筛选
+ * 3) 搜索框：放大镜常驻左侧、清空叉号右侧、实时搜索与最近搜索记录
+ * --------------------------------------------------------------------------- */
+
+#blai-purifier-popup .blai-home-card-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+:is(.blai-home-card-menu, .blai-subrule-menu, .blai-subrule-pref-menu) {
+    z-index: var(--blai-z-menu);
+    min-width: var(--blai-size-148);
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+    padding: var(--blai-dropdown-pad);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    background: var(--blai-dropdown-bg);
+    box-shadow: var(--blai-dropdown-shadow);
+}
+
+:is(.blai-home-card-menu, .blai-subrule-menu, .blai-subrule-pref-menu)[hidden] {
+    display: none !important;
+}
+
+.blai-rule-menu-item,
+:is(.blai-subrule-menu, .blai-subrule-pref-menu) :is(.blai-subrule-menu-item, .blai-subrule-pref-item) {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    width: 100%;
+    height: var(--blai-dropdown-item-height);
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    border: 0;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-menu-item-ink, var(--blai-dropdown-ink));
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    cursor: pointer;
+}
+
+/* 分组规则弹窗不再提供上移/下移：按钮保留在 DOM 里但隐藏，事件绑定不受影响。 */
+/* 首项上移 / 末项下移不显示；display:flex 会盖掉原生 hidden，必须显式压回。 */
+.blai-rule-menu-item[hidden],
+.blai-subrule-menu-item[hidden] {
+    display: none !important;
+}
+
+/* 首页分组更多菜单的排序项：单列「上移 / 下移」，双列「前移 / 后移」。
+   只切文案；data-rule-action 固定 up/down，排序始终按阅读顺序提前 / 延后一位。 */
+.blai-rule-move-label--double { display: none; }
+@media (min-width: 601px) {
+    .blai-rule-move-label--single { display: none; }
+    .blai-rule-move-label--double { display: inline; }
+}
+
+.blai-rule-menu-item i,
+:is(.blai-subrule-menu-item, .blai-subrule-pref-item) i {
+    width: var(--blai-size-14);
+    height: var(--blai-size-14);
+    font-size: var(--blai-fs-body);
+    color: var(--blai-menu-item-ink, var(--text-secondary));
+}
+
+/* 首页分组更多菜单：图标统一 14×14、文字统一起点。
+   带文字的菜单项里 <i> 是唯一元素子节点（文字是裸文本），会被 13-icon-optics.css
+   的 button > .blai-ico:only-child 放大到动作档 16px；排序项用 span 包了文案没被放大，
+   于是前两项与后面各项图标不同宽、文字起点错位。这里钉死同一档，消除缩进差。 */
+.blai-rule-menu-item > .blai-ico:only-child {
+    width: var(--blai-size-14);
+    height: var(--blai-size-14);
+}
+
+.blai-subrule-pref-item .blai-subrule-pref-check {
+    margin-left: auto;
+    visibility: hidden;
+    color: var(--accent-color);
+}
+
+.blai-subrule-pref-item.is-on .blai-subrule-pref-check {
+    visibility: visible;
+}@media (hover: hover) {
+
+
+.blai-rule-menu-item:hover:not(:disabled),
+:is(.blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) {
+    background: var(--blai-state-hover-bg) !important;
+    color: var(--blai-menu-item-ink, var(--blai-state-hover-ink)) !important;
+}
+}@media (hover: hover) {
+
+
+/* 高亮态整行换成浅绿底深字；图标/对勾原本固定灰色，在绿底上几乎看不见。
+   跟随当前行文字色，高亮时整行都清晰。 */
+:is(.blai-rule-menu-item, .blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) i,
+:is(.blai-rule-menu-item, .blai-subrule-menu-item, .blai-subrule-pref-item):hover:not(:disabled) .blai-subrule-pref-check {
+    color: inherit;
+}
+}
+
+.blai-rule-menu-item:disabled,
+.blai-subrule-menu-item:disabled {
+    opacity: 0.42;
+    cursor: default;
+}
+
+/* 规则 / 子规则菜单的删除项走 components/16-menu-danger-map.css 的 --blai-menu-item-ink 映射：
+   文字与图标同色、底仍透明，和其它菜单项同高；悬停 / 焦点不再单独补红字规则。 */
+
+/* 编辑规则分组弹窗：筛选收进顶栏，做成下拉，省掉一整行高度。
+   与首页卡片、规则行、标签列表统一：控件之间 20px，筛选内部仍是 4px。 */
+#blai-rule-edit-modal .blai-edit-head-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-icon-action-gap);
+    flex: 0 0 auto;
+}
+
+/* 筛选的几何与配色统一放在 04-home.css 的「下拉」段，这里只保留顶栏排版。 */
+
+/* 搜索框：放大镜常驻左侧、清空叉号右侧 */
+#blai-rule-search-modal .blai-rule-search-field-icon {
+    position: absolute;
+    left: var(--blai-space-14);
+    top: 50%;
+    transform: translateY(-50%);
+    display: block;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-title);
+    pointer-events: none;
+    z-index: var(--blai-z-inner);
+}
+
+#blai-rule-search-modal .blai-rule-search-field.has-value .blai-rule-search-field-icon {
+    display: block;
+}
+
+#blai-rule-search-modal .blai-rule-search-input {
+    padding: 0 var(--blai-space-40) 0 var(--blai-space-40) !important;
+    background: var(--blai-field-bg) !important;
+    border: var(--blai-field-border) !important;
+}
+
+#blai-rule-search-modal .blai-rule-search-field.has-value .blai-rule-search-input {
+    padding-left: var(--blai-space-40);
+}
+
+/* 搜索框内的叉号必须绝对定位在输入框右端。手机端 99-mobile.css 的 44px 热区规则
+   把 .blai-icon-btn 改成 position:relative，与这里特异性并列且后加载，曾把叉号
+   挤到框外并让 field 从 44px 撑到 72px（放大镜/叉号一起错位）。这里用更高特异性
+   把绝对定位抢回来；热区伪元素仍保留，点击手感不变。 */
+#blai-rule-search-modal .blai-rule-search-field .blai-rule-search-clear {
+    position: absolute;
+    right: var(--blai-space-8);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: var(--blai-z-inner);
+}
+
+/* field 高度只跟输入框一致，绝不被绝对定位的叉号/图标撑高。 */
+#blai-rule-search-modal .blai-rule-search-field {
+    height: var(--blai-size-44);
+}
+
+@media (max-width: 600px) {
+    #blai-rule-search-modal .blai-rule-search-field {
+        height: var(--blai-size-42);
+    }
+}
+
+#blai-rule-search-modal .blai-rule-search-clear[hidden] {
+    display: none;
+}
+
+/* 最近搜索记录 */
+#blai-rule-search-modal .blai-rule-search-history {
+    display: grid;
+    gap: var(--blai-space-8);
+    margin-bottom: var(--blai-space-16);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+    color: var(--text-secondary);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-clear {
+    height: var(--blai-size-24);
+    padding: 0 var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-6);
+    background: var(--blai-state-danger-solid-bg);
+    color: var(--danger-contrast);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+    cursor: pointer;
+}@media (hover: hover) {
+
+
+#blai-rule-search-modal .blai-rule-search-history-clear:hover {
+    background: var(--blai-state-danger-solid-active-bg);
+    color: var(--danger-contrast);
+}
+}
+#blai-rule-search-modal .blai-rule-search-history-clear:active {
+    background: var(--blai-state-danger-solid-active-bg);
+    color: var(--danger-contrast);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blai-space-8);
+}
+
+#blai-rule-search-modal .blai-rule-search-history-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    overflow: hidden;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-item {
+    max-width: var(--blai-size-200);
+    height: var(--blai-size-28);
+    padding: 0 var(--blai-space-4) 0 var(--blai-space-12);
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+#blai-rule-search-modal .blai-rule-search-history-remove {
+    width: var(--blai-size-22);
+    min-width: var(--blai-size-22);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    cursor: pointer;
+}@media (hover: hover) {
+
+
+#blai-rule-search-modal .blai-rule-search-history-remove:hover {
+    color: var(--status-danger) !important;
+}
+}

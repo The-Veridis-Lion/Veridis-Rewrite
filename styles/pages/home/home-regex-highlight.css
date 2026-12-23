@@ -1,0 +1,692 @@
+/* css-frame-guard: allow .blai-regex-replacement-chip */
+/* css-frame-guard: allow .blai-regex-input-wrap */
+/* css-frame-guard: allow .blai-regex-highlight */
+/* css-frame-guard: allow .blai-regex-test-tab */
+/* css-frame-guard: allow .blai-regex-test-result */
+/* css-frame-guard: allow .blai-regex-test-resize-handle */
+/* 正则语法高亮 / 标志提示 / 测试区（子规则弹窗）：高亮层叠在查找输入框之上，
+   输入框文字转透明、光标保留，不再另起一个高亮框。 */
+.blai-regex-input-wrap {
+    position: relative;
+    display: block;
+    /* 无常驻边框：与其他编辑弹窗输入框一致，只有底色 + 聚焦焦点环表达字段。
+       textarea 与高亮层都无边框、padding 相同（见下方规则），彩色字与光标逐像素对齐；
+       焦点反馈由 textarea 的常驻边框换色承担，不依赖这里的描边。
+       css-frame-guard: allow —— 与 home-rule-dialogs-detail.css 的弹窗输入框去边框同源。 */
+    border: 0;
+    border-radius: var(--blai-control-radius);
+    box-sizing: border-box;
+}
+
+.blai-regex-input-wrap .blai-textarea {
+    position: relative;
+    z-index: var(--blai-z-inner);
+    margin: 0;
+    /* 与高亮层同为 1px 透明边框 + --blai-input-pad-area，文字起点天然重合。
+       边框宽度必须两层一致：focus 时 textarea 只换边框颜色、宽度不变，高亮层仍对齐。
+       !important 必须带：03-toasts.css 给 .blai-modal-shell .blai-textarea 设了带
+       !important 的边框，同特异性下靠本文件加载更晚压过。
+       颜色走 --blai-field-border-color 变量，末尾 99-field-focus.css 在 focus 时
+       只换这个变量，不必再加新的 !important。 */
+    --blai-field-border-color: transparent;
+    border: var(--blai-field-border) !important;
+    line-height: 1.55;
+}
+
+.blai-regex-input-wrap.is-highlighting .blai-textarea {
+    color: transparent !important;
+    caret-color: var(--text-main) !important;
+}
+
+.blai-regex-input-wrap.is-highlighting .blai-textarea::selection {
+    background: color-mix(in srgb, var(--accent-color) 32%, transparent) !important;
+}
+
+.blai-regex-highlight {
+    position: absolute;
+    inset: 0;
+    z-index: var(--blai-z-inner-raised);
+    /* 与输入框逐像素对齐：两层都是 1px 透明边框、padding 同为 --blai-input-pad-area，
+       文字起点自然重合。输入框 focus 只换这 1px 的颜色、宽度不变，高亮层无需跟着变。
+       旧写法两层边框宽度不一致（textarea 1px、这里 0），宿主 DPR≠1 时边框缩成 0.51px，
+       高亮字相对光标错位；现统一为同宽边框，规避该问题。 */
+    padding: var(--blai-input-pad-area);
+    border: var(--blai-border-1) solid transparent;
+    border-radius: var(--blai-radius-8);
+    background: transparent;
+    box-sizing: border-box;
+    /* 字形度量必须与输入框逐项一致，否则光标（textarea 画）与彩色字（本层画）错位：
+       font-size 同弹窗 13px 档，line-height 同 .blai-regex-input-wrap .blai-textarea 的 1.55，
+       font-weight 同 textarea 的 normal（400）——各类 token 只用颜色区分，一律不加粗。
+       曾把本值当普通 textarea 的 1.5 改过，实测光标反而错位，原因是本输入框被上面的 1.55 覆盖。 */
+    font-family: inherit;
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-normal);
+    line-height: 1.55;
+    letter-spacing: normal;
+    word-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    /* 与 textarea 的 word-break:normal 对齐：break-word 会让长串提前断行，
+       两次换行点不同，后续行整体错位。 */
+    word-break: normal;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.blai-regex-highlight[hidden] {
+    display: none;
+}
+
+.blai-regex-hl-line {
+    white-space: pre-wrap !important;
+}
+
+.blai-regex-tok {
+    white-space: pre-wrap !important;
+}
+
+.blai-regex-tok--literal {
+    color: var(--text-main) !important;
+}
+
+.blai-regex-tok--escape {
+    color: var(--re-escape) !important;
+}
+
+.blai-regex-tok--class {
+    color: var(--re-class) !important;
+}
+
+.blai-regex-tok--group {
+    color: var(--re-group) !important;
+}
+
+.blai-regex-tok--quantifier {
+    color: var(--re-quant) !important;
+}
+
+.blai-regex-tok--anchor {
+    color: var(--re-anchor) !important;
+}
+
+/* 分支符（简易的 , / 正则的 |）单独走 --re-alt，不再复用分组色：
+   简易语法只有 {} 分组、, 分支、*? 通配三类，分组和分支同色会让两色变一色（满屏紫的根因）。 */
+.blai-regex-tok--alternation {
+    color: var(--re-alt) !important;
+}
+
+.blai-regex-tok--dot {
+    color: var(--re-quant) !important;
+}
+
+.blai-regex-tok--flags {
+    color: var(--text-secondary) !important;
+}
+
+/* 括号配对标记：光标贴着 []、()、{} 任一侧时，只给这一对括号符号加下划线。
+   旧写法铺绿底 + 绿描边， symbol 固有色被底色冲淡、描边又糊住边界，两套颜色打架看不清；
+   改成一条下划线——符号固有色保留、配对关系一眼可见，且 text-decoration 不改盒模型，
+   不影响高亮层与输入框的逐像素对齐。
+   线色走专用 --re-pair-underline（不复用焦点环，深底更亮），厚度 2px 而非 1px：
+   1px 淡线在密集正则里几乎看不见，2px 高对比线才够醒目；仍不加底纹。 */
+.blai-regex-bracket-pair {
+    text-decoration: underline;
+    text-decoration-color: var(--re-pair-underline);
+    text-decoration-thickness: var(--blai-border-2);
+    text-underline-offset: var(--blai-space-3);
+}
+
+.blai-regex-flags-hint {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    margin: 0 0 var(--blai-space-6);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.5;
+}
+
+.blai-regex-flags-hint[hidden] {
+    display: none;
+}
+
+.blai-regex-flags-chip {
+    flex: 0 0 auto;
+    padding: var(--blai-space-2) var(--blai-space-8);
+    border-radius: var(--blai-radius-sm);
+    border: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-bold);
+    letter-spacing: 0.04em;
+}
+
+.blai-regex-test-block {
+    margin-top: var(--blai-space-10);
+}
+
+.blai-regex-test-block[hidden] {
+    display: none;
+}
+
+.blai-regex-test-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+}
+
+.blai-regex-test-toggle.is-open {
+    border-color: var(--blai-border-highlight);
+}
+
+/* 展开按钮、视图切换、命中计数同处一行：按钮与切换靠左成组，计数由自身 margin-left 推到最右。 */
+.blai-regex-test-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-8);
+}
+
+.blai-regex-test-panel {
+    margin-top: var(--blai-space-8);
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    display: grid;
+    gap: var(--blai-space-8);
+}
+
+.blai-regex-test-panel[hidden] {
+    display: none;
+}
+
+/* 匹配 / 替换后双视图切换：并入匹配测试按钮右侧，不再单独占一行。
+   两个 tab + 换一组按钮共用一条分段控件，选中态用淡底 chip，不靠下划线。 */
+.blai-regex-test-tabs {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+}
+
+.blai-regex-test-tabs[hidden] {
+    display: none;
+}
+
+.blai-regex-test-tab {
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+/* 选中态用淡底 chip + 强调文字色，不用下划线，也不加边框：
+   与同排的匹配测试按钮、计数保持同一视觉重量。 */
+.blai-regex-test-tab.is-active {
+    background: var(--bg-surface);
+    color: var(--accent-ink);
+}
+
+.blai-regex-test-reroll {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--blai-size-24);
+    min-height: var(--blai-size-24);
+    margin-left: var(--blai-space-2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.blai-regex-test-reroll[hidden] {
+    display: none;
+}
+
+.blai-regex-test-reroll i {
+    font-size: var(--blai-fs-body);
+}
+
+/* 替换后与命中共用同一个多行文本框：结果层是同一容器内的覆盖层，不再另起一个区域。
+   容器高度始终由 textarea 决定（textarea 固定 rows=4），预览文本再长也只在层内滚动，
+   两个视图切换不会出现「两种输入框反复变高度」。底色取字段容器色，与查找框、命中视图同一张底；
+   padding / 边框宽度 / 圆角 / 字号 / 行高与上面的测试 textarea 逐项一致，切换时视觉连续。 */
+.blai-regex-test-result {
+    position: absolute;
+    inset: 0;
+    z-index: var(--blai-z-inner-raised);
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border: var(--blai-border-1) solid transparent;
+    border-radius: var(--blai-radius-12);
+    background: var(--blai-field-bg);
+    color: var(--text-main);
+    font-family: inherit;
+    /* 弹窗内的 textarea 被页面级规则压到 body 档（13px），这里必须同档，
+       否则同一只输入框切视图时文字会突然变大一号。 */
+    font-size: var(--blai-fs-body);
+    line-height: 1.55;
+    letter-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+    overflow: auto;
+    box-sizing: border-box;
+}
+
+.blai-regex-test-result[hidden] {
+    display: none;
+}
+
+.blai-regex-replace-del {
+    color: var(--status-danger);
+    text-decoration: line-through;
+    text-decoration-thickness: var(--blai-border-1);
+}
+
+.blai-regex-replace-ins {
+    color: var(--status-success);
+    font-weight: var(--blai-weight-bold);
+}
+
+.blai-regex-replace-hint {
+    color: var(--text-secondary);
+}
+
+.blai-regex-test-input-wrap {
+    position: relative;
+    display: block;
+}
+
+.blai-regex-test-input-wrap[hidden] {
+    display: none;
+}
+
+.blai-regex-test-input-wrap .blai-textarea {
+    position: relative;
+    z-index: var(--blai-z-inner);
+    margin: 0;
+    padding: var(--blai-space-10) var(--blai-space-12);
+    min-height: var(--blai-size-88);
+    line-height: 1.55;
+    /* 原生手柄只在命中视图可见，替换后会被结果层盖住；两个视图统一用
+       .blai-regex-test-resize-handle 这一只手柄，容器高度由 textarea 决定。 */
+    resize: none;
+}
+
+/* 命中 / 替换后共用的右下角 resize 手柄：盖在结果层之上，两视图都可拖拽。
+   拖动只改 textarea 高度，结果层 inset:0 自然跟随，切视图不跳高。 */
+.blai-regex-test-resize-handle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: calc(var(--blai-z-inner-raised) + 1);
+    width: var(--blai-size-16);
+    height: var(--blai-size-16);
+    cursor: ns-resize;
+    touch-action: none;
+    box-sizing: border-box;
+}
+
+.blai-regex-test-resize-handle::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 8px;
+    height: 8px;
+    border-right: var(--blai-border-2) solid var(--text-secondary);
+    border-bottom: var(--blai-border-2) solid var(--text-secondary);
+    opacity: .72;
+}
+
+.blai-regex-test-resize-handle.is-resizing::after {
+    border-color: var(--accent-color);
+}
+
+/* 命中时字段底色仍与查找框一致，不切成透明：高亮层在 DOM 中排在输入框之后，
+   底色不会遮住命中底纹。文字与光标仍由输入框自己渲染，位置天然一致。 */
+
+.blai-regex-test-input-wrap.has-matches .blai-textarea::selection {
+    background: color-mix(in srgb, var(--accent-color) 32%, transparent);
+}
+
+.blai-regex-test-highlight {
+    position: absolute;
+    inset: 0;
+    z-index: var(--blai-z-inner);
+    /* 与输入框同为 1px 边框 + 同样内边距，高亮块才能和真实字形逐像素对齐；
+       旧代码在已有边框的基础上又给 padding 补 1px，导致高亮块整体右下偏 1px。 */
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border: var(--blai-border-1) solid transparent;
+    border-radius: var(--blai-radius-12);
+    background: transparent;
+    /* 高亮层只负责画匹配块的底色：文字自身透明，可见文字与光标都来自上层输入框，
+       两者位置天然对齐，光标不会再叠进字形里。 */
+    color: transparent;
+    box-sizing: border-box;
+    /* 字体必须与输入框一致（13px / line-height 1.55），否则高亮字形与光标位置对不齐 */
+    font-family: inherit;
+    font-size: var(--blai-fs-body);
+    line-height: 1.55;
+    letter-spacing: normal;
+    word-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.blai-regex-test-highlight[hidden] {
+    display: none;
+}
+
+.blai-regex-test-mark {
+    /* 直角底纹：匹配块可能跨行，圆角会在换行接缝处留缺口。 */
+    border-radius: 0;
+    /* 不设水平 padding：高亮块必须与实际文字严格同宽同位，否则后面每个匹配块都会累积右移。
+       文字本身透明（可见文字来自上层输入框），这里只画底色。 */
+    padding: 0;
+    background: var(--blai-test-match-bg);
+    color: transparent;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--blai-test-match-bg) 180%, var(--text-main) 12%);
+}
+
+.blai-regex-test-stat {
+    flex: 0 1 auto;
+    margin-left: auto;
+    max-width: 60%;
+    padding: var(--blai-space-2) var(--blai-space-8);
+    border-radius: var(--blai-radius-full);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.blai-regex-test-stat.is-hit {
+    color: var(--accent-ink);
+}
+
+.blai-regex-test-stat.is-error {
+    color: var(--re-error);
+}
+
+.blai-regex-test-stat[hidden] {
+    display: none;
+}
+
+.blai-regex-replacement-list {
+    margin-top: var(--blai-space-10);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--blai-space-10);
+}
+
+.blai-regex-replacement-empty {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    width: 100%;
+    min-height: var(--blai-size-34);
+    padding: var(--blai-space-8) var(--blai-space-10);
+    border: var(--blai-border-1) dashed var(--border-color);
+    border-radius: var(--blai-radius-8);
+    color: var(--text-secondary);
+    background: transparent;
+    font-size: var(--blai-fs-body);
+    box-sizing: border-box;
+}
+
+.blai-regex-replacement-empty i {
+    color: var(--accent-ink);
+    flex: 0 0 auto;
+}
+
+/* 每个识别出的替换项独立成容器色胶囊：底色取抬起面，和画布底拉开层级，
+   不用描边增加视觉噪音；相邻项仍由列表 gap 分开。 */
+.blai-regex-replacement-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border-radius: var(--blai-radius-full);
+    background: var(--bg-surface);
+    border: 0;
+}
+
+.blai-regex-replacement-chip.is-active {
+    background: var(--blai-focus-fill);
+    color: var(--blai-focus-ink);
+}
+
+.blai-regex-replacement-chip-main {
+    max-width: min(var(--blai-size-240), 62vw);
+    padding: var(--blai-space-7) var(--blai-space-8) var(--blai-space-7) var(--blai-space-12);
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.blai-regex-replacement-chip-remove {
+    padding: var(--blai-space-6) var(--blai-space-10) var(--blai-space-6) var(--blai-space-4);
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    line-height: 1;
+    cursor: pointer;
+}@media (hover: hover) {
+
+
+.blai-regex-replacement-chip-remove:hover {
+    color: var(--status-danger) !important;
+}
+}
+
+.blai-subrule-close-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-hero);
+    padding: 0;
+    min-width: var(--blai-size-36);
+    width: var(--blai-size-36);
+    min-height: var(--blai-size-36);
+    height: var(--blai-size-36);
+    flex: 0 0 var(--blai-size-36);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}@media (hover: hover) {
+
+
+.blai-subrule-close-btn:hover {
+    color: var(--blai-state-hover-ink) !important;
+}
+}
+
+.blai-subrule-footer {
+    margin-top: auto;
+    padding-top: var(--blai-space-10);
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    background: var(--bg-surface);
+    border-top: 0;
+}
+
+/* 底部主按钮与「编辑规则合集」弹窗保持同一套：实心强调蓝、13px、38px 高、12px 圆角。
+   两个弹窗的底部按钮从这里起只有一套取值，改一处即两处同步。 */
+#blai-subrule-edit-modal .blai-subrule-footer-save {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    min-width: var(--blai-size-104) !important;
+    min-height: var(--blai-size-32) !important;
+    padding: 0 var(--blai-space-12) !important;
+    border-radius: var(--blai-radius-sm) !important;
+    border: var(--blai-border-1) solid var(--blai-border-highlight) !important;
+    background: var(--accent-color) !important;
+    color: var(--accent-contrast) !important;
+    font-size: var(--blai-fs-body) !important;
+    font-weight: var(--blai-weight-bold) !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+}@media (hover: hover) {
+
+
+.blai-subrule-footer-save:hover {
+    background: var(--blai-state-primary-hover-bg) !important;
+    border-color: var(--blai-state-primary-hover-border) !important;
+}
+}
+
+.blai-subrule-card {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-10);
+    padding: var(--blai-space-12) var(--blai-space-14);
+    margin-bottom: var(--blai-space-12);
+    box-shadow: var(--blai-shadow-sm);
+}
+
+/* 图标与文字同处 flex 行，间距只由父级 gap 决定；图标不再写内联 margin。 */
+.blai-subrule-remark {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+}
+
+/* 说明文字独立成 flex 项，长备注在图标右侧折行，不让图标独占一行。 */
+.blai-subrule-remark-text {
+    min-width: 0;
+}
+
+.blai-subrule-preview {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-6);
+}
+
+.blai-subrule-remark > i,
+.blai-subrule-preview > i {
+    flex: 0 0 auto;
+}
+
+.blai-subrule-remark > i {
+    color: var(--text-secondary);
+}
+
+.blai-subrule-preview > i {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+.blai-subrule-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-4);
+}
+
+/* display:flex!important 会压掉 [hidden] 的原生 display:none，这里显式补回，
+   否则「程序改写」下仍会显示「单条改写要求」。 */
+.blai-subrule-field[hidden] {
+    display: none;
+}
+
+#blai-rule-transfer-modal {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg-base) 12%, transparent);
+    z-index: var(--blai-z-shell);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blai-space-16);
+    box-sizing: border-box;
+}
+
+.blai-transfer-content {
+    width: min(var(--blai-size-420), 96vw);
+    background: var(--bg-surface);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    /* 内层控件离卡片边缘留一档呼吸，避免边框贴边的拥挤压迫感。
+       移动规则弹窗由 #blai-subrule-transfer-modal 的 ID 规则覆盖为 0。 */
+    padding: var(--blai-space-22);
+    box-shadow: var(--blai-dialog-shadow);
+}
+
+.blai-transfer-title {
+    margin-bottom: var(--blai-space-12);
+    font-size: var(--blai-fs-title);
+}
+
+.blai-transfer-target-label {
+    display: block;
+    margin-bottom: var(--blai-space-6);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+.blai-transfer-target {
+    font-size: var(--blai-fs-body) !important;
+    padding: var(--blai-space-8) var(--blai-space-36) var(--blai-space-8) var(--blai-space-10) !important;
+    margin-bottom: 0 !important;
+}
+
+.blai-transfer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--blai-dialog-actions-gap, var(--blai-space-8));
+    flex-wrap: nowrap;
+    margin-top: var(--blai-space-14);
+}
+
+/* 主次按钮、尺寸与内边距全部走通用对话框 token，这里只留最小布局约束。 */
+.blai-transfer-btn {
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+#blai-preset-import-choice-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    height: var(--blai-viewport-h);
+    align-items: center;
+    justify-content: center;
+    padding: max(var(--blai-space-18), env(safe-area-inset-top)) max(var(--blai-space-18), env(safe-area-inset-right)) max(var(--blai-space-18), env(safe-area-inset-bottom)) max(var(--blai-space-18), env(safe-area-inset-left));
+    box-sizing: border-box;
+    pointer-events: auto;
+    z-index: var(--blai-z-modal);
+}
+
+#blai-preset-import-choice-modal.blai-is-open {
+    display: flex;
+}
