@@ -7,6 +7,7 @@
  */
 import { defaultSettings, extensionName, diffLineHeightOptions, diffParagraphGapOptions, diffFontSizeOptions, normalizeDiffLineHeight, normalizeDiffParagraphGap, normalizeDiffFontSize } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
+import { DIFF_VIEW_MODES, normalizeDiffViewMode } from './typography.js';
 import { diffRuntimeState } from './state.js';
 
 // 每项：有序取值、归一化读取、写回（含运行时副作用）。
@@ -17,8 +18,8 @@ const SPECS = {
         write: (s, v) => { s.diffRelatedRuleEnabled = v; diffRuntimeState.diffRelatedRuleMode = v; },
     },
     diffViewMode: {
-        values: ['snippet', 'full'],
-        read: (s) => (s.diffViewMode === 'full' ? 'full' : 'snippet'),
+        values: DIFF_VIEW_MODES,
+        read: (s) => normalizeDiffViewMode(s.diffViewMode),
         write: (s, v) => { s.diffViewMode = v; },
     },
     diffLineHeight: {
@@ -38,8 +39,8 @@ const SPECS = {
     },
     // 深度清理预览的四项偏好与净化对比同款档位，但键名独立、记忆互不干扰。
     deepCleanPreviewViewMode: {
-        values: ['snippet', 'full'],
-        read: (s) => (s.deepCleanPreviewViewMode === 'full' ? 'full' : 'snippet'),
+        values: DIFF_VIEW_MODES,
+        read: (s) => normalizeDiffViewMode(s.deepCleanPreviewViewMode),
         write: (s, v) => { s.deepCleanPreviewViewMode = v; },
     },
     deepCleanPreviewFontSize: {

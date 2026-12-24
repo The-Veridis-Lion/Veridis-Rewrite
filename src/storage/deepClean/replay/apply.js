@@ -7,25 +7,25 @@ import { createInsertPlan } from './sqlRebind.js';
 
 export async function applySchemaMigration(state, operation) {
     const currentSheet = state[operation.sheetKey];
-    if (!isRecord(currentSheet)) throw new Error(`Deep Clean schema migration target is missing: ${operation.sheetKey}`);
+    if (!isRecord(currentSheet)) throw new Error(`深度清理 schema migration target is missing: ${operation.sheetKey}`);
     if (operation.contractVersion === 1) {
         assertDescriptorMatchesSheet(operation.beforeSchema, currentSheet, 1, 'schema migration beforeSchema');
         assertDescriptorMatchesSheet(operation.targetSchema, descriptorSheet(operation.targetSchema), 1, 'schema migration targetSchema');
         const expectedChanges = expectedV1Changes(operation.beforeSchema, operation.targetSchema);
         if (canonicalJson(operation.columnChanges) !== canonicalJson(expectedChanges)) {
-            throw new Error('Deep Clean schema migration columnChanges mismatch');
+            throw new Error('深度清理 schema migration columnChanges mismatch');
         }
         const hasDrop = expectedChanges.some((change) => change.kind === 'drop');
         if (hasDrop !== operation.migrationPolicy?.destructiveChangeConfirmed) {
-            throw new Error('Deep Clean schema migration destructive confirmation mismatch');
+            throw new Error('深度清理 schema migration destructive confirmation mismatch');
         }
     } else if (operation.contractVersion !== 2) {
-        throw new Error(`Deep Clean schema migration contract is unsupported: ${String(operation.contractVersion)}`);
+        throw new Error(`深度清理 schema migration contract is unsupported: ${String(operation.contractVersion)}`);
     }
     const beforeDigest = await sha256(canonicalJson(operation.beforeSchema));
     const targetDigest = await sha256(canonicalJson(operation.targetSchema));
     if (operation.beforeSchemaDigest !== beforeDigest || operation.targetSchemaDigest !== targetDigest) {
-        throw new Error(`Deep Clean schema migration descriptor digest mismatch: ${operation.sheetKey}`);
+        throw new Error(`深度清理 schema migration descriptor digest mismatch: ${operation.sheetKey}`);
     }
     const candidate = cloneJson(state);
     candidate[operation.sheetKey] = operation.contractVersion === 1
@@ -38,24 +38,24 @@ export async function applySchemaMigration(state, operation) {
 export function applyRowOperation(state, operation) {
     const sheet = state[operation.sheetKey];
     if (!isRecord(sheet) || !Array.isArray(sheet.content)) {
-        throw new Error(`Deep Clean Shujuku operation targets a missing sheet: ${operation.sheetKey}`);
+        throw new Error(`深度清理 数据库 operation targets a missing sheet: ${operation.sheetKey}`);
     }
     if (operation.kind === 'row_delete') {
         const rowId = String(operation.rowId ?? '').trim();
         sheet.content = sheet.content.filter((row, index) => index === 0 || String(row?.[0] ?? '').trim() !== rowId);
         return;
     }
-    if (!Array.isArray(operation.cells)) throw new Error(`Deep Clean Shujuku row_upsert has no cells: ${operation.sheetKey}`);
+    if (!Array.isArray(operation.cells)) throw new Error(`深度清理 数据库 row_upsert has no cells: ${operation.sheetKey}`);
     const rowId = String(operation.rowId ?? '').trim();
     const cells = cloneJson(operation.cells);
     if (!rowId || String(cells[0] ?? '').trim() !== rowId || cells.length !== sheet.content[0].length) {
-        throw new Error(`Deep Clean Shujuku row_upsert identity mismatch: ${operation.sheetKey}`);
+        throw new Error(`深度清理 数据库 row_upsert identity mismatch: ${operation.sheetKey}`);
     }
     const matches = [];
     sheet.content.forEach((row, index) => {
         if (index > 0 && String(row?.[0] ?? '').trim() === rowId) matches.push(index);
     });
-    if (matches.length > 1) throw new Error(`Deep Clean Shujuku row_upsert found duplicate row_id: ${operation.sheetKey}/${rowId}`);
+    if (matches.length > 1) throw new Error(`深度清理 数据库 row_upsert found duplicate row_id: ${operation.sheetKey}/${rowId}`);
     cells[0] = rowId;
     if (matches.length === 1) sheet.content[matches[0]] = cells;
     else sheet.content.push(cells);
@@ -64,29 +64,29 @@ export function applyRowOperation(state, operation) {
 export async function applyStructuredOperation(state, operation, runtime) {
     if (operation.kind === 'sql_batch' || operation.kind === 'sql_sheet_batch') {
         const nextRuntime = runtime || await createSqlRuntime(state);
-        if (!Array.isArray(operation.statements)) throw new Error(`Deep Clean Shujuku ${operation.kind} has no statements`);
+        if (!Array.isArray(operation.statements)) throw new Error(`深度清理 数据库 ${operation.kind} has no statements`);
         runSqlOperation(nextRuntime, state, operation);
         return { state, runtime: nextRuntime };
     }
     const nextState = runtime ? materializeRuntime(runtime, state) : cloneJson(state);
     if (operation.kind === 'data_replace') {
-        if (!isRecord(operation.data)) throw new Error('Deep Clean Shujuku data_replace has no data');
+        if (!isRecord(operation.data)) throw new Error('深度清理 数据库 data_replace has no data');
         const data = cloneJson(operation.data);
         assertCanonicalState(data);
         return { state: data, runtime: null };
     }
     if (operation.kind === 'sheet_replace') {
         if (!operation.sheetKey?.startsWith('sheet_') || !isRecord(operation.sheet)) {
-            throw new Error('Deep Clean Shujuku sheet_replace is invalid');
+            throw new Error('深度清理 数据库 sheet_replace is invalid');
         }
         nextState[operation.sheetKey] = cloneJson(operation.sheet);
     } else if (operation.kind === 'row_upsert' || operation.kind === 'row_delete') {
         applyRowOperation(nextState, operation);
     } else if (operation.kind === 'meta_update') {
         const sheet = nextState[operation.sheetKey];
-        if (!isRecord(sheet) || !isRecord(operation.meta)) throw new Error('Deep Clean Shujuku meta_update is invalid');
+        if (!isRecord(sheet) || !isRecord(operation.meta)) throw new Error('深度清理 数据库 meta_update is invalid');
         if (isRecord(operation.meta.sourceData) && Object.prototype.hasOwnProperty.call(operation.meta.sourceData, 'ddl')) {
-            throw new Error('Deep Clean Shujuku meta_update cannot change DDL');
+            throw new Error('深度清理 数据库 meta_update cannot change DDL');
         }
         ['name', 'orderNo', 'updateConfig', 'exportConfig'].forEach((key) => {
             if (operation.meta[key] !== undefined) sheet[key] = cloneJson(operation.meta[key]);
@@ -103,18 +103,18 @@ export async function applyStructuredOperation(state, operation, runtime) {
 
 export function validatedSheetCheckpoints(frame) {
     if (frame.perSheetCheckpoints === undefined) return [];
-    if (!isRecord(frame.perSheetCheckpoints)) throw new Error('Deep Clean Shujuku per-sheet checkpoints are invalid');
+    if (!isRecord(frame.perSheetCheckpoints)) throw new Error('深度清理 数据库 per-sheet checkpoints are invalid');
     return Object.entries(frame.perSheetCheckpoints).map(([sheetKey, checkpoint]) => {
         if (!sheetKey.startsWith('sheet_') || !isRecord(checkpoint) || checkpoint.kind !== 'sheet_full'
             || checkpoint.sheetKey !== sheetKey || !isRecord(checkpoint.data)) {
-            throw new Error(`Deep Clean Shujuku per-sheet checkpoint is invalid: ${sheetKey}`);
+            throw new Error(`深度清理 数据库 per-sheet checkpoint is invalid: ${sheetKey}`);
         }
         if (checkpoint.timeline !== undefined) {
             const timeline = checkpoint.timeline;
             if (!isRecord(timeline)
                 || !['sheet_introduction', 'sheet_rebase', 'sheet_reveal', 'sheet_hide'].includes(timeline.kind)
                 || !Number.isInteger(timeline.afterSeq) || timeline.afterSeq < 0) {
-                throw new Error(`Deep Clean Shujuku sheet timeline is invalid: ${sheetKey}`);
+                throw new Error(`深度清理 数据库 sheet timeline is invalid: ${sheetKey}`);
             }
         }
         assertCanonicalSheet(checkpoint.data, sheetKey);
@@ -126,7 +126,7 @@ export function canonicalLogEntries(frame) {
     let previousSeq = -1;
     return frame.logEntries.map((entry) => {
         if (!isRecord(entry) || !Number.isInteger(entry.seq) || entry.seq < 0 || entry.seq <= previousSeq) {
-            throw new Error('Deep Clean Shujuku V2 log ordering is invalid');
+            throw new Error('深度清理 数据库 V2 log ordering is invalid');
         }
         previousSeq = entry.seq;
         return entry;
@@ -243,7 +243,7 @@ export async function cellsFromReplay(replay, isolationKey, options = {}) {
         const columns = projectBusinessColumns(sheet, schemas.get(sheetKey) || []);
         if (!columns) {
             if (options.strict === true) {
-                throw new Error(`Deep Clean Shujuku physical column projection is ambiguous: ${sheetKey}`);
+                throw new Error(`深度清理 数据库 physical column projection is ambiguous: ${sheetKey}`);
             }
             continue;
         }
@@ -274,7 +274,7 @@ export async function projectLateV1ShujukuCells(state, isolationKey) {
             const seedRows = sheet?.seedRows;
             if (seedRows === undefined) continue;
             if (!Array.isArray(seedRows)) {
-                throw new Error(`Deep Clean Shujuku V1 seedRows is invalid: ${sheetKey}`);
+                throw new Error(`深度清理 数据库 V1 seedRows is invalid: ${sheetKey}`);
             }
             const comments = parseDdlColumnComments(normalizeSqlStructure(String(sheet?.sourceData?.ddl || '')));
             const projectionInput = {
@@ -286,7 +286,7 @@ export async function projectLateV1ShujukuCells(state, isolationKey) {
                 for (const { column, sourceIndex } of insertPlan) {
                     if ((column.primaryKey || (column.notNull && column.defaultValue === null))
                         && (row[sourceIndex] === null || row[sourceIndex] === undefined)) {
-                        throw new Error(`Deep Clean Shujuku V1 seedRows requires a business value: ${sheetKey}/${column.name}`);
+                        throw new Error(`深度清理 数据库 V1 seedRows requires a business value: ${sheetKey}/${column.name}`);
                     }
                 }
             }
@@ -307,7 +307,7 @@ export async function readCurrentShujukuV2Cells(chat) {
         const frameRefs = collectFrameRefs(chat, isolationKey);
         const baseIndex = latestFullCheckpointIndex(frameRefs);
         if (baseIndex < 0) {
-            throw new Error(`Deep Clean Shujuku V2 has no usable full-checkpoint replay root: ${isolationKey}`);
+            throw new Error(`深度清理 数据库 V2 has no usable full-checkpoint replay root: ${isolationKey}`);
         }
         assertCurrentWriterReplaySegment(frameRefs, baseIndex);
         const replay = await replayIsolationSlot(frameRefs, baseIndex);

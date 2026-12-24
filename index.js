@@ -2,7 +2,7 @@ import * as extensionsModule from "../../../extensions.js";
 import * as scriptModule from "../../../../script.js";
 import { saveSettingsDebounced, eventSource, event_types, chat } from "../../../../script.js";
 import { user_avatar } from "../../../personas.js";
-import { world_info, worldInfoCache, world_names } from "../../../world-info.js";
+import { world_info, worldInfoCache, world_names, showWorldEditor } from "../../../world-info.js";
 import { applyStreamFadeIn } from "../../../util/stream-fadein.js";
 
 import { extensionName } from './src/settings/defaults.js';
@@ -24,7 +24,7 @@ import { syncComposerButtonScript } from './src/aiRewrite/composerButton.js';
 import { readExtensionManifest } from './src/host/extensionManifest.js';
 import { resolveExtensionIdentity } from './src/host/extensionIdentity.js';
 import { collectInstalledEnabledExtensions, getEnabledExtensionExternalIds } from './src/feedback/payload.js';
-import { bindUpdateStatusEvents, initializeUpdateStatus } from './src/update/status.js';
+import { autoCheckForUpdates, bindUpdateStatusEvents, initializeUpdateStatus, setVersionInfo } from './src/update/status.js';
 
 const { extension_settings, getContext: getSillyTavernContext } = extensionsModule;
 const { externalId: veridisExternalId, folderName: veridisExtensionFolderName, templateDirectory } = resolveExtensionIdentity(import.meta.url);
@@ -46,6 +46,8 @@ async function captureVeridisCommit() {
     const getRequestHeaders = context?.getRequestHeaders;
     if (typeof getRequestHeaders !== 'function') return null;
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
         const response = await fetch('/api/extensions/version', {
             method: 'POST',
@@ -54,6 +56,7 @@ async function captureVeridisCommit() {
                 extensionName: veridisExtensionFolderName,
                 global: extensionsModule.extensionTypes[veridisExternalId] === 'global',
             }),
+            signal: controller.signal,
         });
         if (!response.ok) return null;
 
@@ -64,10 +67,41 @@ async function captureVeridisCommit() {
     } catch {
         // 反馈上报在提交不可用时不会影响正在运行的扩展。
         return null;
+    } finally {
+        clearTimeout(timeout);
     }
 }
 
 const readHostExtensionManifest = (externalId) => readExtensionManifest(externalId, extensionsModule.getExtensionManifest);
+
+/**
+ * 深度清理写回世界书后，酒馆世界书编辑器仍持有应用前的旧对象。
+ * 仅替换 worldInfoCache 的引用会让「编辑器画面」与「缓存/扫描」分家，
+ * 导致用户基于旧画面修改时深度清理扫不到最新内容。
+ * 这里就地同步旧对象与已渲染的文本框，保持引用不变，三方内容一致。
+ */
+function setWorldInfoCacheAndSyncEditor(name, data) {
+    const previous = Map.prototype.get.call(worldInfoCache, name);
+    worldInfoCache.set(name, data);
+    if (!previous || previous === data || !previous.entries || !data?.entries) return;
+    let changed = false;
+    for (const [entryKey, entry] of Object.entries(data.entries)) {
+        const live = previous.entries[entryKey];
+        if (!live || live.content === entry?.content) continue;
+        changed = true;
+        const before = live.content;
+        live.content = entry.content;
+        const textarea = document.querySelector(`#world_entry_content_${entryKey}`);
+        if (textarea && textarea.value === before) textarea.value = entry.content;
+    }
+    // 兜底：编辑器正打开时，用酒馆官方入口重绘，确保画面与缓存一致
+    if (changed) {
+        const popup = document.querySelector('#WorldInfo');
+        if (popup && (popup.offsetWidth || popup.offsetHeight)) {
+            Promise.resolve(showWorldEditor(name)).catch(() => {});
+        }
+    }
+}
 
 initAppContext({
     extension_settings,
@@ -82,7 +116,7 @@ initAppContext({
     markWindowedChatDirtyFromIndex: scriptModule.markWindowedChatDirtyFromIndex,
     getWorldInfoState: () => world_info,
     getWorldInfoNames: () => (Array.isArray(world_names) ? [...world_names] : []),
-    setWorldInfoCache: (name, data) => worldInfoCache.set(name, data),
+    setWorldInfoCache: setWorldInfoCacheAndSyncEditor,
     getCurrentPersonaIdentity: () => user_avatar,
     veridisExternalId,
     veridisExtensionFolderName,
@@ -158,13 +192,14 @@ jQuery(() => {
         applyCharacterPresetBinding(true);
         performGlobalChatMaintenance();
         logger.info('[词汇映射] 启动初始化完成');
-        void (async () => {
-            const versionInfo = await captureVeridisCommit();
-            await initializeUpdateStatus({
-                versionInfo,
-                isGlobal: extensionsModule.extensionTypes[veridisExternalId] === 'global',
-            });
-        })();
+        // 版本区先无条件渲染出"检查更新"按钮，不依赖 commit 抓取。
+        // 初始化完成后立刻做一次自动检查：酒馆启动即检查，不依赖打开工具页或刷新网页。
+        // 工具页入口仍保留调用，但 autoCheckForUpdates 按会话去重，不会重复请求。
+        void initializeUpdateStatus({
+            isGlobal: extensionsModule.extensionTypes[veridisExternalId] === 'global',
+        }).then(() => autoCheckForUpdates());
+        // commit 信息后置喂入：抓取失败或超时都不影响版本区可用。
+        void captureVeridisCommit().then(setVersionInfo);
     };
 
     if (typeof eventSource !== 'undefined' && event_types.APP_READY) {

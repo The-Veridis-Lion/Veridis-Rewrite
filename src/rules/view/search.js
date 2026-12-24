@@ -135,22 +135,6 @@ export function toggleRuleEditFilterMenu() {
     openMenuPopover(target.trigger, target.menu);
 }
 
-export function getRuleSearchScopeEmptyHint() {
-    const scope = rulesUiState.ruleSearchScope || 'all';
-    if (scope === 'rule' || scope === 'preset') return '当前只在规则条目的查找词、替换词与备注里查找';
-    if (scope === 'group') return '当前只在分组名称里查找';
-    return '当前搜索分组名称、查找词、替换词与备注';
-}
-
-export function syncRuleSearchScopeUi() {
-    const scope = rulesUiState.ruleSearchScope || 'all';
-    $('#blai-rule-search-scope .blai-rule-search-scope-item').each(function syncScopeItem() {
-        const itemScope = String($(this).attr('data-scope') || 'all');
-        const isActive = itemScope === scope;
-        $(this).toggleClass('is-active', isActive).attr('aria-pressed', String(isActive));
-    });
-}
-
 export function focusLatestRuleCard() {
     const container = document.getElementById('blai-home-rule-grid');
     if (!container) return;
@@ -259,40 +243,23 @@ export function highlightSearchPreview(escapedText, keyword) {
     return out + text.slice(cursor);
 }
 
-export function buildRuleSearchResults(keyword, scope = 'all') {
+// 搜索范围固定为规则条目：只匹配查找词、替换词与备注，分组名不再单独作为结果。
+export function buildRuleSearchResults(keyword) {
     const normalizedKeyword = String(keyword || '').trim().toLowerCase();
     if (!normalizedKeyword) return [];
 
     const { extension_settings } = getAppContext();
     const rules = extension_settings?.[extensionName]?.rules || [];
-    const normalizedScope = scope === 'preset' ? 'rule' : scope;
-    const searchGroups = normalizedScope !== 'rule';
-    const searchEntries = normalizedScope !== 'group';
     const results = [];
 
     rules.forEach((rule, ruleIndex) => {
         const groupTitle = safeHtml(rule.name || `未命名规则分组 ${ruleIndex + 1}`);
         const subRules = rule.subRules || [];
-        if (searchGroups && String(rule.name || '').toLowerCase().includes(normalizedKeyword)) {
-            results.push({
-                key: `g:${ruleIndex}`,
-                kind: 'group',
-                ruleIndex,
-                subRuleIndex: -1,
-                groupName: groupTitle,
-                tagText: '分组',
-                sourcePreview: groupTitle,
-                replacementPreview: `${subRules.length} 条映射`,
-                isEnabled: rule.enabled !== false,
-            });
-        }
-        if (!searchEntries) return;
         subRules.forEach((sub, subRuleIndex) => {
             if (!buildRuleSearchHaystack(sub).includes(normalizedKeyword)) return;
             const mode = sub.mode || 'text';
             results.push({
                 key: getRuleSearchMenuKey(ruleIndex, subRuleIndex),
-                kind: 'entry',
                 ruleIndex,
                 subRuleIndex,
                 groupName: groupTitle,

@@ -59,6 +59,16 @@ export async function callTavernHelperGenerateRaw(requestConfig) {
     return tavernHelper.generateRaw(requestConfig);
 }
 
+export function stopTavernHelperGeneration(generationId) {
+    const tavernHelper = getTavernHelperGenerationApi();
+    if (!tavernHelper || typeof tavernHelper.stopGenerationById !== 'function' || !generationId) return;
+    try {
+        tavernHelper.stopGenerationById(generationId);
+    } catch (error) {
+        logger.warn(`停止酒馆助手自定义 API 改写请求失败：${generationId}`, error);
+    }
+}
+
 export class AiRewriteRequestFormatError extends Error {
     constructor(message, cause = null) {
         super(message);
@@ -110,13 +120,7 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
         index: Number.isInteger(task?.index) ? task.index : null,
         source: task?.scheduleSource || '',
     });
-    const stopGeneration = () => {
-        try {
-            tavernHelper.stopGenerationById?.(helperGenerationId);
-        } catch (error) {
-            logger.warn('停止酒馆助手自定义 API 改写请求失败', error);
-        }
-    };
+    const stopGeneration = () => stopTavernHelperGeneration(helperGenerationId);
     signal?.addEventListener?.('abort', stopGeneration, { once: true });
     try {
         const requestJson = snapshotAiCommunicationRequest(requestConfig);

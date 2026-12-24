@@ -224,6 +224,9 @@ export function bindHostLifecycleEvents() {
             mode: generationStart.mode,
         });
         streamingRuntimeState.isStreamingGeneration = true;
+        // 发送消息当帧就撤掉最新楼层的对比入口，不等观察器或流式 token；
+        // 历史楼层的独立行入口由同一轮投影照常保留。
+        injectDiffButtons();
         resetStreamingProcessorInstallFailureState();
         handleAiRewriteGenerationStarted(session);
     });

@@ -1,7 +1,11 @@
 /** 按需的差异文档呈现与共享的深度净化文本原语；不涉及消息状态。 */
 import { collectNonBodyRanges } from '../text/nonBody.js';
 import { collectAiScopeSegments } from '../aiRewrite/matching.js';
-import { refineProgramOperationsWithHits } from './wholeWord.js';
+import { splitDisplayIntoSentenceUnits, splitDisplayIntoParagraphUnits } from './sentenceBlocks.js';
+import { buildOperationsFromHits } from './hitOperations.js';
+import { getTextDiffOperations } from './textDiff.js';
+
+export { getTextDiffOperations };
 
 export function escapeHtml(value = '') {
     return String(value)
@@ -10,113 +14,6 @@ export function escapeHtml(value = '') {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-}
-
-function pushDiffOperation(operations, type, text = '') {
-    if (!text) return;
-    const last = operations[operations.length - 1];
-    // 为相关规则选择保留删除/插入顺序中的替换项。
-    if (type === 'delete' && last?.type === 'insert') {
-        operations.pop();
-        pushDiffOperation(operations, 'delete', text);
-        pushDiffOperation(operations, 'insert', last.text);
-        return;
-    }
-    if (last && last.type === type) last.text += text;
-    else operations.push({ type, text });
-}
-
-// 线性空间的 Myers 二分。两条前沿都只跟随完全相等的码点；
-// 没有尺寸/截止时间中断，因此不会把未检查的中间段变成编辑。
-function findMiddleSplit(left, right, a, b, c, d) {
-    const m = b - a;
-    const n = d - c;
-    const maxDepth = Math.ceil((m + n) / 2);
-    const offset = maxDepth + 1;
-    const forward = new Int32Array(2 * maxDepth + 3).fill(-1);
-    const reverse = new Int32Array(2 * maxDepth + 3).fill(-1);
-    forward[offset + 1] = reverse[offset + 1] = 0;
-    const delta = m - n;
-    const odd = delta % 2 !== 0;
-    let forwardStart = 0;
-    let forwardEnd = 0;
-    let reverseStart = 0;
-    let reverseEnd = 0;
-    for (let depth = 0; depth < maxDepth; depth++) {
-        for (let k = -depth + forwardStart; k <= depth - forwardEnd; k += 2) {
-            const slot = offset + k;
-            let x = k === -depth || (k !== depth && forward[slot - 1] < forward[slot + 1])
-                ? forward[slot + 1] : forward[slot - 1] + 1;
-            let y = x - k;
-            while (x < m && y < n && left[a + x] === right[c + y]) { x++; y++; }
-            forward[slot] = x;
-            if (x > m) forwardEnd += 2;
-            else if (y > n) forwardStart += 2;
-            else if (odd) {
-                const other = offset + delta - k;
-                if (other >= 0 && other < reverse.length && reverse[other] !== -1
-                    && x >= m - reverse[other]) return [a + x, c + y];
-            }
-        }
-        for (let k = -depth + reverseStart; k <= depth - reverseEnd; k += 2) {
-            const slot = offset + k;
-            let x = k === -depth || (k !== depth && reverse[slot - 1] < reverse[slot + 1])
-                ? reverse[slot + 1] : reverse[slot - 1] + 1;
-            let y = x - k;
-            while (x < m && y < n && left[b - x - 1] === right[d - y - 1]) { x++; y++; }
-            reverse[slot] = x;
-            if (x > m) reverseEnd += 2;
-            else if (y > n) reverseStart += 2;
-            else if (!odd) {
-                const other = offset + delta - k;
-                if (other >= 0 && other < forward.length && forward[other] !== -1
-                    && forward[other] >= m - x) {
-                    const forwardX = forward[other];
-                    return [a + forwardX, c + forwardX - (delta - k)];
-                }
-            }
-        }
-    }
-    // 穷尽所有深度即可证明该区间内不存在相等项。
-    return null;
-}
-
-/** 与深度净化共用的精确、确定性成对差异；不涉及归属或状态。 */
-export function getTextDiffOperations(oldStr, newStr) {
-    const left = Array.from(String(oldStr ?? ''));
-    const right = Array.from(String(newStr ?? ''));
-    const operations = [];
-    // 使用显式工作栈，避免对抗性输入触发调用栈上限。
-    const pending = [{ a: 0, b: left.length, c: 0, d: right.length }];
-    while (pending.length) {
-        const task = pending.pop();
-        if (task.type) {
-            pushDiffOperation(operations, task.type, task.text);
-            continue;
-        }
-        let { a, b, c, d } = task;
-        const start = a;
-        while (a < b && c < d && left[a] === right[c]) { a++; c++; }
-        pushDiffOperation(operations, 'equal', left.slice(start, a).join(''));
-        const end = b;
-        while (a < b && c < d && left[b - 1] === right[d - 1]) { b--; d--; }
-        if (b < end) pending.push({ type: 'equal', text: left.slice(b, end).join('') });
-        if (a === b || c === d) {
-            pushDiffOperation(operations, 'delete', left.slice(a, b).join(''));
-            pushDiffOperation(operations, 'insert', right.slice(c, d).join(''));
-            continue;
-        }
-        const split = findMiddleSplit(left, right, a, b, c, d);
-        if (split) {
-            const [x, y] = split;
-            pending.push({ a: x, b, c: y, d });
-            pending.push({ a, b: x, c, d: y });
-        } else {
-            pushDiffOperation(operations, 'delete', left.slice(a, b).join(''));
-            pushDiffOperation(operations, 'insert', right.slice(c, d).join(''));
-        }
-    }
-    return operations;
 }
 
 /** 删改标记的唯一 HTML 契约：contentHtml 由调用方按自己的转义规则准备好。 */
@@ -401,16 +298,14 @@ export function renderDiffDocument(pairs, mode, { visibleSections = null } = {})
         || sections.has(operation.section);
     const hasVisibleChange = operations => operations.some(operation => operation.type !== 'equal' && isVisible(operation));
     const stageOperations = pairs.map(pair => {
-        const operations = getDifferencePairOperations(pair);
-        // 程序段有命中痕迹时折叠整词：整段查找词删除线 + 整段替换词，
-        // 公共字不再留 equal。坐标随文本同步，下游撤回无需改动。
-        // AI / 手改段无 ruleHits，保留字符级 diff。
-        return {
-            section: pair.section,
-            operations: pair.section === 'program' && Array.isArray(pair.ruleHits) && pair.ruleHits.length > 0
-                ? refineProgramOperationsWithHits(operations, pair.ruleHits)
-                : operations,
-        };
+        // 程序段按命中痕迹直接生成 del(整段查找) + ins(整段替换)：一处命中一个撤回项，
+        // 查找词整段删除线、替换词整段强调色，不存在字符级 diff 的公共字问题。
+        // 命中不全或链式偏移时自洽校验失败，回退字符级 diff；AI / 手改段无命中痕迹，同样走字符级。
+        const operations = pair.section === 'program' && Array.isArray(pair.ruleHits) && pair.ruleHits.length > 0
+            ? buildOperationsFromHits(pair.oldText, pair.newText, pair.ruleHits, pair.section)
+                ?? getDifferencePairOperations(pair)
+            : getDifferencePairOperations(pair);
+        return { section: pair.section, operations };
     });
 
     if (mode === 'full') {
@@ -444,26 +339,13 @@ export function renderDiffDocument(pairs, mode, { visibleSections = null } = {})
                 || finalRanges.some(range => range.start < end && range.end > start);
         })
         .map(operation => ({ ...operation }));
-    // 按段落切块：一个段落里只要有可见改写就整段显示，不再做句内分句。
-    // 旧的分句把中文右引号 ” 之类切成孤立片段，片段无改写项就被丢掉，
-    // 表现为带对话引号的改写项显示不全。换行本身保留为独立块，空白变更不丢。
+    // 片段档按段落切块（整段显示，换行保留为独立块）；
+    // 逐句档按句子边界切块，引号内的边界推迟到引号闭合，避免对话引号被切碎。
+    // 两档都只输出含可见改写的块，纯上下文不输出。
     const displayText = runs.map(run => run.text).join('');
-    const units = [];
-    let unitStart = 0;
-    let unitCursor = 0;
-    while (unitCursor < displayText.length) {
-        const char = displayText[unitCursor];
-        if (char === '\r' || char === '\n') {
-            if (unitStart < unitCursor) units.push({ start: unitStart, end: unitCursor });
-            const width = char === '\r' && displayText[unitCursor + 1] === '\n' ? 2 : 1;
-            units.push({ start: unitCursor, end: unitCursor + width });
-            unitCursor += width;
-            unitStart = unitCursor;
-            continue;
-        }
-        unitCursor += 1;
-    }
-    if (unitStart < displayText.length) units.push({ start: unitStart, end: displayText.length });
+    const units = mode === 'sentence'
+        ? splitDisplayIntoSentenceUnits(displayText)
+        : splitDisplayIntoParagraphUnits(displayText);
     let runIndex = 0;
     let runStart = 0;
     for (const unit of units) {
@@ -480,8 +362,9 @@ export function renderDiffDocument(pairs, mode, { visibleSections = null } = {})
         }
         // 一个片段里可能同时有多个来源：只留下可见来源的 del/ins，
         // 上下文（equal）照常保留；没有任何可见改写时整段不输出。
+        // 换行本身的 del/ins 渲染出来是空白卡片，不算可见改写，不能单独成块。
         const visibleParts = sections ? parts.filter(isVisible) : parts;
-        if (visibleParts.some(part => part.type !== 'equal')) {
+        if (visibleParts.some(part => part.type !== 'equal' && part.text.trim())) {
             blocks.push(`<div class="blai-diff-snippet">${renderDiffOperations(visibleParts)}</div>`);
         }
     }

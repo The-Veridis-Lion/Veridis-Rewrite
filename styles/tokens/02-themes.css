@@ -49,10 +49,12 @@
     --re-pair-underline: #B9CFF5;
 }
 
-.blai-scope:is([data-theme="light"], [data-theme="warm"]) {
-    /* 日间：最外层接近白的灰白画布。取纯中性灰（三通道齐平、不做蓝偏移），
-       再往上就是纯白，会和卡片糊在一起；往下压会吃掉输入框与画布的层次。 */
-    --bg-base: #F7F7F8;
+.blai-scope[data-theme="light"] {
+    /* 素白：画布 #F2F3F7（L*95.9）→ 输入框 #F8F9FD（L*98.0）→ 容器纯白 #FFFFFF（L*100），
+       与暖米同构：容器内输入框略深于容器、浅于画布，夹在两层中间，不比画布深。
+       输入框与画布取同色相 h280.6°、同彩度 C*2.06，只把明度提亮 2.1 级，
+       避免像 #F8FAFC（h255.6°）那样在纯白容器旁显青。 */
+    --bg-base: #F2F3F7;
     --bg-surface: #FFFFFF;
     /* 日间强调蓝降饱和：原 #2F6FED 饱和度 84% 压在白色卡片上刺眼，
        改成 62% 的柔和蓝，与灰白画布的冷暖一致。 */
@@ -64,10 +66,11 @@
     /* 描边同样取中性灰：原 #E3E7EF 蓝-红差 12，压在灰白画布上会透出一层冷调，
        和「灰白」这个基调打架。改后亮度几乎不变（vs 白卡 1.24 → 1.26），只去掉色偏。 */
     --border-color: #E5E5E8;
-    /* 浅色控件只比画布暗半档：近白冷灰，不混正文色，避免灰扑扑。 */
-    --blai-control-bg: #F6F7F9;
-    --blai-control-bg-hover: #F1F3F6;
-    --blai-control-bg-pressed: #ECEFF3;
+    /* 控件默认 / hover / pressed 沿画布色相顺延降档，三档都夹在容器纯白与画布
+       #F2F3F7 之间（L*98.0 / 97.3 / 96.6 > 画布 95.9），任意状态都不比画布深。 */
+    --blai-control-bg: #F8F9FD;
+    --blai-control-bg-hover: #F6F7FC;
+    --blai-control-bg-pressed: #F4F5FA;
     --blai-input-bg: var(--blai-control-bg);
     --status-danger: #C0392B;
     --status-success: #4C8C2B;
@@ -124,18 +127,23 @@
     --blai-test-match-bg: rgba(230, 170, 60, 0.38);
 }
 
-/* 暖米：参考 Solarized Light 的米白画布再提亮一档，深灰字；强调色取 Solarized
-   橙的柔化版（赤陶），与米色同源不抢眼，避免与前两套主题一样用蓝。 */
+/* 暖米：画布取低彩米灰 #EDEBE4（L*93.0 / C*3.7）。容器由近白 #FEFDF9 压到
+   奶油白 #F9F7F0（L*97.2 / C*3.6），ΔL* 从 6.3 收到 4.2：与画布同彩度（C*≈3.7），
+   消掉「白卡贴旧纸板」的同时对比脏感，米味更整。此前试过 Everforest 高彩 #EFEBD4
+   （C*11.9）配近白容器，彩度差 9.8 显诡异，已回退；高彩米黄需内容面同彩度整套才成立。
+   控件默认 94.2 本就在画布 93.0 之上、未贴平容器，阶梯保持不动。
+   深灰字；强调色取 Solarized 橙的柔化版（赤陶），与米色同源不抢眼。 */
 .blai-scope[data-theme="warm"] {
-    --bg-base: #F4F1EA;
-    --bg-surface: #FBF9F3;
+    --bg-base: #EDEBE4;
+    --bg-surface: #F9F7F0;
     --accent-color: #A85832;
     --accent-ink: #854426;
-    --accent-contrast: #FBF9F3;
+    --accent-contrast: #FEFDF9;
     --text-main: #3B3831;
     --text-secondary: #6B655A;
     --border-color: #E3DDD0;
-    /* 暖米控件只比画布暗半档：近白米色，不混深灰正文，避免发脏。 */
+    /* 暖米控件取近白米色，参照容器：比暖白卡暗半档、比画布亮一档。
+       不混深灰正文，避免发脏。 */
     --blai-control-bg: #F2EEE5;
     --blai-control-bg-hover: #ECE7DC;
     --blai-control-bg-pressed: #E5DFD2;
@@ -292,8 +300,8 @@
        也能响应焦点：焦点只覆盖变量，不必再加新的 !important。 */
     --blai-field-border-color: var(--border-color);
     --blai-field-border: var(--blai-border-1) solid var(--blai-field-border-color);
-    /* 焦点只换这 1px 边框的颜色，取当前主题强调色。必须定义在 .blai-scope：
-       早先挂在 :root 上读到的是尚未继承的主题变量，得到空值，AI / 规则弹窗聚焦时没有颜色。 */
+    /* 焦点边框色：必须定义在 .blai-scope（挂 :root 会读到尚未继承的主题变量，得到空值）。
+       焦点高亮由 pages/99-field-focus.css 给常驻 1px 边框换色，兼供首页预设触发器复用。 */
     --blai-field-focus-border: var(--accent-color);
     /* 「无表面」显式令牌：复合字段内层输入/下拉、顶栏文字入口都用它。
        取值仍是 transparent，但只在 tokens 定义一次，页面声明不再写裸 transparent。 */

@@ -57,7 +57,7 @@
 
 /* 双行吐司才拉开主次：标题加粗、副标题保持常规；单行提示一律 400。 */
 .blai-toast.blai-toast-has-description .blai-toast-title {
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-toast-description {
@@ -130,8 +130,10 @@
     box-shadow: none;
 }
 
-/* 多行域不跟单行一起收成 0 纵向留白：附加参数、子规则等弹窗统一 area 档。 */
+/* 多行域不跟单行一起收成 0 纵向留白：附加参数、子规则等弹窗统一 area 档。
+   上面的通用字段规则把 min-height 压到单行档，这里拉回多行保底，避免拖没了手柄。 */
 .blai-modal-shell .blai-textarea {
+    min-height: var(--blai-size-88);
     padding: var(--blai-input-pad-area);
 }
 
@@ -165,7 +167,7 @@
 }
 /* 主按钮点击：同色加深，双端生效；不放在 hover 查询里。 */
 :is(.blai-modal-shell, #blai-rule-transfer-modal) .blai-primary-btn:not(.blai-danger-btn):active {
-    background: var(--blai-state-primary-active-bg) !important;
+    background: var(--blai-active-bg, var(--blai-state-primary-active-bg)) !important;
 }
 
 #blai-risk-confirm-modal .blai-risk-confirm-card, #blai-risk-info-modal .blai-risk-info-card {
@@ -269,7 +271,7 @@
    只有列进 03-scale.css 收窄清单的对话框才用 --blai-dialog-* 覆盖值。 */
 .blai-modal-shell .blai-primary-btn, .blai-modal-shell .blai-secondary-btn, .blai-modal-shell .blai-modal-actions button, .blai-modal-shell .blai-subrule-footer button {
     min-height: var(--blai-dialog-btn-height, var(--blai-modal-btn-height)) !important;
-    padding: var(--blai-dialog-btn-pad, var(--blai-modal-btn-pad)) !important;
+    padding: var(--blai-modal-btn-pad) !important;
     margin: var(--blai-modal-btn-margin) !important;
     border-radius: var(--blai-radius-sm) !important;
     font-size: var(--blai-fs-control) !important;
@@ -297,7 +299,7 @@
     gap: var(--blai-space-8);
     font-size: var(--blai-fs-title) !important;
     line-height: 1.2 !important;
-    font-weight: var(--blai-weight-bold) !important;
+    font-weight: var(--blai-weight-medium) !important;
 }
 
 .blai-plugin-dialog-card h3,
@@ -313,8 +315,8 @@
 }}
 
 /* 收窄清单里的对话框：按钮按内容收窄、单按钮居中，不铺满整行。
-   分组转移保留三按钮排布，只走上面令牌给的紧凑内边距与高度。
-   桌面 / 手机的内边距由 03-scale.css 的 --blai-dialog-* 分别给值。 */
+   分组转移保留三按钮排布。按钮内边距全站统一读 --blai-modal-btn-pad；
+   这里只收窄高度 / 最小宽度 / 间距与底栏左右留白（--blai-dialog-*）。 */
 :is(
     #blai-ai-prompt-modal, #blai-ai-additional-modal, #blai-ai-generation-modal,
     #blai-ai-model-manage-modal, #blai-risk-confirm-modal, #blai-risk-info-modal,
@@ -338,7 +340,7 @@
     min-height: var(--blai-dialog-btn-height, var(--blai-size-32));
     height: var(--blai-dialog-btn-height, var(--blai-size-32));
     max-height: var(--blai-dialog-btn-height, var(--blai-size-32));
-    padding: var(--blai-dialog-btn-pad, var(--blai-modal-btn-pad));
+    padding: var(--blai-modal-btn-pad);
     font-size: var(--blai-fs-control);
 }
 

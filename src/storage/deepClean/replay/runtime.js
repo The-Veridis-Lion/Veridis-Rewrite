@@ -53,7 +53,7 @@ export function materializeRuntime(runtime, state) {
         tableNames.forEach((tableName) => {
             const metadata = findMetadata(tableName);
             if (!metadata || !metadata.sheetKey.startsWith('sheet_')) {
-                throw new Error(`Deep Clean Shujuku SQL created an unowned table: ${tableName}`);
+                throw new Error(`深度清理 数据库 SQL created an unowned table: ${tableName}`);
             }
             const result = query(runtime.db, `SELECT * FROM ${quoteIdentifier(tableName)};`);
             const ddlResult = query(runtime.db, `SELECT sql FROM sqlite_master WHERE type='table' AND name=${sqlLiteral(tableName, 'name')};`);
@@ -146,7 +146,7 @@ export function tokenizeMutationSql(sql) {
             while (index < sql.length && sql[index] !== '\n' && sql[index] !== '\r') index += 1;
         } else if (char === '/' && next === '*') {
             const end = sql.indexOf('*/', index + 2);
-            if (end < 0) throw new Error('Deep Clean SQL has an unterminated comment');
+            if (end < 0) throw new Error('深度清理 SQL has an unterminated comment');
             index = end + 2;
         } else if (char === "'") {
             index += 1;
@@ -158,7 +158,7 @@ export function tokenizeMutationSql(sql) {
                     break;
                 }
             }
-            if (sql[index - 1] !== "'") throw new Error('Deep Clean SQL has an unterminated string');
+            if (sql[index - 1] !== "'") throw new Error('深度清理 SQL has an unterminated string');
         } else if (char === ',') {
             commaDepths.add(depth);
             index += 1;
@@ -187,7 +187,7 @@ export function tokenizeMutationSql(sql) {
                     break;
                 }
             }
-            if (!closed) throw new Error('Deep Clean SQL has an unterminated quoted identifier');
+            if (!closed) throw new Error('深度清理 SQL has an unterminated quoted identifier');
             tokens.push({ start, end: index, value, quote, depth, commaBefore: commaDepths.delete(depth) });
         } else if (sqlWordStart(char)) {
             const start = index;
@@ -319,7 +319,7 @@ export function rebindMutationTables(statements, aliases, ambiguousAliases) {
             if (!target) return statement;
             const references = mutationTableReferences(statement, tokens, target);
             if (references.some((reference) => ambiguous.has(reference.value.toLowerCase()))) {
-                throw new Error(`Deep Clean SQL references an ambiguous table alias: ${target.value}`);
+                throw new Error(`深度清理 SQL references an ambiguous table alias: ${target.value}`);
             }
             if (!resolved.has(target.value.toLowerCase())) return statement;
             const replacements = references

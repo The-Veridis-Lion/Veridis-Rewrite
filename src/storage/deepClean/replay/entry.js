@@ -14,7 +14,7 @@ export async function applyIsolationCellChanges(chat, isolationKey, changes) {
     const frameRefs = collectFrameRefs(chat, isolationKey);
     const baseIndex = latestFullCheckpointIndex(frameRefs);
     if (baseIndex < 0) {
-        throw new Error(`Deep Clean Shujuku current-v2 replay is unavailable: ${isolationKey}`);
+        throw new Error(`深度清理 数据库 current-v2 replay is unavailable: ${isolationKey}`);
     }
     assertCurrentWriterReplaySegment(frameRefs, baseIndex);
 
@@ -30,26 +30,26 @@ export async function applyIsolationCellChanges(chat, isolationKey, changes) {
         const columnKey = String(locator.columnKey || '');
         const cellKey = `${sheetKey}\u0000${rowId}\u0000${columnKey}`;
         if (!sheetKey.startsWith('sheet_') || !rowId || !columnKey || cellKeys.has(cellKey)) {
-            throw new Error(`Deep Clean Shujuku Cell locator is invalid or duplicated: ${sheetKey}/${rowId}/${columnKey}`);
+            throw new Error(`深度清理 数据库 Cell locator is invalid or duplicated: ${sheetKey}/${rowId}/${columnKey}`);
         }
         cellKeys.add(cellKey);
 
         const sheet = replay.state[sheetKey];
         if (replay.lifecycle.get(sheetKey) !== 'active' || !isRecord(sheet)) {
-            throw new Error(`Deep Clean Shujuku target sheet is not active: ${sheetKey}`);
+            throw new Error(`深度清理 数据库 target sheet is not active: ${sheetKey}`);
         }
         assertCanonicalSheet(sheet, sheetKey);
         const columns = projectBusinessColumns(sheet, schemas.get(sheetKey) || []);
         const column = columns?.find((candidate) => candidate.physicalName === columnKey);
-        if (!column) throw new Error(`Deep Clean Shujuku physical column is missing: ${sheetKey}/${columnKey}`);
+        if (!column) throw new Error(`深度清理 数据库 physical column is missing: ${sheetKey}/${columnKey}`);
 
         const rows = sheet.content.slice(1).filter((row) => String(row?.[0] ?? '').trim() === rowId);
         if (rows.length !== 1) {
-            throw new Error(`Deep Clean Shujuku canonical row is missing or duplicated: ${sheetKey}/${rowId}`);
+            throw new Error(`深度清理 数据库 canonical row is missing or duplicated: ${sheetKey}/${rowId}`);
         }
         const row = rows[0];
         if (typeof row[column.sourceIndex] !== 'string' || row[column.sourceIndex] !== change.originalText) {
-            throw new Error(`Deep Clean Shujuku Cell changed after Freeze: ${sheetKey}/${rowId}/${columnKey}`);
+            throw new Error(`深度清理 数据库 Cell changed after Freeze: ${sheetKey}/${rowId}/${columnKey}`);
         }
         targets.push({ change, sheetKey, rowId, columnKey, row, columnIndex: column.sourceIndex });
     }
@@ -78,12 +78,12 @@ export async function applyIsolationCellChanges(chat, isolationKey, changes) {
     const targetRef = frameRefs[frameRefs.length - 1];
     const targetMessageIndex = targetRef?.messageIndex;
     if (!Number.isInteger(targetMessageIndex) || targetMessageIndex <= 0 || !isRecord(chat[targetMessageIndex]) || chat[targetMessageIndex].is_user !== false) {
-        throw new Error(`Deep Clean Shujuku append target is invalid: ${isolationKey}`);
+        throw new Error(`深度清理 数据库 append target is invalid: ${isolationKey}`);
     }
     const isolatedData = cloneJson(readShujukuIsolatedData(chat[targetMessageIndex]));
     const frame = isolatedData?.[isolationKey]?.storageFrame;
     if (!isRecord(frame) || frame.version !== 2 || !Array.isArray(frame.logEntries)) {
-        throw new Error(`Deep Clean Shujuku append frame is invalid: ${isolationKey}`);
+        throw new Error(`深度清理 数据库 append frame is invalid: ${isolationKey}`);
     }
 
     const seq = Math.max(0, ...frame.logEntries.map((entry) => Number(entry?.seq) || 0)) + 1;
@@ -115,11 +115,11 @@ export async function applyIsolationCellChanges(chat, isolationKey, changes) {
 }
 
 export async function applyCurrentShujukuV2CellChanges(chat, changes) {
-    if (!Array.isArray(chat)) throw new Error('Deep Clean Shujuku Apply requires a fresh Chat Branch');
+    if (!Array.isArray(chat)) throw new Error('深度清理 数据库 Apply requires a fresh Chat Branch');
     const groups = new Map();
     for (const change of Array.isArray(changes) ? changes : []) {
         const isolationKey = change?.locator?.isolationKey;
-        if (typeof isolationKey !== 'string') throw new Error('Deep Clean Shujuku Cell has no isolation key');
+        if (typeof isolationKey !== 'string') throw new Error('深度清理 数据库 Cell has no isolation key');
         if (!groups.has(isolationKey)) groups.set(isolationKey, []);
         groups.get(isolationKey).push(change);
     }

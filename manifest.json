@@ -5,7 +5,7 @@
     "css": "style.css",
     "author": "Veridis",
     "homePage": "https://github.com/TwilitWind/Veridis-Rewrite",
-    "version": "3.6",
+    "version": "3.6.3",
     "description": "在关键词净化基础上增加可选 OpenAI 兼容局部改写。",
-    "update_note": "3.6：净化对比改为整词展示、按来源筛选并逐条定位，顶栏只留程序/AI 计数；深度清理片段按段取上下文、引号不再截断；开启 AI 但预设无 AI 规则时改为说明提示；顶栏对齐、菜单缩进、危险操作样式等界面细节统一。"
+    "update_note": "3.6.3：已撤回改写弹窗改为两行卡片直接显示原文，查看片段就地展开不跳转，新增取消撤回；浅色主题重新配色；净化对比与深度清理新增逐句显示范围。"
 }

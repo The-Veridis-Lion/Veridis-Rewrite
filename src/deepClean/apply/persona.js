@@ -9,7 +9,7 @@ export async function applyPersonaUnit(fetchImpl, context, changes) {
         context,
         '/api/settings/get',
         {},
-        'Deep Clean Persona settings read failed',
+        '深度清理 Persona settings read failed',
     );
     if (typeof response?.settings !== 'string') throw new Error('人设设置响应中没有配置数据');
     let settings;
@@ -43,7 +43,7 @@ export async function applyPersonaUnit(fetchImpl, context, changes) {
         context,
         '/api/settings/save',
         settings,
-        'Deep Clean Persona settings save failed',
+        '深度清理 Persona settings save failed',
     );
     if (saved?.result !== 'ok') throw new Error('人设设置未确认保存');
 

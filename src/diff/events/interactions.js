@@ -21,7 +21,7 @@ import { collectDiffStats } from '../diffStats.js';
 import { computeRevertedText } from '../revertMerge.js';
 import { collectPickedDiffItems, computePickedRevert } from '../pickRevert.js';
 import { DIFF_PICK_HINT } from '../diffCopy.js';
-import { findSearchHitMarks, syncSearchCount, clearSearchState } from '../search.js';
+import { findSearchHitMarks, syncSearchCount, clearSearchState, clearSearchMarks } from '../search.js';
 import { scrollIntoContainer } from '../../ui/scrollContainer.js';
 
 export function createDiffInteractions({
@@ -34,7 +34,7 @@ export function createDiffInteractions({
     const { extension_settings, saveSettingsDebounced } = getAppContext();
 
     // 工具行只回显程序/AI 两个数字：其和等于逐条定位的改写项总数。
-    // 原文与手改不计数，作为文字图例展示；口径实现在 diff/diffStats.js。
+    // 手改不计数，作为文字图例展示；原文不列图例；口径实现在 diff/diffStats.js。
     const syncDiffStats = (msg) => {
         const stats = collectDiffStats(msg, document.getElementById('blai-diff-modal-content'));
         $('#blai-diff-stat-program').text(String(stats.program));
@@ -57,13 +57,15 @@ export function createDiffInteractions({
 
     // 改写项已由 assignDiffRevertItemIds 按 del/ins 配对编号。
     // 筛选发生在渲染阶段，正文里不会残留被筛掉的来源，所以这里直接按 DOM 顺序收集即可。
+    // 搜索态会把不含命中的块设为 hidden；隐藏块里的勾选项不计入导航与勾选数，
+    // 否则会出现「看不见却被撤回」。
     const getVisibleRevertItems = () => {
         const content = document.getElementById('blai-diff-modal-content');
         if (!content) return [];
         const grouped = new Map();
         content.querySelectorAll('[data-blai-revert-item]').forEach((node) => {
             const id = node.getAttribute('data-blai-revert-item');
-            if (!id) return;
+            if (!id || node.closest('[hidden]')) return;
             let group = grouped.get(id);
             if (!group) { group = []; grouped.set(id, group); }
             group.push(node);
@@ -93,22 +95,25 @@ export function createDiffInteractions({
     };
 
 
-    // 只回显面板与 chip 的选中态；正文由 renderDiffModalContent 按可见来源重渲染。
-    // 一项都没选＝不筛选；关闭开关会清空选择。
+    // 漏斗高亮＝有选中分类（筛选生效中，浮层收起也保持）；浮层开合另算。
+    // aria-pressed 跟高亮、aria-expanded 跟浮层开合，两者不再共用 enabled。
     const syncDiffFilterControls = () => {
-        const enabled = diffRuntimeState.diffFilterEnabled === true;
         const selected = diffRuntimeState.diffSelectedSources;
+        const hasSelection = selected.length > 0;
+        const panelOpen = diffRuntimeState.diffFilterPanelOpen === true;
         const panel = document.getElementById('blai-diff-filter-panel');
-        if (panel) panel.hidden = !enabled;
+        if (panel) panel.hidden = !panelOpen;
         $('#blai-diff-filter-toggle')
-            .toggleClass('is-active', enabled)
-            .attr('aria-pressed', enabled ? 'true' : 'false')
-            .attr('aria-expanded', enabled ? 'true' : 'false');
+            .toggleClass('is-active', hasSelection)
+            .attr('aria-pressed', hasSelection ? 'true' : 'false')
+            .attr('aria-expanded', panelOpen ? 'true' : 'false');
         $('#blai-diff-filter-panel [data-blai-diff-filter-source]').each((_, chip) => {
             const active = selected.includes(chip.getAttribute('data-blai-diff-filter-source'));
             chip.classList.toggle('is-active', active);
             chip.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        const clearBtn = document.getElementById('blai-diff-filter-clear');
+        if (clearBtn) clearBtn.disabled = !hasSelection;
     };
 
     // 筛选变化后重新比较：正文、逐条定位与撤回勾选都只基于选中的来源生成。
@@ -120,20 +125,29 @@ export function createDiffInteractions({
         renderDiffModalContent(getCurrentDiffIndex());
     };
 
-    const setDiffFilterEnabled = (enabled) => {
-        const before = getVisibleDiffSections();
-        diffRuntimeState.diffFilterEnabled = enabled === true;
-        if (!diffRuntimeState.diffFilterEnabled) diffRuntimeState.diffSelectedSources = [];
-        rerenderForFilter(before);
+    // 漏斗点击只切浮层开合，不碰选中分类；筛选是否生效完全由有无选中分类决定。
+    const setDiffFilterPanelOpen = (open) => {
+        diffRuntimeState.diffFilterPanelOpen = open === true;
+        syncDiffFilterControls();
     };
 
+    // 切换某个来源分类；生效标记随选中集合派生，清空即失效。
     const toggleDiffSourceFilter = (source) => {
-        if (!diffRuntimeState.diffFilterEnabled || !DIFF_SOURCE_SECTIONS.includes(source)) return;
+        if (!DIFF_SOURCE_SECTIONS.includes(source)) return;
         const before = getVisibleDiffSections();
         const selected = diffRuntimeState.diffSelectedSources.includes(source)
             ? diffRuntimeState.diffSelectedSources.filter(item => item !== source)
             : [...diffRuntimeState.diffSelectedSources, source];
         diffRuntimeState.diffSelectedSources = DIFF_SOURCE_SECTIONS.filter(item => selected.includes(item));
+        diffRuntimeState.diffFilterEnabled = diffRuntimeState.diffSelectedSources.length > 0;
+        rerenderForFilter(before);
+    };
+
+    // 清空全部选中分类：筛选失效、漏斗高亮熄灭；浮层保持当前开合不变。
+    const clearDiffSourceFilters = () => {
+        const before = getVisibleDiffSections();
+        diffRuntimeState.diffSelectedSources = [];
+        diffRuntimeState.diffFilterEnabled = false;
         rerenderForFilter(before);
     };
 
@@ -158,13 +172,29 @@ export function createDiffInteractions({
     };
 
 
-    // 第二行两态互斥：搜索态优先（正在找内容），其次常态/撤回态。
-    // 撤回所选独立成第三行（工具行的兄弟节点），第二行计数/导航箭头始终保留。
+    // 第二行常态控件不随模式切换；搜索框独占第三行，撤回所选是底部固定条，
+    // 筛选是浮层，三者互不排斥，顶栏最多三行。
     const syncDiffToolbarMode = () => {
-        const search = diffRuntimeState.diffSearchMode === true;
-        const pick = !search && diffRuntimeState.diffPickMode === true;
-        const mode = search ? 'search' : (pick ? 'pick' : 'normal');
+        const mode = diffRuntimeState.diffSearchMode === true ? 'search' : 'normal';
         $('#blai-diff-toolbar').attr('data-blai-diff-mode', mode);
+        // 搜索框是吸顶组第三行的常规行，显隐与搜索态同步；不再浮在正文上。
+        const searchRow = document.getElementById('blai-diff-search-popover');
+        if (searchRow) searchRow.hidden = mode !== 'search';
+        // 第二行搜索入口常驻、搜索态持续态高亮（不隐藏）；退出只靠行内返回箭头。
+        const searchToggle = document.getElementById('blai-diff-search-toggle');
+        if (searchToggle) {
+            searchToggle.classList.toggle('is-active', mode === 'search');
+            searchToggle.setAttribute('aria-expanded', mode === 'search' ? 'true' : 'false');
+        }
+        // 仅显示匹配开关与会话状态对齐（关弹窗复位后重开时也同步）。
+        const onlyMatches = document.getElementById('blai-diff-only-matches');
+        if (onlyMatches) onlyMatches.checked = diffRuntimeState.diffOnlyMatches !== false;
+        // 撤回条只看 diffPickMode，与搜索态解耦，和搜索/筛选可同时开。
+        const pickMode = diffRuntimeState.diffPickMode === true;
+        $('#blai-diff-modal').toggleClass('blai-diff-pick-bar-open', pickMode);
+        // 第三行只服务搜索；撤回条沉底，不再占吸顶行。
+        const thirdRow = document.getElementById('blai-diff-third-row');
+        if (thirdRow) thirdRow.hidden = mode !== 'search';
         return mode;
     };
 
@@ -177,35 +207,8 @@ export function createDiffInteractions({
 
     // 命中的 mark 节点缓存在闭包里，与 state 的命中序号数组按下标一一对应。
     // 正文重渲染时 runDiffSearch 会重新填充，旧节点随正文一起销毁。
+    // 搜索过滤只翻块可见性、不重建 innerHTML，因此勾选 class 不会被回滚掉。
     let searchHitMarks = [];
-    let searchBaseHtml = '';
-    let searchBaseCaptured = false;
-
-    /** 搜索开始前留一份完整正文：每次输入都从这份原文重算，避免 mark / 隐藏态层层叠加。 */
-    const captureDiffSearchBase = (content) => {
-        if (!content || content.dataset.blaiSearchFiltered === '1') return;
-        searchBaseHtml = content.innerHTML;
-        searchBaseCaptured = true;
-    };
-
-    const restoreDiffSearchBase = (content) => {
-        if (!content || !searchBaseCaptured) return;
-        content.innerHTML = searchBaseHtml;
-        delete content.dataset.blaiSearchFiltered;
-        searchHitMarks = [];
-    };
-
-    const resetDiffSearchBase = () => {
-        searchBaseHtml = '';
-        searchBaseCaptured = false;
-        searchHitMarks = [];
-    };
-
-    /** 退出搜索或关闭弹窗：先还原完整正文，再清高亮与计数。 */
-    const clearDiffSearchUi = (content) => {
-        restoreDiffSearchBase(content);
-        clearSearchState(content);
-    };
 
     /** 片段全文两种模式都按改写块过滤；无块结构时退回顶层子节点。 */
     const getDiffSearchFilterBlocks = (content) => {
@@ -214,8 +217,17 @@ export function createDiffInteractions({
         return Array.from(content.children).filter((node) => node.tagName !== 'HR');
     };
 
-    /** 搜索态下只保留含命中的块；一条都没有时给空状态，不让无关正文继续占着内容区。 */
+    /** 撤销搜索过滤：移除空状态、把块恢复可见；与过滤用同一套块口径，避免无块结构时残留 hidden。 */
+    const unhideDiffSearchBlocks = (content) => {
+        content.querySelectorAll('.blai-diff-search-empty').forEach(node => node.remove());
+        getDiffSearchFilterBlocks(content).forEach(block => { block.hidden = false; });
+    };
+
+    /** 搜索态过滤：默认隐藏无命中块；「仅显示匹配」关掉时只靠 mark 高亮，保留全部正文。 */
     const filterDiffSearchContent = (content, query) => {
+        // 每次输入前先撤销上一轮的隐藏与空状态，否则命中块会残留 hidden。
+        unhideDiffSearchBlocks(content);
+        if (diffRuntimeState.diffOnlyMatches === false) return;
         const blocks = getDiffSearchFilterBlocks(content);
         let kept = 0;
         blocks.forEach((block) => {
@@ -225,16 +237,23 @@ export function createDiffInteractions({
                 block.hidden = true;
             }
         });
-        if (kept) {
-            content.dataset.blaiSearchFiltered = '1';
-            return;
-        }
-        content.replaceChildren();
+        if (kept) return;
         const empty = document.createElement('div');
         empty.className = 'blai-diff-search-empty';
         empty.textContent = `没有找到“${String(query || '').trim()}”`;
         content.appendChild(empty);
-        content.dataset.blaiSearchFiltered = '1';
+    };
+
+    /** 退出搜索/关弹窗时撤销隐藏与空状态、清 mark；不重建 DOM，勾选状态自然保留。 */
+    const clearDiffSearchUi = (content) => {
+        if (!content) return;
+        unhideDiffSearchBlocks(content);
+        clearSearchState(content);
+    };
+
+    /** 打开新消息/关弹窗时复位缓存；正文会被重渲染，这里只清闭包与残留隐藏态。 */
+    const resetDiffSearchBase = () => {
+        searchHitMarks = [];
     };
 
     /** 输入查询词时重算命中：过滤无关正文 + 字符级高亮 + 计数 + 定位首条。 */
@@ -243,15 +262,16 @@ export function createDiffInteractions({
         if (!content) return;
         const keyword = String(query || '');
         diffRuntimeState.diffSearchQuery = keyword;
-        captureDiffSearchBase(content);
-        restoreDiffSearchBase(content);
 
         if (!keyword.trim()) {
+            // 清空查询：撤销隐藏与 mark，回到完整正文；勾选状态保持。
+            unhideDiffSearchBlocks(content);
+            clearSearchMarks(content);
             searchHitMarks = [];
             diffRuntimeState.diffSearchIndexes = [];
             diffRuntimeState.diffSearchIndex = -1;
             syncSearchCount();
-            $('#blai-diff-modal-content .blai-diff-nav-current').removeClass('blai-diff-nav-current');
+            $('#blai-diff-modal-content .blai-diff-search-current').removeClass('blai-diff-search-current');
             return;
         }
 
@@ -260,7 +280,7 @@ export function createDiffInteractions({
         diffRuntimeState.diffSearchIndexes = searchHitMarks.map((_, index) => index);
         diffRuntimeState.diffSearchIndex = -1;
         syncSearchCount();
-        $('#blai-diff-modal-content .blai-diff-nav-current').removeClass('blai-diff-nav-current');
+        $('#blai-diff-modal-content .blai-diff-search-current').removeClass('blai-diff-search-current');
         if (searchHitMarks.length) navigateSearchHits(1);
     };
 
@@ -274,29 +294,27 @@ export function createDiffInteractions({
             : (index + delta + hits.length) % hits.length;
         diffRuntimeState.diffSearchIndex = next;
         syncSearchCount();
-        $('#blai-diff-modal-content .blai-diff-nav-current').removeClass('blai-diff-nav-current');
+        $('#blai-diff-modal-content .blai-diff-search-current').removeClass('blai-diff-search-current');
         const target = searchHitMarks[next];
         if (target?.isConnected) {
-            target.classList.add('blai-diff-nav-current');
+            target.classList.add('blai-diff-search-current');
             scrollToItem({ nodes: [target] });
         }
     };
 
-    /** 进入/退出搜索态；进入时与撤回态互斥，退出时清空查询与高亮。 */
-    const setDiffSearchMode = (enabled, msg) => {
+    /** 进入/退出搜索态；与撤回/筛选互不排斥，退出时清空查询与高亮。 */
+    const setDiffSearchMode = (enabled) => {
         const next = enabled === true;
-        if (next && diffRuntimeState.diffPickMode) setDiffPickMode(false, msg);
         diffRuntimeState.diffSearchMode = next;
         syncDiffToolbarMode();
         if (next) {
-            captureDiffSearchBase(document.getElementById('blai-diff-modal-content'));
             const input = document.getElementById('blai-diff-search-input');
             if (input) requestAnimationFrame(() => { input.focus({ preventScroll: true }); input.select(); });
         } else {
-            const content = document.getElementById('blai-diff-modal-content');
-            clearDiffSearchUi(content);
+            clearDiffSearchUi(document.getElementById('blai-diff-modal-content'));
             resetDiffSearchBase();
-            $('#blai-diff-modal-content .blai-diff-nav-current').removeClass('blai-diff-nav-current');
+            $('#blai-diff-modal-content .blai-diff-search-current').removeClass('blai-diff-search-current');
+            syncDiffNavState();
         }
     };
 
@@ -312,7 +330,6 @@ export function createDiffInteractions({
         $('#blai-diff-pick-hint').text(DIFF_PICK_HINT);
         $('#blai-diff-pick-toggle').attr('title', canPick ? '退出撤回所选' : '勾选改写项后撤回所选');
         $('#blai-diff-pick-icon').attr('class', canPick ? 'blai-ico blai-ico-list-check blai-related-active-icon' : 'blai-ico blai-ico-list-check');
-        $('#blai-diff-pick-text').text(canPick ? '退出勾选' : '撤回所选');
         if (!canPick) $('#blai-diff-modal-content .blai-diff-change-picked').removeClass('blai-diff-change-picked');
         syncDiffPickConfirmState();
         syncDiffToolbarMode();
@@ -321,7 +338,6 @@ export function createDiffInteractions({
 
     const setDiffPickMode = (enabled, msg) => {
         const next = enabled === true;
-        if (next && diffRuntimeState.diffSearchMode) setDiffSearchMode(false, msg);
         if (next && diffRuntimeState.diffRelatedRuleMode) {
             // 相关规则与撤回所选互斥；偏好已持久化，关掉时一并写回设置。
             extension_settings[extensionName].diffRelatedRuleEnabled = false;
@@ -404,7 +420,8 @@ export function createDiffInteractions({
         syncDiffNavState,
         syncDiffPickModeState,
         syncDiffFilterControls,
-        setDiffFilterEnabled,
+        setDiffFilterPanelOpen,
+        clearDiffSourceFilters,
         toggleDiffSourceFilter,
         navigateDiffItems,
         toggleCurrentDiffRevert,

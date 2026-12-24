@@ -1,4 +1,5 @@
 /* 外壳响应式：窄屏导航下移、平板断点、正文留白。 */
+/* css-frame-guard: allow .blai-clean-tag-item */
 
 @media (min-width: 601px) and (max-width: 1024px) {
 #blai-purifier-popup.blai-app-shell {
@@ -106,11 +107,6 @@
     align-content: stretch;
 }
 
-/* 窄栏模块（工具页右栏「附加功能」）用紧凑内边距，避免内容被推到卡片右侧只占一半宽度 */
-#blai-purifier-popup .blai-tools-secondary-column > .blai-tools-section {
-    padding: var(--blai-panel-pad-tight);
-}
-
 #blai-purifier-popup :is(.blai-ai-section-header, .blai-clean-section-header, .blai-tools-section-header) {
     border-bottom: 0 !important;
 }
@@ -123,7 +119,7 @@
 /* 净化模式卡片的底色与边框由选中态自己控制（见 pages/clean/00-clean.css），这里不再压平 */
 
 #blai-purifier-popup .blai-clean-tag-item.is-active {
-    background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-surface));
+    background: var(--blai-state-selected-bg);
 }
 
 #blai-purifier-popup .blai-clean-mode-cards {
@@ -203,6 +199,8 @@
     box-shadow: none;
 }
 
+/* 日志页页内顶栏与全局顶栏同色，连成一条吸顶顶栏；三个标签落在顶栏内，
+   选中只留强调色文字 + 贴合顶栏底线的 1px 指示条，不铺点击高亮底。 */
 #blai-purifier-popup .blai-feedback-page .blai-feedback-workspace-header {
     background: var(--bg-surface);
 }

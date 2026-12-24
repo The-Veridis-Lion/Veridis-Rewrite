@@ -90,7 +90,7 @@
     color: var(--text-main);
     font-size: var(--blai-fs-body);
     /* 作为分区标题加粗，与右侧普通动作文字区分层级。 */
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: .01em;
 }
 
@@ -315,14 +315,8 @@
     color: var(--blai-menu-item-ink, var(--text-secondary));
 }
 
-/* 首页分组更多菜单：图标统一 14×14、文字统一起点。
-   带文字的菜单项里 <i> 是唯一元素子节点（文字是裸文本），会被 13-icon-optics.css
-   的 button > .blai-ico:only-child 放大到动作档 16px；排序项用 span 包了文案没被放大，
-   于是前两项与后面各项图标不同宽、文字起点错位。这里钉死同一档，消除缩进差。 */
-.blai-rule-menu-item > .blai-ico:only-child {
-    width: var(--blai-size-14);
-    height: var(--blai-size-14);
-}
+/* 分组规则 / 子规则 / 偏好菜单：图标统一 14×14、文字统一起点；
+   13-icon-optics.css 已把这三类菜单项排除出 :only-child 动作档放大。 */
 
 .blai-subrule-pref-item .blai-subrule-pref-check {
     margin-left: auto;
@@ -438,31 +432,32 @@
     justify-content: space-between;
     gap: var(--blai-space-10);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     color: var(--text-secondary);
 }
 
+/* 「全部清除」是轻量危险文字操作：不铺红底，只用危险色文字表达语义。 */
 #blai-rule-search-modal .blai-rule-search-history-clear {
     height: var(--blai-size-24);
     padding: 0 var(--blai-space-8);
     border: 0;
     border-radius: var(--blai-radius-6);
-    background: var(--blai-state-danger-solid-bg);
-    color: var(--danger-contrast);
+    background: transparent;
+    color: var(--status-danger);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     cursor: pointer;
 }@media (hover: hover) {
 
 
 #blai-rule-search-modal .blai-rule-search-history-clear:hover {
-    background: var(--blai-state-danger-solid-active-bg);
-    color: var(--danger-contrast);
+    background: transparent;
+    color: var(--status-danger);
 }
 }
 #blai-rule-search-modal .blai-rule-search-history-clear:active {
-    background: var(--blai-state-danger-solid-active-bg);
-    color: var(--danger-contrast);
+    background: transparent;
+    color: var(--status-danger);
 }
 
 #blai-rule-search-modal .blai-rule-search-history-list {
@@ -471,9 +466,16 @@
     gap: var(--blai-space-8);
 }
 
+/* 最近搜索 chip：左侧文案内边距 8px；叉号按钮 24px 宽、13px 图标在其中居中，
+   自带约 5.5px 右侧留白，故 chip 右内边距取 2px 使叉号右缘到边框同为 ~8px。
+   gap 保持不变，文案与叉号间距及整体高度均不受影响。 */
 #blai-rule-search-modal .blai-rule-search-history-chip {
     display: inline-flex;
-    align-items: center;
+    align-items: var(--blai-icon-row-align);
+    gap: var(--blai-space-4);
+    padding: 0 var(--blai-space-2) 0 var(--blai-space-8);
+    font-size: var(--blai-fs-body);
+    line-height: var(--blai-icon-row-line-height);
     max-width: 100%;
     border: var(--blai-border-1) solid var(--border-color);
     border-radius: var(--blai-radius-sm);
@@ -481,15 +483,19 @@
     overflow: hidden;
 }
 
+/* 关键词与叉号同字号同行高，flex 交叉轴走 icon-row 令牌垂直居中，不靠基线补偿。 */
 #blai-rule-search-modal .blai-rule-search-history-item {
+    display: inline-flex;
+    align-items: var(--blai-icon-row-align);
+    line-height: var(--blai-icon-row-line-height);
     max-width: var(--blai-size-200);
     height: var(--blai-size-28);
-    padding: 0 var(--blai-space-4) 0 var(--blai-space-12);
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -497,15 +503,25 @@
 }
 
 #blai-rule-search-modal .blai-rule-search-history-remove {
-    width: var(--blai-size-22);
-    min-width: var(--blai-size-22);
+    display: inline-flex;
+    align-items: var(--blai-icon-row-align);
+    justify-content: var(--blai-icon-row-align);
+    line-height: var(--blai-icon-row-line-height);
+    width: var(--blai-size-24);
+    min-width: var(--blai-size-24);
     height: var(--blai-size-28);
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--text-secondary);
-    font-size: var(--blai-fs-note);
+    font-size: var(--blai-fs-body);
     cursor: pointer;
+}
+
+/* 旁边只有一个 13px 汉字，叉号走与文字同字号的跟随档，不被通用动作档放大到 16px。 */
+#blai-rule-search-modal .blai-rule-search-history-remove > .blai-ico {
+    width: var(--blai-icon-fs-follow);
+    height: var(--blai-icon-fs-follow);
 }@media (hover: hover) {
 
 

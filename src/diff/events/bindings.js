@@ -21,7 +21,8 @@ export function bindDiffEventHandlers(core) {
         showRelatedRulesForDiffElement,
         syncDiffPreferenceMenuState,
         syncDiffFilterControls,
-        setDiffFilterEnabled,
+        setDiffFilterPanelOpen,
+        clearDiffSourceFilters,
         toggleDiffSourceFilter,
         navigateDiffItems,
         toggleCurrentDiffRevert,
@@ -242,26 +243,33 @@ export function bindDiffEventHandlers(core) {
     });
 
 
-    // 筛选开关只展开/收起筛选行；三项可多选，再点同一项取消。
+    // 漏斗只切浮层开合，不碰选中分类；有选中分类时漏斗持续高亮，浮层收起也不灭。
     // 可见来源变化由交互层触发正文重渲染，来源图例仍只是展示，不碰落盘设置。
     $(document).off('click', '#blai-diff-filter-toggle').on('click', '#blai-diff-filter-toggle', function(e) {
         e.preventDefault();
         e.stopPropagation();
-        setDiffFilterEnabled(!diffRuntimeState.diffFilterEnabled);
+        setDiffFilterPanelOpen(!diffRuntimeState.diffFilterPanelOpen);
     });
 
-    // 搜索与第二行其它状态互斥：进入时收起筛选浮层，退出时清空查询与高亮。
+    // 搜索、撤回所选、筛选三者互不排斥：顶栏固定三行，筛选浮层不占行。
     $(document).off('click', '#blai-diff-search-toggle').on('click', '#blai-diff-search-toggle', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (diffRuntimeState.diffFilterEnabled) setDiffFilterEnabled(false);
         setDiffSearchMode(true, getCurrentDiffIndex() >= 0 ? getDiffMessageByIndex(getCurrentDiffIndex()) : null);
     });
 
+    // 浮层左侧返回箭头：点击收起搜索浮层、退出搜索态。
     $(document).off('click', '#blai-diff-search-back').on('click', '#blai-diff-search-back', (e) => {
         e.preventDefault();
         e.stopPropagation();
         setDiffSearchMode(false, null);
+    });
+
+    // 仅显示匹配：开则隐藏无命中块，关则只高亮、保留全部正文；切换后按当前查询重算。
+    $(document).off('change', '#blai-diff-only-matches').on('change', '#blai-diff-only-matches', (e) => {
+        e.preventDefault();
+        diffRuntimeState.diffOnlyMatches = e.target.checked === true;
+        runDiffSearch(diffRuntimeState.diffSearchQuery);
     });
 
     // 搜索框内部叉号：清空查询与高亮，保持焦点便于继续输入。
@@ -321,6 +329,13 @@ export function bindDiffEventHandlers(core) {
         e.preventDefault();
         e.stopPropagation();
         toggleDiffSourceFilter($(this).attr('data-blai-diff-filter-source'));
+    });
+
+    // 清空全部筛选分类：筛选失效、漏斗高亮熄灭；浮层保持当前开合。
+    $(document).off('click', '#blai-diff-filter-clear').on('click', '#blai-diff-filter-clear', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearDiffSourceFilters();
     });
 
     $(document).off('click', '#blai-diff-nav-prev').on('click', '#blai-diff-nav-prev', (e) => {

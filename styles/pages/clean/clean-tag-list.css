@@ -80,18 +80,23 @@
 
 #blai-purifier-popup .blai-clean-tag-copy {
     min-width: 0;
-    /* 按下会铺一层中性底：同分组折叠按钮，用内边距撑开底色、负外边距保住与分组标题的左对齐。 */
-    padding: 0 var(--blai-space-6);
-    margin-left: calc(-1 * var(--blai-space-6));
+    /* 标签标题是纯文字入口，不铺悬停/按压底：与分组折叠、四处下拉共用 --blai-state-none。
+       去掉旧版为撑按压底色加的内边距与负外边距（底色取消后它们只会让文字多余左移）。 */
+    padding: 0;
+    margin-left: 0;
     display: grid;
     justify-items: start;
     gap: var(--blai-space-3);
     border: 0;
-    background: transparent;
+    background: var(--blai-state-none);
     color: var(--text-main);
     font: inherit;
     text-align: left;
     box-shadow: none;
+}
+#blai-purifier-popup .blai-clean-tag-copy:hover,
+#blai-purifier-popup .blai-clean-tag-copy:active {
+    background: var(--blai-state-none);
 }
 
 #blai-purifier-popup .blai-clean-tag-title {
@@ -100,7 +105,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -293,7 +298,7 @@
 
 #blai-purifier-popup .blai-clean-setting-row strong {
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 
@@ -321,7 +326,7 @@
 
 #blai-purifier-popup .blai-clean-danger-content h3 {
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 

@@ -40,11 +40,11 @@ export function readIsolatedData(message) {
     if (raw === undefined || raw === null || raw === '') return null;
     const isolatedData = parseShujukuIsolatedData(raw);
     if (isolatedData) return isolatedData;
-    throw new Error('Deep Clean Shujuku isolated storage is invalid');
+    throw new Error('深度清理 数据库 isolated storage is invalid');
 }
 
 export function inspectLateV1Evidence(chat) {
-    if (!Array.isArray(chat)) throw new Error('Deep Clean Shujuku V1 requires a Chat Branch');
+    if (!Array.isArray(chat)) throw new Error('深度清理 数据库 V1 requires a Chat Branch');
     const refsByIsolation = new Map();
     const v1Evidence = new Set();
     const v2Evidence = new Set();
@@ -52,7 +52,7 @@ export function inspectLateV1Evidence(chat) {
         const message = chat[messageIndex];
         if (!isRecord(message) || message.is_user === true) continue;
         if (hasShujukuTopLevelLegacyTableEvidence(message)) {
-            throw new Error(`Deep Clean Shujuku old top-level legacy storage is unsupported: message ${messageIndex}`);
+            throw new Error(`深度清理 数据库 old top-level legacy storage is unsupported: message ${messageIndex}`);
         }
         const isolatedData = readIsolatedData(message);
         if (!isolatedData) continue;
@@ -64,7 +64,7 @@ export function inspectLateV1Evidence(chat) {
             if (!hasShujukuV1TableEvidence(slot)) continue;
             v1Evidence.add(isolationKey);
             if (!isSupportedLateShujukuV1Slot(slot)) {
-                throw new Error(`Deep Clean Shujuku V1 slot shape is unsupported: ${isolationKey}/message ${messageIndex}`);
+                throw new Error(`深度清理 数据库 V1 slot shape is unsupported: ${isolationKey}/message ${messageIndex}`);
             }
             if (!refsByIsolation.has(isolationKey)) refsByIsolation.set(isolationKey, []);
             refsByIsolation.get(isolationKey).push({ messageIndex, slot });
@@ -72,12 +72,12 @@ export function inspectLateV1Evidence(chat) {
     }
     v1Evidence.forEach((isolationKey) => {
         if (v2Evidence.has(isolationKey)) {
-            throw new Error(`Deep Clean Shujuku V1 rejects mixed V1/V2 evidence: ${isolationKey}`);
+            throw new Error(`深度清理 数据库 V1 rejects mixed V1/V2 evidence: ${isolationKey}`);
         }
     });
     if (refsByIsolation.size === 0) return null;
     if (refsByIsolation.size > 1) {
-        throw new Error('Deep Clean Shujuku V1 rejects multiple late-V1 isolation migrations in one Chat Branch');
+        throw new Error('深度清理 数据库 V1 rejects multiple late-V1 isolation migrations in one Chat Branch');
     }
     const [isolationKey, refs] = refsByIsolation.entries().next().value;
     return { isolationKey, refs };
@@ -88,10 +88,10 @@ export function parseOwnedContainer(chat, chatId, field) {
     const owner = String(metadata[`${field}__chatId`] ?? '').trim();
     let metadataContainer = null;
     if (!owner || owner === String(chatId || '')) {
-        metadataContainer = readRecord(metadata[field], `Deep Clean Shujuku ${field}`);
+        metadataContainer = readRecord(metadata[field], `深度清理 数据库 ${field}`);
     }
     const firstMessage = isRecord(chat[1]) ? chat[1] : null;
-    const legacyContainer = readRecord(firstMessage?.[field], `Deep Clean Shujuku legacy ${field}`);
+    const legacyContainer = readRecord(firstMessage?.[field], `深度清理 数据库 legacy ${field}`);
     if (!metadataContainer) return legacyContainer ? cloneJson(legacyContainer) : null;
     if (!legacyContainer) return cloneJson(metadataContainer);
     const merged = cloneJson(metadataContainer);
@@ -194,7 +194,7 @@ export function normalizeGuideData(source) {
     const guide = { mate };
     sourceKeys.forEach((sheetKey) => {
         const sheet = source[sheetKey];
-        if (!isRecord(sheet)) throw new Error(`Deep Clean Shujuku V1 Guide sheet is invalid: ${sheetKey}`);
+        if (!isRecord(sheet)) throw new Error(`深度清理 数据库 V1 Guide sheet is invalid: ${sheetKey}`);
         const header = Array.isArray(sheet.content?.[0]) ? cloneJson(sheet.content[0]) : [null];
         const name = sheet.name || sheetKey;
         const normalized = {
@@ -237,7 +237,7 @@ export function buildGuideFromTemplate(templateSource) {
     });
     keys.forEach((key, index) => {
         const sheet = copy[key];
-        if (!isRecord(sheet)) throw new Error(`Deep Clean Shujuku V1 template sheet is invalid: ${key}`);
+        if (!isRecord(sheet)) throw new Error(`深度清理 数据库 V1 template sheet is invalid: ${key}`);
         if (rebuildOrder) sheet.orderNo = index;
         if (Array.isArray(sheet.content) && sheet.content.length > 1) sheet.seedRows = cloneJson(sheet.content.slice(1));
     });
@@ -252,7 +252,7 @@ export function readNamedTemplatePreset(context, presetName) {
     const extensionSettings = context?.extensionSettings;
     const namespace = extensionSettings?.__userscripts?.[SETTINGS_NAMESPACE];
     if (!isRecord(namespace)) return null;
-    const store = readRecord(namespace.shujuku_v120_templatePresets_v1, 'Deep Clean Shujuku template preset store');
+    const store = readRecord(namespace.shujuku_v120_templatePresets_v1, '深度清理 数据库 template preset store');
     const preset = isRecord(store?.presets) ? store.presets[normalizedName] : null;
     return typeof preset?.templateStr === 'string' && preset.templateStr.trim() ? preset.templateStr : null;
 }
@@ -260,11 +260,11 @@ export function readNamedTemplatePreset(context, presetName) {
 export function readProfileTemplate(context, isolationKey) {
     const extensionSettings = context?.extensionSettings;
     if (!isRecord(extensionSettings)) {
-        throw new Error('Deep Clean Shujuku V1 cannot read authoritative Shujuku settings');
+        throw new Error('深度清理 数据库 V1 cannot read authoritative 数据库 settings');
     }
     const namespace = extensionSettings.__userscripts?.[SETTINGS_NAMESPACE];
     if (!isRecord(namespace)) {
-        throw new Error('Deep Clean Shujuku V1 Shujuku settings namespace is unavailable');
+        throw new Error('深度清理 数据库 V1 数据库 settings namespace is unavailable');
     }
     const slot = isolationKey ? encodeURIComponent(isolationKey) : '__default__';
     const template = namespace[`${PROFILE_SETTINGS_PREFIX}__${slot}__template`];

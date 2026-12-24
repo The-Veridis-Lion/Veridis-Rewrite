@@ -116,7 +116,7 @@ const ICON_MAP = {
 // 没有对应旧 FA 类名、但插件确实在用的图标补在这里：
 // chevron-up-circle 给酒馆抽屉展开态；link-2 给「词汇映射」入口（避免与已占用的 book-open / languages 重复）；
 // folder-plus-corner 给首页「新建分组」。
-const EXTRA_ICONS = ['chevron-up-circle', 'link-2', 'folder-plus-corner', 'search-check'];
+const EXTRA_ICONS = ['chevron-up-circle', 'link-2', 'folder-plus-corner', 'search-check', 'chevrons-up-down'];
 const names = [...new Set([...Object.values(ICON_MAP), ...EXTRA_ICONS])].sort();
 const missing = names.filter((name) => !fs.existsSync(path.join(SRC, `${name}.svg`)));
 if (missing.length) {
@@ -145,7 +145,7 @@ function toMaskUrl(name) {
 const chunks = [[], [], []];
 names.forEach((name, i) => chunks[i % 3].push(name));
 
-const header = `/* 由 build-icons.mjs 从 lucide-static 生成，勿手改。图标是构建期内联的 data URI，运行时零请求。 */\n:root {\n`;
+const header = `/* 本插件 UI 图标统一使用 Lucide（lucide-static）：由 build-icons.mjs 构建期内联为 data URI，运行时零请求。勿手改，升级请改 ICON_MAP / EXTRA_ICONS 后重新生成。 */\n:root {\n`;
 chunks.forEach((group, idx) => {
     if (!group.length) return;
     const lines = group.map((name) => `    --blai-ico-${name}: ${toMaskUrl(name)};`);
@@ -153,7 +153,7 @@ chunks.forEach((group, idx) => {
 });
 
 const classLines = names.map((name) => `.blai-ico-${name} { --blai-ico: var(--blai-ico-${name}); }`);
-const component = `/* 由 build-icons.mjs 生成，勿手改。所有插件图标统一走 CSS mask，颜色继承 currentColor。 */
+const component = `/* 本插件 UI 图标统一使用 Lucide（lucide-static），由 build-icons.mjs 生成，勿手改。所有图标走 CSS mask，颜色继承 currentColor。 */
 .blai-ico {
     display: inline-block;
     flex: 0 0 auto;

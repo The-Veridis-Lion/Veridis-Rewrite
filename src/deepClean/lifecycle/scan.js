@@ -38,7 +38,7 @@ export async function runDeepCleanScan(options = {}) {
         lifecycle.affectedItemIndexes = [...scanResult.affectedItemIndexes];
         lifecycle.skippedItemIndexes = new Set();
         deepCleanRuntimeState.deepCleanPhase = 'scan-result';
-        logger.info(`[Deep Clean] scan complete items=${scanResult.scannedItemCount} affected=${scanResult.affectedItemCount}`);
+        logger.info(`[深度清理] scan complete items=${scanResult.scannedItemCount} affected=${scanResult.affectedItemCount}`);
         return lifecycle.run;
     } catch (error) {
         lifecycle ||= deepCleanRuntimeState.deepCleanSelection;
@@ -135,7 +135,7 @@ async function processNextDeepCleanBatch(lifecycle, onProgress) {
         const processed = await processDeepCleanBatch(lifecycle, batch, onProgress);
         if (!processed) return null;
         if (processed.reviewItemIndexes.length > 0) return processed;
-        logger.info(`[Deep Clean] skipped unchanged Batch items=${batch.itemIndexes.length}`);
+        logger.info(`[深度清理] skipped unchanged Batch items=${batch.itemIndexes.length}`);
     }
     return null;
 }
@@ -272,7 +272,7 @@ export async function runDeepCleanProgramProcessing(options = {}) {
                 lifecycle.applyResults.push(result);
                 const applied = result.unitResults.filter((unit) => unit.status === 'applied').length;
                 const failed = result.unitResults.length - applied;
-                logger.info(`[Deep Clean] direct apply complete applied=${applied} failed=${failed}`);
+                logger.info(`[深度清理] direct apply complete applied=${applied} failed=${failed}`);
                 if (lifecycle.stopRequested) break;
                 reportBatchProgress(options.onProgress, processed.batch, 'batch-applied', {
                     completedBatchCount: lifecycle.applyResults.length,
@@ -297,7 +297,7 @@ export async function runDeepCleanProgramProcessing(options = {}) {
         if (lifecycle.stopRequested) return null;
         lifecycle.currentReviewSession = session;
         deepCleanRuntimeState.deepCleanPhase = 'review';
-        logger.info(`[Deep Clean] Review Batch sourceChars=${processed.batch.sourceCharacterCount} reviewItems=${session.reviewItemIndexes.length}`);
+        logger.info(`[深度清理] Review Batch sourceChars=${processed.batch.sourceCharacterCount} reviewItems=${session.reviewItemIndexes.length}`);
         startDeepCleanLookahead(lifecycle, options.onLookaheadProgress);
         return session;
     } catch (error) {
@@ -326,7 +326,7 @@ export function requestDeepCleanStop() {
     }
     lifecycle.stopRequested = true;
     markDeepCleanStopped(lifecycle);
-    logger.info(`[Deep Clean] Stop requested phase=${deepCleanRuntimeState.deepCleanPhase}`);
+    logger.info(`[深度清理] Stop requested phase=${deepCleanRuntimeState.deepCleanPhase}`);
     return deepCleanRuntimeState.deepCleanPhase;
 }
 

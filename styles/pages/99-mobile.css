@@ -190,12 +190,11 @@
     }
 
     /* 输入框/文本域/下拉：底色沿用字段令牌（非 AI = 容器色，AI = 控件色），
-       焦点只换常驻边框的颜色，尺寸不随高亮变化。复选框不走这条：否则原生勾会被浅底盖成「空框」。 */
+       焦点高亮由末序 pages/99-field-focus.css 给常驻 1px 边框换色，尺寸不变。
+       复选框不走这条：否则原生勾会被浅底盖成「空框」。 */
     :is(#blai-purifier-popup, .blai-modal-shell) :is(input:not([type="checkbox"]):not(.blai-ai-embedded-field), textarea, select:not(.blai-ai-embedded-field)):is(:focus, :focus-visible) {
-        border-color: var(--blai-field-focus-border) !important;
         background-color: var(--blai-field-bg) !important;
         outline: none !important;
-        box-shadow: none !important;
     }
 
     /* 步骤导航箭头缩到与周围控件同档，不再用放大的 18px 图标。 */
@@ -204,16 +203,6 @@
         line-height: 1;
     }
 
-    @media (hover: hover) {
-        .blai-diff-related-mode .blai-diff-change-anchor:hover {
-            outline: none !important;
-            box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
-        }
-    }
-    .blai-diff-related-mode .blai-diff-change-anchor.is-anchor-selected {
-        outline: none !important;
-        box-shadow: var(--blai-ring-inset) var(--blai-border-highlight) !important;
-    }
 }
 
 /* 手机表面分区：外壳画布色、模块卡容器色；全屏弹窗按一页处理，不叠三层底。 */

@@ -36,7 +36,7 @@
     align-items: center;
     gap: var(--blai-space-8);
     font-size: var(--blai-fs-title) !important;
-    font-weight: var(--blai-weight-bold) !important;
+    font-weight: var(--blai-weight-medium) !important;
     line-height: 1.3 !important;
 }
 
@@ -192,7 +192,7 @@
 
 #blai-rule-edit-modal .blai-edit-modal-title, #blai-subrule-edit-modal .blai-edit-modal-title {
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: 0;
     color: var(--text-main);
 }
@@ -305,7 +305,7 @@
 }
 
 #blai-edit-subrules-container .blai-subrule-preview-source {
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-edit-subrules-container :is(.blai-subrule-preview-replacement, .blai-subrule-remark, .blai-subrule-empty) {

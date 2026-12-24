@@ -21,7 +21,7 @@
 :is(#blai-purifier-popup, #blai-rule-edit-modal) .blai-home-rule-badge[data-blai-mode] {
     color: var(--accent-color);
     background: none;
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 /* ── 规则列表 · 编辑分组弹窗规则行的标签 ──
@@ -48,7 +48,7 @@
     padding-block: var(--blai-space-6);
     background: var(--accent-color);
     color: var(--accent-contrast);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 /* ── 编辑规则弹窗顶栏档位按钮 ──

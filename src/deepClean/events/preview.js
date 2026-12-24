@@ -14,6 +14,8 @@ import { openDeepCleanRevertedModal, closeDeepCleanRevertedModal } from '../view
 import {
     createDeepCleanPreviewSession,
     ensureDeepCleanPreviewEntry,
+    warmProgramPreviewEntries,
+    cancelDeepCleanPreviewWarmup,
     setDeepCleanPreviewFilter,
     setDeepCleanPreviewIncluded,
     stepDeepCleanPreview,
@@ -31,31 +33,45 @@ const loadPreviewEntry = (preview, { retry = false } = {}) => {
     const key = `${preview.mode}:${preview.currentItemIndex}`;
     if (!retry && preview.diffCache.has(key)) {
         preview.loadingKey = null;
+        preview.loadingKind = null;
+        preview.loadingSnapshot = null;
         renderDeepCleanPreview(preview);
         return;
     }
     cancelDeepCleanPreviewRequest(preview);
     preview.changeIndex = 0;
-    const controller = new AbortController();
-    preview.abortController = controller;
-    preview.loadingKey = key;
+    // 重试前先留住旧 entry：ensure 内部会删 cache，否则「保留旧正文」拿不到内容。
+    const previousEntry = preview.diffCache.get(key) || null;
+    preview.loadingKind = previousEntry ? 'refresh' : 'initial';
+    preview.loadingSnapshot = previousEntry;
     const token = ++preview.renderToken;
+    // 正在后台预热的同一条目直接复用在途 Promise，不重复开 worker。
+    const inflight = !retry && preview.mode === 'program' ? preview.prewarmInflight?.get(key) : null;
+    let ownsController = false;
+    let ensurePromise;
+    if (inflight) {
+        ensurePromise = inflight;
+    } else {
+        const controller = new AbortController();
+        preview.abortController = controller;
+        ownsController = true;
+        ensurePromise = ensureDeepCleanPreviewEntry(preview, preview.currentItemIndex, preview.mode, {
+            signal: controller.signal,
+            retry,
+        });
+    }
+    preview.loadingKey = key;
     renderDeepCleanPreview(preview);
-    ensureDeepCleanPreviewEntry(preview, preview.currentItemIndex, preview.mode, {
-        signal: controller.signal,
-        retry,
-    }).then(() => {
+    const settle = (error) => {
         if (token !== preview.renderToken) return;
         preview.loadingKey = null;
-        preview.abortController = null;
+        preview.loadingKind = null;
+        preview.loadingSnapshot = null;
+        if (ownsController) preview.abortController = null;
         renderDeepCleanPreview(preview);
-    }).catch((error) => {
-        if (token !== preview.renderToken) return;
-        preview.loadingKey = null;
-        preview.abortController = null;
-        renderDeepCleanPreview(preview);
-        logger.error('[Deep Clean] preview failed', error);
-    });
+        if (error) logger.error('[深度清理] preview failed', error);
+    };
+    ensurePromise.then(() => settle(null)).catch(settle);
 };
 
 const commitPreviewAndRun = async (preview, runAll) => {
@@ -72,12 +88,13 @@ const commitPreviewAndRun = async (preview, runAll) => {
     if (!await showConfirmModal(`本次将对 ${preview.included.size} 个内容项执行清理并写回正式数据，操作不可撤销。确定执行吗？`, { okText: '执行' })) return;
     try {
         applyDeepCleanPreviewSelection(lifecycle, preview.skipped, preview.aiCache, preview.revertedBlocks);
-        // 执行前取消在途预览：否则 AI 预览回调会在处理进度页上重绘预览。
+        // 执行前取消在途预览与后台预热：否则回调会在处理进度页上重绘预览。
         cancelDeepCleanPreviewRequest(preview);
+        cancelDeepCleanPreviewWarmup(preview);
         lifecycle.previewSession = null;
         startDeepCleanProcessing();
     } catch (error) {
-        logger.error('[Deep Clean] preview commit failed', error);
+        logger.error('[深度清理] preview commit failed', error);
         showToast('清理启动失败，请重试', String(error?.message || error || ''), 'error');
     }
 };
@@ -96,6 +113,8 @@ $(document).off('click', '#blai-deep-clean-preview').on('click', '#blai-deep-cle
     preview.view = 'diff';
     lifecycle.previewSession = preview;
     loadPreviewEntry(preview);
+    // 当前条目由 loadPreviewEntry 负责；其余 program 条目串行预热，不打断当前正文。
+    warmProgramPreviewEntries(preview);
 });
 
 $(document).off('click', '[data-deep-clean-preview-filter-trigger]').on('click', '[data-deep-clean-preview-filter-trigger]', function(event) {
@@ -311,23 +330,16 @@ $(document).off('click', '[data-deep-clean-preview-reverted-open]').on('click', 
     const preview = currentPreviewSession();
     if (!preview) return;
     const entries = listRevertedBlocks(preview);
+    // 取消撤回：就地翻回该块的改写态并重绘预览，不切条目、不滚动定位。
+    // renderDeepCleanPreview 内部会保留 list/document 的 scrollTop，12/123 进度不被打乱。
     openDeepCleanRevertedModal(entries, (entry) => {
         const active = currentPreviewSession();
-        if (!active) return;
+        if (!active) return false;
         const itemIndex = Number(entry.itemIndex);
         const blockIndex = Number(entry.blockIndex);
-        if (active.currentItemIndex !== itemIndex) {
-            active.currentItemIndex = itemIndex;
-            active.changeIndex = 0;
-            loadPreviewEntry(active);
-        }
-        const session = active.diffCache.get(`${active.mode}:${itemIndex}`);
-        const blockIndexes = (session?.session?.reviewItems?.[0]?.blocks || [])
-            .map((block, index) => (block.type === 'diff' ? index : -1))
-            .filter(index => index >= 0);
-        active.changeIndex = Math.max(0, blockIndexes.indexOf(blockIndex));
+        toggleDeepCleanPreviewBlock(active, itemIndex, blockIndex);
         renderDeepCleanPreview(active);
-        requestAnimationFrame(() => locateDeepCleanPreviewChange(active, blockIndex));
+        return true;
     }, async () => {
         // 叉号：关整个深度清理工作区；文案与顶栏叉号的丢弃确认保持一致。
         const phase = deepCleanRuntimeState.deepCleanPhase;
@@ -339,6 +351,11 @@ $(document).off('click', '[data-deep-clean-preview-reverted-open]').on('click', 
             { okText: '关闭' },
         );
         if (!confirmed) return;
+        const active = currentPreviewSession();
+        if (active) {
+            cancelDeepCleanPreviewRequest(active);
+            cancelDeepCleanPreviewWarmup(active);
+        }
         closeDeepCleanRevertedModal();
         closeDeepCleanInitialSelection();
     });
@@ -349,6 +366,7 @@ $(document).off('click', '[data-deep-clean-preview-back]').on('click', '[data-de
     if (!preview) return;
     closeDeepCleanRevertedModal();
     cancelDeepCleanPreviewRequest(preview);
+    cancelDeepCleanPreviewWarmup(preview);
     deepCleanRuntimeState.deepCleanSelection.previewSession = null;
     renderDeepCleanScanResult(preview.run.scanResult);
 });

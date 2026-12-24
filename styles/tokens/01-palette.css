@@ -83,6 +83,9 @@
     /* 交互状态唯一出口：组件层只引用下面这组语义令牌，不再自己调 color-mix。
        hover 中性且只在 @media (hover:hover) 生效；active 双端通用、同色再深一档；
        selected / focus 是持续态，用强调色填充；primary / danger 各自保留色相。 */
+    /* 无反馈底色：用于「展开选择 / 标题入口 / 分组折叠」这类控件——它们靠菜单展开或
+       本身已是文字标签表达状态，不铺悬停/按压底。与四处下拉选择器共用同一语义。 */
+    --blai-state-none: transparent;
     --blai-state-hover-bg: var(--blai-control-bg-hover);
     --blai-state-hover-ink: var(--text-main);
     --blai-state-hover-border: color-mix(in srgb, var(--blai-border-highlight) 32%, var(--border-color) 68%);
@@ -94,9 +97,6 @@
     --blai-state-primary-hover-bg: color-mix(in srgb, var(--accent-color) 94%, #000);
     --blai-state-primary-hover-border: color-mix(in srgb, var(--blai-border-highlight) 88%, var(--text-main) 12%);
     --blai-state-primary-active-bg: color-mix(in srgb, var(--accent-color) 84%, #000);
-    --blai-state-danger-hover-bg: color-mix(in srgb, var(--status-danger) 10%, transparent);
-    --blai-state-danger-hover-solid-bg: color-mix(in srgb, var(--status-danger) 16%, var(--bg-surface));
-    --blai-state-danger-active-bg: color-mix(in srgb, var(--status-danger) 18%, transparent);
     /* 省略号 / 下拉菜单里破坏性操作项（删除 / 移除 / 清空）的文字与图标统一取这个语义色。
        破坏性类只负责把 --blai-menu-item-ink 映射到它，菜单基础规则读变量，避免逐处写 color 被层叠盖回正文色。 */
     --blai-menu-danger-ink: var(--status-danger);

@@ -1,5 +1,6 @@
 /* css-frame-guard: allow .blai-deep-clean-reverted-card-head */
 /* css-frame-guard: allow .blai-deep-clean-reverted-item */
+/* css-frame-guard: allow .blai-deep-clean-reverted-snippet */
 /* 「已撤销改写」独立弹窗：挂在 body 上，与深度清理工作区同一套居中大卡片规格
    （宽 560 / 高 viewport-28 / 手机全屏）。列表区吃掉剩余高度并自行滚动。
    层级必须压过深度清理工作区(--blai-z-modal=10000005)：它本身也是 .blai-modal-shell，
@@ -67,7 +68,7 @@
     box-sizing: border-box;
 }
 
-/* 顶栏与深度清理工作区同构：标题在左、叉号在右，容器色包裹。 */
+/* 顶栏与弹窗容器同底色，只留一条底部分隔线；标题在左、叉号在右。 */
 #blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header {
     min-height: var(--blai-size-58);
     padding: var(--blai-space-12) var(--blai-space-24);
@@ -76,7 +77,7 @@
     justify-content: flex-start;
     gap: var(--blai-space-10);
     border-bottom: var(--blai-border-1) solid var(--border-color);
-    background: var(--bg-surface);
+    background: var(--bg-base);
 }
 #blai-deep-clean-reverted-modal .blai-deep-clean-reverted-close {
     margin-left: auto;
@@ -95,7 +96,7 @@
 #blai-deep-clean-reverted-modal .blai-deep-clean-reverted-header h3 {
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.25;
     white-space: nowrap;
 }
@@ -179,20 +180,17 @@
 }
 }
 
-/* 同一标题只出一张卡片：标题在卡片头，全部改写项收在卡片体内。 */
+/* 同一标题只出一张卡片：标题在卡片头，全部改写项收在卡片体内。
+   整组压平为一层底：卡片与条目都不铺背景块，靠条目分隔线分区，避免框套框。 */
 .blai-deep-clean-reverted-card {
     min-width: 0;
-    padding: var(--blai-space-12);
-    border: var(--blai-border-1) solid var(--blai-border-soft);
-    border-radius: var(--blai-radius-sm);
-    background: var(--bg-surface);
+    padding: 0;
 }
 .blai-deep-clean-reverted-card-head {
     display: flex;
     align-items: center;
     gap: var(--blai-space-6);
-    padding-bottom: var(--blai-space-8);
-    border-bottom: var(--blai-border-1) solid var(--blai-border-soft);
+    padding: var(--blai-space-10) 0 var(--blai-space-6);
     color: var(--accent-ink);
     font-size: var(--blai-fs-control-icon);
 }
@@ -204,7 +202,7 @@
     white-space: nowrap;
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 .blai-deep-clean-reverted-card-count {
     flex: 0 0 auto;
@@ -213,83 +211,85 @@
     font-size: var(--blai-fs-note);
 }
 .blai-deep-clean-reverted-card-body {
-    margin-top: var(--blai-space-8);
     display: flex;
     flex-direction: column;
-    gap: var(--blai-space-8);
+    gap: 0;
 }
 .blai-deep-clean-reverted-item {
     min-width: 0;
-    padding: var(--blai-space-8) var(--blai-space-10);
-    border-radius: var(--blai-radius-sm);
-    background: var(--bg-base);
+    padding: var(--blai-space-10) 0;
+    border-top: var(--blai-border-1) solid var(--blai-border-soft);
 }
+/* 单行：序号弱化后与改写内容同排，查看片段 / 取消撤回成组靠右。 */
 .blai-deep-clean-reverted-item-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--blai-space-6);
 }
-.blai-deep-clean-reverted-index {
-    flex: 0 0 auto;
-    width: var(--blai-size-20);
-    height: var(--blai-size-20);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--blai-radius-full);
-    background: color-mix(in srgb, var(--blai-diff-source-manual-color) 16%, transparent);
-    color: var(--blai-diff-source-manual-color);
-    font-size: var(--blai-fs-note);
-    font-variant-numeric: tabular-nums;
-}
-.blai-deep-clean-reverted-locate {
-    flex: 0 0 auto;
+.blai-deep-clean-reverted-actions {
     display: inline-flex;
     align-items: center;
     gap: var(--blai-space-2);
-    min-height: var(--blai-size-28);
-    padding: 0 var(--blai-space-6);
+    margin-left: auto;
+}
+.blai-deep-clean-reverted-index {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-variant-numeric: tabular-nums;
+}
+/* 纯图标操作：28px 方形命中区，图标居中，无文案无边框、不铺常驻底色。 */
+.blai-deep-clean-reverted-view,
+.blai-deep-clean-reverted-unrevert {
+    flex: 0 0 auto;
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 0;
     border-radius: var(--blai-radius-sm);
     background: transparent;
     color: var(--text-secondary);
-    font-size: var(--blai-fs-note);
+    font-size: var(--blai-fs-control-icon);
     cursor: pointer;
-}@media (hover: hover) {
+}
+@media (hover: hover) {
 
-.blai-deep-clean-reverted-locate:hover {
+.blai-deep-clean-reverted-view:hover,
+.blai-deep-clean-reverted-unrevert:hover {
     background: var(--blai-state-hover-bg);
     color: var(--blai-state-hover-ink);
 }
 }
-.blai-deep-clean-reverted-texts {
-    margin-top: var(--blai-space-6);
-    display: flex;
-    flex-direction: column;
-    gap: var(--blai-space-4);
-}
-.blai-deep-clean-reverted-text {
-    display: flex;
-    align-items: baseline;
-    gap: var(--blai-space-6);
+/* 改写样式：删除线原文 + 替换文本，del/ins 走 12-diff-change.css 同源样式。 */
+.blai-deep-clean-reverted-original {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--text-main);
     font-size: var(--blai-fs-deep-preview-body);
     line-height: 1.6;
-}
-.blai-deep-clean-reverted-label {
-    flex: 0 0 auto;
-    color: var(--text-secondary);
-    font-size: var(--blai-fs-note);
-}
-.blai-deep-clean-reverted-value {
-    min-width: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
-.blai-deep-clean-reverted-value.is-new {
-    color: var(--blai-diff-source-ai-color);
-    text-decoration: line-through;
+/* 展开片段：逐句口径，改写处带样式，前后各一句上下文用次要色，整句内联不单独成段。
+   去掉背景块，改为缩进 + 左侧强调色竖线，靠位置而非色块表达「这是上下文」。 */
+.blai-deep-clean-reverted-snippet {
+    min-width: 0;
+    margin-top: var(--blai-space-6);
+    margin-left: var(--blai-space-10);
+    padding-left: var(--blai-space-10);
+    border-left: var(--blai-border-2) solid var(--blai-border-highlight);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-deep-preview-body);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
-.blai-deep-clean-reverted-value.is-old {
-    color: var(--text-main);
+.blai-deep-clean-reverted-ctx {
+    color: var(--text-secondary);
+}
+.blai-deep-clean-reverted-snippet[hidden] {
+    display: none;
 }

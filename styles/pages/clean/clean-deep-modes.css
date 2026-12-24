@@ -54,7 +54,7 @@
 
 #blai-deep-clean-workspace .blai-deep-clean-mode-copy strong {
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-mode-option input:checked + .blai-deep-clean-mode-copy strong {
@@ -93,7 +93,7 @@
 #blai-deep-clean-workspace .blai-deep-clean-resource-header h3 {
     margin: 0;
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: 0;
 }
 
@@ -145,7 +145,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-resource-panel > .blai-deep-clean-search-field {
@@ -159,23 +159,20 @@
     height: var(--blai-size-34);
     display: flex;
     align-items: center;
-    /* 默认无边框：焦点态由下方 :focus-within 单独给一圈高亮，
-       避免与内层 input 的 focus 内描边叠成两条线。 */
+    /* 完全无边框、无底色：焦点内描边与框体底色都会留下矩形边缘，
+       这里只留图标与占位符标识输入区，光标即焦点反馈。 */
     border: 0;
     border-radius: var(--blai-radius-10);
-    background: var(--bg-surface);
+    background: var(--blai-surface-none);
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-search-field:focus-within {
-    box-shadow: var(--blai-ring-inset) var(--blai-border-highlight);
-}
-
-/* 关掉全局 input:focus 的内描边，焦点信号只由外层搜索框给出一层。 */
+/* 关掉全局 input:focus 的内描边，不让它重新画出边框。 */
 #blai-deep-clean-workspace .blai-deep-clean-search-field .blai-deep-clean-input:focus {
     box-shadow: none !important;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-search-field i {
+/* 只定位框内左侧搜索图标；清除按钮里的图标由按钮自身定位。 */
+#blai-deep-clean-workspace .blai-deep-clean-search-field > i {
     position: absolute;
     left: var(--blai-space-10);
     top: 50%;
@@ -189,11 +186,43 @@
     width: 100%;
     height: 100%;
     min-width: 0;
-    padding: 0 var(--blai-space-10) 0 var(--blai-size-34);
+    padding: 0 var(--blai-size-34) 0 var(--blai-size-34);
     border: 0;
-    /* 与外框同圆角：焦点高亮画在外层 search-field 上，圆角保持一致。 */
+    /* 去掉 type=search 的原生 searchfield 外观，避免两侧残留系统绘制的边。 */
+    appearance: none;
+    -webkit-appearance: none;
     border-radius: var(--blai-radius-10);
-    background: var(--bg-surface);
+    background: var(--blai-surface-none);
+}
+
+/* 隐藏 type=search 的原生灰底叉号，只保留下面与搜索图标同色的 Lucide 叉号。 */
+#blai-deep-clean-workspace .blai-deep-clean-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none !important;
+}
+
+/* 框内叉号：默认与搜索图标同为次级文字色，有内容才出现。 */
+#blai-deep-clean-workspace .blai-deep-clean-search-clear {
+    position: absolute;
+    top: 50%;
+    right: var(--blai-space-6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-control-icon);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-input:not(:placeholder-shown) + .blai-deep-clean-search-clear {
+    display: inline-flex;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-resource-summary {
@@ -303,7 +332,7 @@
 #blai-deep-clean-workspace .blai-deep-clean-choice-title {
     color: var(--text-main);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-choice-meta {

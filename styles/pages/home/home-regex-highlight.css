@@ -160,7 +160,7 @@
     color: var(--text-main);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: 0.04em;
 }
 
@@ -295,7 +295,7 @@
 
 .blai-regex-replace-ins {
     color: var(--status-success);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-regex-replace-hint {
@@ -337,20 +337,22 @@
     box-sizing: border-box;
 }
 
+/* 图形用原生 textarea 同款右下角三道斜线（内联 SVG mask，不走图标 token）；命中区仍是整个 16px 手柄。 */
 .blai-regex-test-resize-handle::after {
     content: '';
     position: absolute;
-    right: 3px;
-    bottom: 3px;
-    width: 8px;
-    height: 8px;
-    border-right: var(--blai-border-2) solid var(--text-secondary);
-    border-bottom: var(--blai-border-2) solid var(--text-secondary);
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    background-color: var(--text-secondary);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 11 11 4M7 11 11 7M10 11 11 10' stroke='black' stroke-width='1.2' fill='none' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4 11 11 4M7 11 11 7M10 11 11 10' stroke='black' stroke-width='1.2' fill='none' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
     opacity: .72;
 }
 
 .blai-regex-test-resize-handle.is-resizing::after {
-    border-color: var(--accent-color);
+    background-color: var(--accent-color);
 }
 
 /* 命中时字段底色仍与查找框一致，不切成透明：高亮层在 DOM 中排在输入框之后，
@@ -549,7 +551,7 @@
     background: var(--accent-color) !important;
     color: var(--accent-contrast) !important;
     font-size: var(--blai-fs-body) !important;
-    font-weight: var(--blai-weight-bold) !important;
+    font-weight: var(--blai-weight-medium) !important;
     letter-spacing: 0 !important;
     box-shadow: none !important;
 }@media (hover: hover) {

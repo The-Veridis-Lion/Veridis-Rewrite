@@ -39,17 +39,10 @@
     text-align: left;
     cursor: pointer;
     box-sizing: border-box;
-}@media (hover: hover) {
-
-
-/* AI 连接复合字段整块共用底色，触发器不接 hover，避免字段出现局部提亮。 */
-.blai-native-select-trigger:not(.blai-ai-compound-control .blai-native-select-trigger):hover {
-    background: var(--blai-field-bg-hover);
-    border-color: var(--blai-border-highlight);
-}
 }
 
-/* 下拉触发器本身不做点击高亮：只有它内部的图标按钮需要反馈。
+/* 下拉触发器本身不做悬停或点击高亮：这类控件是“展开选择”，不是即时动作按钮；
+   主流做法是让菜单展开本身成为反馈，不给触发器叠底色或描边。只有它内部的图标按钮需要反馈。
    同时压掉浏览器在 :focus 上补的蓝色轮廓，避免看起来像被截断的字段边框。 */
 .blai-native-select-trigger:focus,
 .blai-native-select-trigger:focus-visible,

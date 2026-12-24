@@ -4,10 +4,12 @@
 import { createAiSettingsCore } from './settingsEvents/core.js';
 import { bindAiSettingHandlers } from './settingsEvents/bindings.js';
 import { bindAiPromptGuide } from './promptGuide.js';
+import { bindAdditionalFieldsResize } from './settingsEvents/additionalFieldsResize.js';
 
 export function bindAiSettingsEvents() {
     const core = createAiSettingsCore();
     bindAiSettingHandlers(core);
     bindAiPromptGuide();
+    bindAdditionalFieldsResize();
     return core;
 }

@@ -9,15 +9,19 @@ export const diffRuntimeState = {
     diffRelatedRuleMode: false,
     diffPickMode: false,
     // 改写来源筛选与逐条定位：会话内状态，不持久化（跟随每次打开弹窗重建）。
-    // 筛选口径见 sourceFilter.js：enabled 只管面板展开，selected 才决定渲染哪些来源。
+    // 筛选口径见 sourceFilter.js：enabled＝有无选中分类（决定渲染与漏斗高亮），
+    // panelOpen 只管浮层开合，两者解耦；收起浮层不清空选中。
     diffFilterEnabled: false,
+    diffFilterPanelOpen: false,
     diffSelectedSources: [],
     diffNavIndex: -1,
-    // 搜索态：第二行与常态/撤回态互斥。query 只在会话内有效，重开弹窗清空。
+    // 搜索态：只切换第二行常态/搜索槽；与撤回、筛选互不排斥。query 只在会话内有效，重开弹窗清空。
     diffSearchMode: false,
     diffSearchQuery: '',
     diffSearchIndexes: [],
     diffSearchIndex: -1,
+    // 仅显示匹配：开（默认）时隐藏无命中块，关时只加高亮、保留全部正文。会话内状态。
+    diffOnlyMatches: true,
 };
 
 export function getCurrentDiffIndex() {
@@ -41,12 +45,14 @@ export function resetDiffRuntimeState() {
     diffRuntimeState.diffRelatedRuleMode = false;
     diffRuntimeState.diffPickMode = false;
     diffRuntimeState.diffFilterEnabled = false;
+    diffRuntimeState.diffFilterPanelOpen = false;
     diffRuntimeState.diffSelectedSources = [];
     diffRuntimeState.diffNavIndex = -1;
     diffRuntimeState.diffSearchMode = false;
     diffRuntimeState.diffSearchQuery = '';
     diffRuntimeState.diffSearchIndexes = [];
     diffRuntimeState.diffSearchIndex = -1;
+    diffRuntimeState.diffOnlyMatches = true;
 }
 
 export function getDiffComparisonForMessage(index, section) {

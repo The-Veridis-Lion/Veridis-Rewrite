@@ -61,7 +61,7 @@
     color: var(--text-main);
     font: inherit;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 /* 提交预览是独立主操作，与深度清理等底栏主按钮共用 --blai-modal-btn-* 令牌：

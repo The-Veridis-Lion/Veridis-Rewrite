@@ -1,35 +1,86 @@
 /* css-frame-guard: allow .blai-diff-search-hit */
 /* css-frame-guard: allow .blai-diff-filter-panel */
-/* 净化对比顶栏：第二行（常态 / 搜索）仍互斥；撤回所选独立成第三行，
-   常驻吸顶组里、只在撤回态放出，第二行的计数与导航箭头始终可见不被覆盖。
-   槽本身只负责显示切换，几何与控件尺寸沿用 00-diff / 01-diff-polish 的令牌。 */
+/* 净化对比顶栏最多三行：标题、工具行、搜索行。
+   第二行常态控件不随搜索态换槽，来源图例、改写项计数与搜索入口始终原位；
+   搜索命中计数与前后箭头放进第三行搜索框，不再顶掉第二行改写项计数。
+   撤回所选改到底部固定条，不占顶栏行；搜索行是吸顶组里的常规行，整行即搜索框。 */
+#blai-diff-modal .blai-diff-toolbar {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
 #blai-diff-modal .blai-diff-toolbar-slot {
     display: flex;
     align-items: center;
     gap: var(--blai-modal-head-toolbar-gap);
+    flex: 1 1 auto;
     min-width: 0;
-    width: 100%;
+    width: auto;
 }
 
-#blai-diff-modal .blai-diff-toolbar-search,
-#blai-diff-modal .blai-diff-toolbar-pick {
+/* 撤回所选固定条：正文下方、卡片内部的常规 flex 项，不覆盖内容也不占吸顶行。
+   只在勾选态由 .blai-diff-pick-bar-open 放出；搜索、筛选与它完全解耦。 */
+#blai-diff-modal .blai-diff-pick-footer {
     display: none;
+    align-items: center;
+    gap: var(--blai-modal-head-control-gap);
+    flex: 0 0 auto;
+    padding: var(--blai-space-8) var(--blai-modal-head-pad-x);
+    background: var(--bg-surface);
+    color: var(--text-main);
 }
 
-#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='search'] .blai-diff-toolbar-normal {
-    display: none;
-}
-
-#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='search'] .blai-diff-toolbar-search {
+#blai-diff-modal.blai-diff-pick-bar-open .blai-diff-pick-footer {
     display: flex;
 }
 
-/* 撤回条是工具行的兄弟节点，不再挤占第二行；模式属性挂在工具行上，用相邻兄弟选择器放出。 */
-#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='pick'] + .blai-diff-toolbar-pick {
-    display: flex;
+#blai-diff-modal .blai-diff-pick-footer .blai-diff-pick-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
 }
 
-/* 搜索框外层承担伸缩；清除叉号绝对定位在框内右侧，视觉上只留一个“内部叉号”。 */
+#blai-diff-modal .blai-diff-pick-footer :is(.blai-diff-pick-confirm, #blai-diff-pick-cancel) {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* 第三行只在搜索时放出；本身不浮在正文上，随吸顶组一起固定。 */
+#blai-diff-modal .blai-diff-third-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-modal-head-control-gap);
+    min-width: 0;
+}
+
+#blai-diff-modal .blai-diff-third-row[hidden] {
+    display: none;
+}
+
+/* 整行就是搜索控件：不画边框，只用容器底色与顶栏分层；
+   焦点不额外改底色或描边。内部输入框、清除叉、计数与复选框都不再描边。 */
+#blai-diff-modal .blai-diff-search-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-modal-head-control-gap);
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+#blai-diff-modal .blai-diff-search-row[hidden] {
+    display: none;
+}
+
+/* 搜索框外层承担伸缩；清除叉贴框内右侧，不自带描边。 */
 #blai-diff-modal .blai-diff-search-field {
     position: relative;
     display: flex;
@@ -37,29 +88,38 @@
     min-width: 0;
 }
 
-/* 搜索框：单行输入，宽度自适应占满剩余空间；外观与工具行控件同档。 */
-#blai-diff-modal .blai-diff-search-input {
+/* 内部输入框只是一段可编辑文字：无边框、无底色、无圆角贴片、无焦点环。
+   焦点信号由外层整行边框给出，避免「搜索框里再套一个搜索框」。 */
+#blai-diff-modal .blai-diff-search-row input.blai-diff-search-input[type='search'] {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    height: var(--blai-diff-head-control, var(--blai-size-28));
+    height: var(--blai-diff-head-control);
     margin: 0;
     padding: 0 var(--blai-space-24) 0 var(--blai-space-8);
-    border: var(--blai-border-1) solid var(--border-color);
-    border-radius: var(--blai-radius-sm);
-    background: var(--bg-surface);
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+    background: var(--blai-surface-none);
     color: var(--text-main);
     font: inherit;
     font-size: var(--blai-fs-body);
     line-height: 1;
 }
 
+#blai-diff-modal .blai-diff-search-row input.blai-diff-search-input[type='search']:focus,
+#blai-diff-modal .blai-diff-search-row input.blai-diff-search-input[type='search']:focus-visible {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+}
+
 #blai-diff-modal .blai-diff-search-input::placeholder {
     color: var(--text-secondary);
 }
 
-/* 隐藏 type=search 的原生灰底叉号，只保留下面自绘的 Lucide 叉号，避免框内出现两个叉号。
-   只写 appearance:none 在部分 Chrome 版本仍会露出原生叉号，必须同时 display:none。 */
+/* 隐藏 type=search 的原生灰底叉号，只保留下面自绘的 Lucide 叉号，避免框内出现两个叉号。 */
 #blai-diff-modal .blai-diff-search-input::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
@@ -74,12 +134,13 @@
     display: none;
     align-items: center;
     justify-content: center;
-    width: var(--blai-size-28);
-    height: var(--blai-size-28);
+    width: var(--blai-diff-head-control);
+    height: var(--blai-diff-head-control);
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--text-main);
+    /* 与框内占位符同色；搜索按钮在顶栏另有强调态，框内叉号保持安静。 */
+    color: var(--text-secondary);
     font-size: var(--blai-fs-control-icon);
     transform: translateY(-50%);
     cursor: pointer;
@@ -89,6 +150,36 @@
     display: inline-flex;
 }
 
+/* 命中计数与前后箭头留在第三行搜索框右端；手机端压回统一控件档，不被 40px 触摸档撑宽。 */
+#blai-diff-modal .blai-diff-search-nav {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+#blai-diff-modal .blai-diff-search-nav .blai-diff-nav-btn {
+    width: var(--blai-diff-head-control);
+    height: var(--blai-diff-head-control);
+}
+
+/* 仅显示匹配：搜索框右端的开关，与命中计数同处一行；复选框走插件自绘 token。 */
+#blai-diff-modal .blai-diff-only-matches {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    flex: 0 0 auto;
+    white-space: nowrap;
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    cursor: pointer;
+}
+
+/* 「仅匹配」用 hidden 属性翻块可见性；作者样式的 display:block/flex 会盖过 UA 的
+   [hidden]{display:none}，片段/全文/兜底子节点都可能带 display，这里用双 ID 特异性压回。 */
+#blai-diff-modal #blai-diff-modal-content [hidden] {
+    display: none;
+}
+
 /* 搜索命中：字符级 <mark> 淡底，正文任意文字都能命中，不再只描整个改写项。 */
 #blai-diff-modal .blai-diff-search-hit {
     background-color: color-mix(in srgb, var(--accent-color) 18%, transparent);
@@ -96,8 +187,14 @@
     border-radius: var(--blai-radius-4);
 }
 
-/* 命中处的逐条定位：单层描边压在 mark 上，与命中淡底叠加成当前落点。 */
-#blai-diff-modal .blai-diff-search-hit.blai-diff-nav-current {
+/* 搜索态隐藏改写项总计数与上下箭头：只保留第三行命中计数，避免两套口径并列误读。
+   退出搜索由 data-blai-diff-mode 复位，来源图例与搜索/筛选入口保持原位。 */
+#blai-diff-modal .blai-diff-toolbar[data-blai-diff-mode='search'] .blai-diff-toolbar-normal .blai-diff-nav {
+    display: none;
+}
+
+/* 命中处的逐条定位：独立高亮 class，不与改写项定位共用，互不覆盖。 */
+#blai-diff-modal .blai-diff-search-hit.blai-diff-search-current {
     outline: var(--blai-border-1) solid var(--blai-border-highlight);
     outline-offset: 0;
 }
@@ -110,7 +207,9 @@
     line-height: 1.6;
 }
 
-/* 筛选面板改为锚在吸顶组右下的浮层：展开不占布局高度，正文不被推走。 */
+/* 筛选面板仍锚在吸顶组右下的浮层：展开不占布局高度，正文不被推走。
+   第三行已计入吸顶组高度，top:100% 自然落在整组下方，不需要额外错开量。
+   背景用实色容器底，不透光、不做毛玻璃，避免下方正文干扰选项辨识。 */
 #blai-diff-modal .blai-diff-filter-panel:not([hidden]) {
     position: absolute;
     top: 100%;
@@ -130,11 +229,12 @@
     gap: var(--blai-modal-head-toolbar-gap);
 }
 
-#blai-diff-modal .blai-diff-toolbar-pick {
-    flex-wrap: wrap;
+#blai-diff-modal .blai-diff-third-row {
+    gap: var(--blai-modal-head-control-gap);
 }
 
-#blai-diff-modal .blai-diff-search-input {
+#blai-diff-modal .blai-diff-search-row input.blai-diff-search-input[type='search'] {
     font-size: var(--blai-fs-note);
 }
+
 }

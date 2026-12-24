@@ -1,4 +1,5 @@
 /* 首页：页头、预设下拉、工具栏、批量面板、规则卡。与 02-home.css（弹窗）按页面 / 弹窗分区，保持合并顺序相邻。 */
+/* css-frame-guard: allow #blai-batch-toggle */
 /* css-frame-guard: allow .blai-home-toolbar-button */
 /* css-frame-guard: allow .blai-home-card-menu-toggle */
 /* css-frame-guard: allow .blai-home-dataset */
@@ -175,14 +176,7 @@
     color: var(--blai-menu-item-ink, var(--blai-state-selected-ink));
     font-weight: var(--blai-dropdown-item-weight);
 }
-@media (hover: hover) {
-
-
-/* 悬停只改文字色：底色已被强声明写死，这里再加一条强声明只会把层叠搞得更硬。 */
-#blai-purifier-popup .blai-home-preset-select:hover {
-    color: var(--blai-state-hover-ink);
-}
-}
+/* 预设触发器是文本型“展开选择”控件：不加悬停/点击高亮，菜单展开本身就是反馈。 */
 
 #blai-purifier-popup .blai-home-preset-select:focus-visible {
     outline: none;
@@ -249,7 +243,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.2;
 }
 
@@ -294,6 +288,13 @@
     background: var(--blai-state-selected-bg);
     color: var(--blai-state-selected-ink);
     border-radius: var(--blai-highlight-radius);
+}
+
+/* 「批量编辑」是模式开关，不是筛选选中态：持续高亮用中性按压色，
+   不用强调色，避免整排动作里只有它显眼。放在通用 active 之后保证覆盖。 */
+#blai-purifier-popup #blai-batch-toggle.blai-active {
+    background: var(--blai-state-active-bg);
+    color: var(--text-main);
 }
 
 /* 批量面板只留五个动作：不再嵌套卡片，也不放说明行；底部留一档窄白。
@@ -491,7 +492,7 @@
     white-space: nowrap;
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 @media (max-width: 600px) {
@@ -507,7 +508,7 @@
     background: var(--bg-surface);
     color: var(--accent-ink);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.2;
 }
 

@@ -26,6 +26,7 @@ import { bindFeedbackEvents, openFeedbackPage } from './feedback/events.js';
 import { bindInfoPopoverEvents } from './ui/infoPopover.js';
 import { bindCleanMobileTabs } from './ui/cleanMobileTabs.js';
 import { bindTourEvents, offerMainTourFirstUse } from './ui/tour.js';
+import { autoCheckForUpdates } from './update/status.js';
 
 export function bindEvents() {
     const { extension_settings, saveSettingsDebounced, eventSource } = getAppContext();
@@ -43,6 +44,9 @@ export function bindEvents() {
         } else {
             showResponsivePage('overview');
         }
+        // 恢复上次页时若停在工具页，click 委托不会触发，这里补一次自动检查；
+        // autoCheckForUpdates 内部按会话去重，与点击入口不会重复发请求。
+        if ($('#blai-purifier-popup').attr('data-active-page') === 'tools') void autoCheckForUpdates();
         renderTags();
         renderScopeTagsModal();
     };
@@ -74,6 +78,7 @@ export function bindEvents() {
         showResponsivePage(pageId);
         if (pageId === 'clean') renderScopeTagsModal();
         if (pageId === 'feedback') openFeedbackPage('runtime-log');
+        if (pageId === 'tools') void autoCheckForUpdates();
     });
 
     $(document).off('click', '#blai-purifier-popup [data-blai-click-proxy]').on('click', '#blai-purifier-popup [data-blai-click-proxy]', function(e) {

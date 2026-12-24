@@ -58,16 +58,29 @@
     overflow: hidden;
 }
 
+/* 卡片背景压过通用 .blai-modal-card 的容器色；实测 ID 选择器普通声明仍读回容器色。 */
+#blai-rule-search-modal > .blai-rule-search-card {
+    background-color: var(--bg-base) !important;
+}
+
+/* 顶栏只有搜索行；顶栏与命中卡片同用容器色。 */
 .blai-rule-search-header {
     display: flex;
-    align-items: center;
-    gap: var(--blai-space-10);
-    /* 顶栏留白与大弹窗同源；卡片不再另给一层，避免叠加。 */
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--blai-space-6);
     padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
-    border-bottom: var(--blai-border-1) solid var(--border-color);
+    background: var(--bg-surface);
     flex-shrink: 0;
 }
 
+.blai-rule-search-head-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+}
+
+/* 弹窗顶栏左侧返回箭头：与其余三处同走导航强调档 + icon-row 对齐 token。 */
 .blai-rule-search-back {
     flex: 0 0 var(--blai-size-34);
     min-width: var(--blai-size-34);
@@ -75,7 +88,11 @@
     min-height: var(--blai-size-34);
     height: var(--blai-size-34);
     padding: 0;
+    display: inline-grid;
+    place-items: var(--blai-icon-row-align) var(--blai-icon-row-align);
     color: var(--text-main);
+    font-size: var(--blai-icon-fs-emphasis);
+    line-height: var(--blai-icon-row-line-height);
 }
 
 .blai-rule-search-field {
@@ -128,7 +145,8 @@
     min-height: var(--blai-size-28);
     height: var(--blai-size-28);
     padding: 0;
-    color: var(--text-main);
+    /* 与框内搜索图标同色，输入后叉号才不显得比占位符重一档。 */
+    color: var(--text-secondary);
     font-size: var(--blai-fs-control-icon);
 }@media (hover: hover) {
 
@@ -139,49 +157,12 @@
 }
 }
 
-.blai-rule-search-scope {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--blai-space-6);
-    padding: var(--blai-space-18) var(--blai-space-16) var(--blai-space-14);
-    flex-shrink: 0;
-}
-
-.blai-rule-search-scope-item {
-    min-height: var(--blai-size-28);
-    padding: 0 var(--blai-space-12);
-    display: inline-flex;
-    align-items: center;
-    border: var(--blai-border-1) solid var(--border-color);
-    border-radius: var(--blai-radius-sm);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
-    cursor: pointer;
-    white-space: nowrap;
-}@media (hover: hover) {
-
-
-.blai-rule-search-scope-item:hover {
-    color: var(--blai-state-hover-ink) !important;
-    border-color: var(--blai-state-hover-border-strong) !important;
-}
-}
-
-.blai-rule-search-scope-item.is-active {
-    background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface));
-    border-color: var(--blai-border-highlight);
-    color: var(--text-main);
-}
-
 .blai-rule-search-body {
     flex: 1 1 auto;
     min-height: var(--blai-size-320);
     padding: var(--blai-space-16);
     overflow-y: auto;
-    background: color-mix(in srgb, var(--text-main) 2%, transparent);
+    background: transparent;
 }
 
 .blai-rule-search-empty {
@@ -202,7 +183,7 @@
 
 .blai-rule-search-empty-title {
     font-size: var(--blai-fs-hero);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     color: var(--text-main);
 }
 
@@ -223,18 +204,18 @@
     color: var(--accent-color);
     border-radius: var(--blai-radius-3);
     padding: 0 var(--blai-space-2);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-rule-search-result-card {
     background: var(--bg-surface);
-    border: var(--blai-border-1) solid var(--border-color);
+    border: 0;
     border-radius: var(--blai-radius-lg);
     padding: var(--blai-space-12);
     display: flex;
     flex-direction: column;
     gap: var(--blai-space-6);
-    box-shadow: var(--blai-shadow-sm);
+    box-shadow: none;
 }
 
 .blai-rule-search-result-card.blai-is-disabled {
@@ -248,6 +229,7 @@
     gap: var(--blai-space-10);
 }
 
+/* 第一行：文件夹图标 + 分组名（省略）+ 语法标签，标签跟在分组名后面。 */
 .blai-rule-search-result-group {
     display: inline-flex;
     align-items: center;
@@ -255,8 +237,15 @@
     min-width: 0;
     color: var(--text-secondary);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.4;
+}
+
+.blai-rule-search-result-group-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .blai-rule-search-menu-wrap {
@@ -336,6 +325,7 @@
 .blai-rule-search-result-preview .blai-target {
     flex: 0 1 38%;
     min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -367,9 +357,13 @@
 }
 
 .blai-rule-search-header {
-    gap: var(--blai-space-8);
+    gap: var(--blai-space-4);
     /* 同上：顶栏留白只有这一处来源。 */
     padding: var(--blai-modal-head-pad-y) var(--blai-modal-head-pad-x);
+}
+
+.blai-rule-search-head-row {
+    gap: var(--blai-space-8);
 }
 
 .blai-rule-search-back {
@@ -411,40 +405,6 @@
 .blai-rule-search-result-card {
     padding: var(--blai-space-12);
     border-radius: var(--blai-radius-lg);
-}
-
-/* 手机端搜索详情改为两行网格：查找词与替换词各占一整列，长文本自动换行。
-   旧版把替换词压在 38% 窄列里，中文逐字折成竖排，读不出到底替换成了什么。 */
-.blai-rule-search-result-preview {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: var(--blai-space-4) var(--blai-space-8);
-    font-size: var(--blai-fs-body);
-}
-.blai-rule-search-result-preview .blai-tag {
-    grid-column: 1;
-    grid-row: 1;
-}
-.blai-rule-search-result-preview .blai-source {
-    grid-column: 2;
-    grid-row: 1;
-}
-.blai-rule-search-result-preview .blai-arrow {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: center;
-}
-.blai-rule-search-result-preview .blai-target {
-    grid-column: 2;
-    grid-row: 2;
-}
-.blai-rule-search-result-preview :is(.blai-source, .blai-target) {
-    white-space: normal;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    text-overflow: clip;
 }
 
 .blai-rule-search-menu {

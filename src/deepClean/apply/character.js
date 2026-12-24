@@ -9,7 +9,7 @@ async function readCharacter(fetchImpl, context, characterKey) {
         context,
         '/api/characters/get',
         { avatar_url: characterKey },
-        `Deep Clean Character read failed for ${characterKey}`,
+        `深度清理 Character read failed for ${characterKey}`,
     );
     if (!isRecord(character) || !isRecord(character.data)) {
         throw new Error(`角色卡数据无效：${characterKey}`);
@@ -112,7 +112,7 @@ export async function syncEmbeddedWorldBookEntries(fetchImpl, context, worldBook
             contextSnapshot,
             '/api/characters/merge-attributes',
             { avatar: characterKey, data: { character_book: { entries } } },
-            `Deep Clean bound World Book sync failed for ${characterKey}`,
+            `深度清理 bound World Book sync failed for ${characterKey}`,
         );
         const verified = await readCharacter(fetchImpl, contextSnapshot, characterKey);
         const verifiedEntries = verified.data.character_book?.entries;
@@ -169,7 +169,7 @@ export async function applyCharacterUnit(fetchImpl, context, characterKey, chang
         context,
         '/api/characters/merge-attributes',
         update,
-        `Deep Clean Character save failed for ${characterKey}`,
+        `深度清理 Character save failed for ${characterKey}`,
     );
     const verified = await readCharacter(fetchImpl, context, characterKey);
     for (const change of changes) {

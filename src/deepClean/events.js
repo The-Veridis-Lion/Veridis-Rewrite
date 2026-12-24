@@ -38,12 +38,14 @@ import {
     renderDeepCleanPreview,
     renderDeepCleanScanResult,
     showInitialSelectionError,
+    refreshDeepCleanResourceLists,
 } from './view.js';
 import { bindDeepCleanPreviewEvents } from './events/preview.js';
+import { cancelDeepCleanPreviewWarmup } from './preview.js';
 
 export function bindDeepCleanEvents() {
 const showReviewError = (error) => {
-    logger.error('[Deep Clean] Review comparison failed', error);
+    logger.error('[深度清理] Review comparison failed', error);
     if (getDeepCleanReviewSession()) requestDeepCleanStop();
     showInitialSelectionError(error);
 };
@@ -75,7 +77,7 @@ const updateDeepCleanFinalSelection = (kind, value, checked) => {
     const next = checked
         ? (current.includes(value) ? current : [...current, value])
         : current.filter((item) => item !== value);
-    renderDeepCleanSelection(setDeepCleanFinalSelection(kind, next));
+    refreshDeepCleanResourceLists(setDeepCleanFinalSelection(kind, next));
 };
 
 $(document).off('click', '#blai-deep-clean-btn').on('click', '#blai-deep-clean-btn', async () => {
@@ -95,7 +97,7 @@ $(document).off('click', '#blai-deep-clean-btn').on('click', '#blai-deep-clean-b
     try {
         renderDeepCleanSelection(await startDeepCleanRun());
     } catch (error) {
-        logger.error('[Deep Clean] 读取 Initial Selection 资源失败', error);
+        logger.error('[深度清理] 读取 Initial Selection 资源失败', error);
         showInitialSelectionError(error);
     }
 });
@@ -119,6 +121,8 @@ const confirmDiscardDeepClean = (action = 'close') => {
 
 $(document).off('click', '#blai-deep-clean-close').on('click', '#blai-deep-clean-close', async function() {
     if ($(this).hasClass('blai-deep-clean-header-icon') && !await confirmDiscardDeepClean()) return;
+    const preview = deepCleanRuntimeState.deepCleanSelection?.previewSession;
+    if (preview) cancelDeepCleanPreviewWarmup(preview);
     closeDeepCleanInitialSelection();
 });
 
@@ -134,7 +138,7 @@ $(document).off('click', '#blai-deep-clean-scan').on('click', '#blai-deep-clean-
         if (run?.scanResult) renderDeepCleanScanResult(run.scanResult);
         else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') handleDeepCleanStopped();
     } catch (error) {
-        logger.error('[Deep Clean] scan failed', error);
+        logger.error('[深度清理] scan failed', error);
         showInitialSelectionError(error);
     }
 });
@@ -150,7 +154,7 @@ const startDeepCleanProcessing = async () => {
         else if (deepCleanRuntimeState.deepCleanPhase === 'stopped') handleDeepCleanStopped();
         else showToast('清理未能启动，请重试', undefined, 'warning');
     } catch (error) {
-        logger.error('[Deep Clean] Batch processing failed', error);
+        logger.error('[深度清理] Batch processing failed', error);
         showInitialSelectionError(error);
     }
 };
@@ -255,7 +259,7 @@ $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean
         else if (result?.nextSession) renderDeepCleanReview(result.nextSession, getDeepCleanLookaheadProgress());
         else if (result?.complete) renderDeepCleanComplete(result.summary);
     } catch (error) {
-        logger.error('[Deep Clean] apply failed', error);
+        logger.error('[深度清理] apply failed', error);
         showInitialSelectionError(error);
     }
 });
@@ -282,7 +286,7 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
     const next = action === 'select'
         ? [...selection[property], ...currentSearchKeys.filter((key) => !selection[property].includes(key))]
         : selection[property].filter((key) => !currentSearchKeys.includes(key));
-    renderDeepCleanSelection(setDeepCleanFinalSelection(kind, next));
+    refreshDeepCleanResourceLists(setDeepCleanFinalSelection(kind, next));
 });
 
 $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-clean-option]', function() {
@@ -303,14 +307,17 @@ $(document).off('click', '[data-deep-clean-option-choice]').on('click', '[data-d
 });
 
 $(document).off('input', '[data-deep-clean-search]').on('input', '[data-deep-clean-search]', function() {
-    const searchName = String($(this).attr('data-deep-clean-search') || '');
-    const value = String($(this).val() || '');
-    renderDeepCleanSelection();
+    // 只换列表，不换输入框节点：软键盘绑在聚焦元素上，重建输入框会把它收起。
+    refreshDeepCleanResourceLists(getDeepCleanInitialSelection());
+});
+
+$(document).off('click', '[data-deep-clean-search-clear]').on('click', '[data-deep-clean-search-clear]', function() {
+    const searchName = String($(this).attr('data-deep-clean-search-clear') || '');
     const input = document.querySelector(`[data-deep-clean-search="${searchName}"]`);
-    if (input instanceof HTMLInputElement) {
-        input.focus({ preventScroll: true });
-        input.setSelectionRange(value.length, value.length);
-    }
+    if (!(input instanceof HTMLInputElement)) return;
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus({ preventScroll: true });
 });
 
 }

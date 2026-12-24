@@ -1,0 +1,39 @@
+        <div id="blai-ai-additional-modal" class="blai-modal-shell blai-scope" aria-hidden="true">
+            <div class="blai-modal-card blai-ai-additional-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-additional-modal-title">
+                <div class="blai-ai-additional-modal-head">
+                    <div>
+                        <h3 id="blai-ai-additional-modal-title"><i class="blai-ico blai-ico-code" aria-hidden="true"></i>附加参数</h3>
+                        <p>按 YAML 格式填写，留空则不发送。</p>
+                    </div>
+                    <button id="blai-ai-additional-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭附加参数">
+                        <i class="blai-ico blai-ico-x" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="blai-ai-additional-modal-body">
+                    <label class="blai-ai-additional-field">
+                        <span>包括主体参数</span>
+                        <span class="blai-ai-additional-field-wrap">
+                            <textarea id="blai-ai-custom-include-body" class="blai-textarea blai-ai-additional-textarea" rows="6" spellcheck="false" placeholder="聊天完成请求主体中要包含的参数（YAML 对象）&#10;&#10;示例：&#10;top_k: 20&#10;repetition_penalty: 1.1"></textarea>
+                            <span class="blai-ai-additional-resize-handle" role="separator" aria-label="调整「包括主体参数」文本框高度" aria-orientation="horizontal" tabindex="0" title="拖动调整高度"></span>
+                        </span>
+                    </label>
+                    <label class="blai-ai-additional-field">
+                        <span>排除主体参数</span>
+                        <span class="blai-ai-additional-field-wrap">
+                            <textarea id="blai-ai-custom-exclude-body" class="blai-textarea blai-ai-additional-textarea" rows="5" spellcheck="false" placeholder="要从聊天完成请求主体中排除的参数（YAML 数组）&#10;&#10;示例：&#10;- frequency_penalty&#10;- presence_penalty"></textarea>
+                            <span class="blai-ai-additional-resize-handle" role="separator" aria-label="调整「排除主体参数」文本框高度" aria-orientation="horizontal" tabindex="0" title="拖动调整高度"></span>
+                        </span>
+                    </label>
+                    <label class="blai-ai-additional-field">
+                        <span>包含请求标头</span>
+                        <span class="blai-ai-additional-field-wrap">
+                            <textarea id="blai-ai-custom-include-headers" class="blai-textarea blai-ai-additional-textarea" rows="5" spellcheck="false" placeholder="聊天完成请求的附加标头（YAML 对象）&#10;&#10;示例：&#10;CustomHeader: custom-value&#10;AnotherHeader: custom-value"></textarea>
+                            <span class="blai-ai-additional-resize-handle" role="separator" aria-label="调整「包含请求标头」文本框高度" aria-orientation="horizontal" tabindex="0" title="拖动调整高度"></span>
+                        </span>
+                    </label>
+                </div>
+                <div class="blai-modal-actions blai-ai-additional-modal-actions">
+                    <button id="blai-ai-additional-modal-done" type="button" class="blai-primary-btn">完成</button>
+                </div>
+            </div>
+        </div>
