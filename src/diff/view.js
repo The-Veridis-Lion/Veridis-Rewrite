@@ -1,7 +1,7 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { getMessageDomNode, resolveMessageIndexFromDomNode, isTrackableMessageDomNode } from '../dom/message.js';
-import { isAssistantMessage, getLatestTrackableDiffIndices } from './tracking.js';
+import { isAssistantMessage, getLatestTrackableDiffIndices, shouldShowDiffEntry } from './tracking.js';
 import { ensureDiffIcon, placeBottomDiffButton } from './bottomEntryPlacement.js';
 
 export function ensureMessageDiffButton(index, messageNode) {
@@ -21,10 +21,9 @@ export function ensureMessageDiffButton(index, messageNode) {
     }
 
     const { extension_settings } = getAppContext();
-    const isEnabled = extension_settings[extensionName]?.enableVisualDiff !== false;
     const isTopInExtra = extension_settings[extensionName]?.diffButtonInExtraMenu === true;
     const showBottomButton = extension_settings[extensionName]?.showBottomDiffButton !== false;
-    const shouldShow = isEnabled && getLatestTrackableDiffIndices().includes(index);
+    const shouldShow = shouldShowDiffEntry(index);
 
     const buttonArea = messageNode.querySelector('.mes_buttons');
     if (buttonArea) {

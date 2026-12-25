@@ -141,7 +141,7 @@
     align-items: center;
     gap: var(--blai-space-4);
     min-height: var(--blai-size-28);
-    padding: 0 var(--blai-space-8);
+    padding: var(--blai-topbar-trigger-pad);
     border: 0;
     border-radius: var(--blai-radius-sm);
     background: transparent;
@@ -487,6 +487,9 @@
     position: absolute;
     left: var(--blai-rewrite-check-gap);
     top: calc(var(--blai-deep-clean-preview-line-height) / 2 * 1em);
+    /* 撤销后正文只剩 del，body 的 padding-left 区会盖住绝对定位的复选框；
+       提到内层 z 轴，保证撤销态仍能点回勾选。 */
+    z-index: var(--blai-z-inner);
     transform: translateY(-50%);
     display: inline-flex;
     align-items: center;

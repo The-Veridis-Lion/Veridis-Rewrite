@@ -67,7 +67,7 @@ export function buildReplayTableAliases(state, operation) {
             const historical = canonicalizeDisplayName(decodeSqlIdentifier(operation.tableName));
             const occupied = aliases.get(historical);
             if (historical && occupied && occupied !== target) {
-                throw new Error(`Deep Clean sql_sheet_batch historical table name conflicts with another sheet: ${operation.tableName}`);
+                throw new Error(`深度清理 sql_sheet_batch historical table name conflicts with another sheet: ${operation.tableName}`);
             }
         } else {
             target = aliases.get(canonicalizeDisplayName(decodeSqlIdentifier(operation.tableName))) || null;
@@ -97,10 +97,10 @@ export function buildReplayColumnAliases(state, sheetKey, physicalNames) {
     };
     const headers = sheet.content[0].map((header) => String(header ?? ''));
     const ddlColumns = parseDdlColumnInfos(String(sheet.sourceData?.ddl || ''));
-    if (ddlColumns.length !== headers.length) throw new Error(`Deep Clean sql_sheet_batch DDL/header mismatch: ${sheetKey}`);
+    if (ddlColumns.length !== headers.length) throw new Error(`深度清理 sql_sheet_batch DDL/header mismatch: ${sheetKey}`);
     ddlColumns.forEach((column, index) => {
         if (!matchesHeader(column.sqlName, column.comment, headers[index].trim())) {
-            throw new Error(`Deep Clean sql_sheet_batch column mapping mismatch: ${column.sqlName}`);
+            throw new Error(`深度清理 sql_sheet_batch column mapping mismatch: ${column.sqlName}`);
         }
         columns.set(column.sqlName.toLowerCase(), column.sqlName);
         add(headers[index], column.sqlName);
@@ -133,7 +133,7 @@ export function collectMutationColumnReplacements(sql, tokens, aliases, ambiguou
     const add = (token) => {
         if (!token) return;
         const key = decodeSqlIdentifier(token.value).toLowerCase();
-        if (ambiguous.has(key)) throw new Error(`Deep Clean SQL references an ambiguous column alias: ${token.value}`);
+        if (ambiguous.has(key)) throw new Error(`深度清理 SQL references an ambiguous column alias: ${token.value}`);
         const target = aliases.get(key);
         if (!target || target.toLowerCase() === key || handled.has(token.start)) return;
         handled.add(token.start);
@@ -201,7 +201,7 @@ export function rebindMutationColumns(statements, columnAliases, targetPhysicalN
         if (!target || decodeSqlIdentifier(target.value).toLowerCase() !== tableKey) return statement;
         if (tokens.some((token) => isSqlKeyword(token, 'SELECT'))) return statement;
         if (mutationTableReferences(statement, tokens, target).length > 1) {
-            throw new Error('Deep Clean sql_sheet_batch column rebinding cannot prove cross-table column ownership');
+            throw new Error('深度清理 sql_sheet_batch column rebinding cannot prove cross-table column ownership');
         }
         const replacements = collectMutationColumnReplacements(statement, tokens, aliases, ambiguous)
             .sort((left, right) => right.token.start - left.token.start);
@@ -258,7 +258,7 @@ export function canonicalJson(value) {
 }
 
 export async function sha256(value) {
-    if (!globalThis.crypto?.subtle) throw new Error('Deep Clean schema migration requires Web Crypto SHA-256');
+    if (!globalThis.crypto?.subtle) throw new Error('深度清理 schema migration requires Web Crypto SHA-256');
     const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
     return `sha256:${Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
@@ -266,31 +266,31 @@ export async function sha256(value) {
 export function requireSheetShape(sheet, phase) {
     const rawHeaders = sheet?.content?.[0];
     if (!Array.isArray(rawHeaders) || rawHeaders[0] !== 'row_id') {
-        throw new Error(`Deep Clean ${phase} must retain row_id as its first column`);
+        throw new Error(`深度清理 ${phase} must retain row_id as its first column`);
     }
     const headers = rawHeaders.map((value) => String(value ?? ''));
     const normalizedHeaders = headers.map((value) => value.normalize('NFKC').trim());
     const canonicalHeaders = normalizedHeaders.map((value) => value.toLocaleLowerCase('en-US').replace(/\s+/g, ' '));
     if (normalizedHeaders.some((value) => !value) || new Set(canonicalHeaders).size !== canonicalHeaders.length) {
-        throw new Error(`Deep Clean ${phase} has invalid headers`);
+        throw new Error(`深度清理 ${phase} has invalid headers`);
     }
     const ddl = String(sheet?.sourceData?.ddl || '');
     const columns = parseDdlColumnInfos(ddl);
     if (!parseDdlTableName(ddl) || columns.length !== headers.length
         || columns[0]?.sqlName !== 'row_id' || columns[0]?.declaredType !== 'INTEGER' || !columns[0]?.isPrimaryKey) {
-        throw new Error(`Deep Clean ${phase} must begin with row_id INTEGER PRIMARY KEY`);
+        throw new Error(`深度清理 ${phase} must begin with row_id INTEGER PRIMARY KEY`);
     }
     columns.forEach((column, index) => {
         if (!matchesHeader(column.sqlName, column.comment, normalizedHeaders[index])) {
-            throw new Error(`Deep Clean ${phase} DDL/header mismatch: ${column.sqlName}`);
+            throw new Error(`深度清理 ${phase} DDL/header mismatch: ${column.sqlName}`);
         }
         if (!/^[\x00-\x7F]+$/.test(normalizedHeaders[index]) && !/^[\x00-\x7F]+$/.test(column.sqlName)) {
-            throw new Error(`Deep Clean ${phase} requires an ASCII physical column: ${column.sqlName}`);
+            throw new Error(`深度清理 ${phase} requires an ASCII physical column: ${column.sqlName}`);
         }
     });
     const physicalNames = columns.map((column) => column.sqlName);
     if (new Set(physicalNames).size !== physicalNames.length) {
-        throw new Error(`Deep Clean ${phase} has duplicate physical columns`);
+        throw new Error(`深度清理 ${phase} has duplicate physical columns`);
     }
     return { headers, columns, ddl };
 }

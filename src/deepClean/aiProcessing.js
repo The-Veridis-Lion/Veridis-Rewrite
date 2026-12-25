@@ -1,15 +1,17 @@
-import { buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw } from '../aiRewrite/generation.js';
+import { buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw, stopTavernHelperGeneration } from '../aiRewrite/generation.js';
 import { parseAiRewriteResponseObject, validateAiRewriteEntries } from '../aiRewrite/response.js';
 import { getPresetAiRewriteSettings } from '../presets/model.js';
+import { normalizeAiNumericSetting } from '../settings/defaults.js';
 import { renderDeepCleanAiRequest } from './aiPlanning.js';
 import { buildDeepCleanProgramText } from './programProcessing.js';
 
-const deepCleanAiRequestTimeoutMs = 300_000;
-
-async function callDeepCleanGenerateRaw(requestConfig) {
+async function callDeepCleanGenerateRaw(requestConfig, timeoutMs, generationId) {
     let timeoutId;
     const timeoutPromise = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Deep Clean AI request timed out')), deepCleanAiRequestTimeoutMs);
+        timeoutId = setTimeout(() => {
+            stopTavernHelperGeneration(generationId);
+            reject(new Error(`深度清理 AI 请求超时（${Number((timeoutMs / 1000).toFixed(1))} 秒）`));
+        }, timeoutMs);
     });
     try {
         return await Promise.race([
@@ -112,6 +114,13 @@ function getCachedAiCandidate(cache, requestItem) {
 export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop, previewCache } = {}) {
     const requests = Array.isArray(run.aiRequestPlan?.requests) ? run.aiRequestPlan.requests : [];
     const aiSettings = getFrozenAiSettings(run);
+    const timeoutMs = normalizeAiNumericSetting('timeoutMs', aiSettings.timeoutMs);
+    let activeGenerationId = '';
+    const checkStop = () => {
+        const stopped = shouldStop?.() === true;
+        if (stopped && activeGenerationId) stopTavernHelperGeneration(activeGenerationId);
+        return stopped;
+    };
     const aiProposedResults = [];
     const programProposedResults = Array.isArray(run.programProposedResults) ? [...run.programProposedResults] : [];
     const failedItemIndexes = new Set();
@@ -141,7 +150,7 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop, 
     let completed = 0;
     for (let requestIndex = 0; requestIndex < requests.length; requestIndex++) {
         const request = requests[requestIndex];
-        if (shouldStop?.()) return stoppedResult();
+        if (checkStop()) return stoppedResult();
         const fullRequest = renderDeepCleanAiRequest(run, request);
         const pendingItems = [];
         for (const requestItem of fullRequest.requestItems) {
@@ -172,9 +181,12 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop, 
         }
 
         try {
-            const requestConfig = buildAiRewriteGenerateRawConfig(reconstructed.prompt, aiSettings);
-            const response = await callDeepCleanGenerateRaw(requestConfig);
-            if (shouldStop?.()) return stoppedResult();
+            const generationId = `veridis-deep-clean-${Date.now()}`;
+            activeGenerationId = generationId;
+            const requestConfig = buildAiRewriteGenerateRawConfig(reconstructed.prompt, aiSettings, generationId);
+            const response = await callDeepCleanGenerateRaw(requestConfig, timeoutMs, generationId);
+            activeGenerationId = '';
+            if (checkStop()) return stoppedResult();
             const responseText = typeof response === 'string' ? response : String(response ?? '');
             if (!responseText) throw new Error('AI 返回了空响应');
             const parsed = parseAiRewriteResponseObject(responseText);
@@ -198,14 +210,15 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop, 
                 }
             }
         } catch (error) {
-            if (shouldStop?.()) return stoppedResult();
+            if (checkStop()) return stoppedResult();
+            activeGenerationId = '';
             failedRequestIndexes.push(requestIndex);
             failureReasons.push(`AI 请求失败：${error?.message || '请求未完成'}`);
             reconstructed.requestItems.forEach((requestItem) => {
                 failedItemIndexes.add(requestItem.itemIndex);
             });
         }
-        if (shouldStop?.()) return stoppedResult();
+        if (checkStop()) return stoppedResult();
         completed += 1;
         onProgress?.({ completed, planned: requests.length });
     }

@@ -6,7 +6,7 @@ import { parseInputToWords, isRuleActivationWarningEnabled } from '../model.js';
 import { extensionName } from '../../settings/defaults.js';
 import { getAppContext } from '../../host/appContext.js';
 import { safeHtml } from '../../ui/html.js';
-import { buildRuleSearchResults, syncRuleSearchInputUi, renderRuleSearchHistoryHtml, getRuleSearchScopeEmptyHint, syncRuleSearchScopeUi, closeRuleSearchPopover, mountRuleSearchMenu, hydrateRuleSearchHistory, resetRuleSearchState, getRegexReplacementEditIndex, syncRegexReplacementInputState, getRegexReplacementChipValues, formatReplacementCandidatePreview, appendRegexReplacementInputs, normalizeReplacementList, formatReplacementPreview, getRewriteMode, getRulePreviewTagText, getRuleSourcePreviewText, highlightSearchPreview } from './search.js';
+import { buildRuleSearchResults, syncRuleSearchInputUi, renderRuleSearchHistoryHtml, closeRuleSearchPopover, mountRuleSearchMenu, hydrateRuleSearchHistory, resetRuleSearchState, getRegexReplacementEditIndex, syncRegexReplacementInputState, getRegexReplacementChipValues, formatReplacementCandidatePreview, appendRegexReplacementInputs, normalizeReplacementList, formatReplacementPreview, getRewriteMode, getRulePreviewTagText, getRuleSourcePreviewText, highlightSearchPreview } from './search.js';
 
 export function renderRuleSearchModal() {
     const $body = $('#blai-rule-search-body');
@@ -15,7 +15,6 @@ export function renderRuleSearchModal() {
 
     const keyword = String(rulesUiState.ruleSearchKeyword || '').trim();
     syncRuleSearchInputUi();
-    syncRuleSearchScopeUi();
 
     if (!rulesUiState.ruleSearchHasSearched || !keyword) {
         $body.html(`${renderRuleSearchHistoryHtml()}
@@ -28,33 +27,28 @@ export function renderRuleSearchModal() {
         return;
     }
 
-    const results = buildRuleSearchResults(keyword, rulesUiState.ruleSearchScope || 'all');
+    const results = buildRuleSearchResults(keyword);
     if (results.length === 0) {
         $body.html(`
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="blai-ico blai-ico-info"></i></div>
                 <div class="blai-rule-search-empty-title">未找到匹配规则</div>
-                <div class="blai-rule-search-empty-text">${getRuleSearchScopeEmptyHint()}</div>
+                <div class="blai-rule-search-empty-text">在规则的查找词、替换词与备注中查找</div>
             </div>
         `);
         return;
     }
 
     const html = results.map((item) => {
-        const entryMenuItem = item.kind === 'group'
-            ? ''
-            : `
-                    <button type="button" class="blai-rule-search-menu-item" data-action="subrule" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                        编辑条目
-                    </button>
-            `;
         const menuHtml = rulesUiState.ruleSearchExpandedMenuKey === item.key
             ? `
                 <div class="blai-rule-search-menu">
                     <button type="button" class="blai-rule-search-menu-item" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
                         分组详情
                     </button>
-                    ${entryMenuItem}
+                    <button type="button" class="blai-rule-search-menu-item" data-action="subrule" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
+                        编辑条目
+                    </button>
                 </div>
             `
             : '';
@@ -64,7 +58,8 @@ export function renderRuleSearchModal() {
                 <div class="blai-rule-search-result-head">
                     <div class="blai-rule-search-result-group">
                         <i class="blai-ico blai-ico-folder-open"></i>
-                        所属分组：${highlightSearchPreview(item.groupName, keyword)}
+                        <span class="blai-rule-search-result-group-name">${highlightSearchPreview(item.groupName, keyword)}</span>
+                        <span class="blai-tag">${item.tagText}</span>
                     </div>
                     <div class="blai-rule-search-menu-wrap">
                         <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
@@ -74,10 +69,9 @@ export function renderRuleSearchModal() {
                     </div>
                 </div>
                 <div class="blai-rule-search-result-preview">
-                    <span class="blai-tag">${item.tagText}</span>
-                    <span class="blai-source">${highlightSearchPreview(item.sourcePreview, keyword)}</span>
+                    <span class="blai-source" title="${item.sourcePreview}">${highlightSearchPreview(item.sourcePreview, keyword)}</span>
                     <i class="blai-ico blai-ico-arrow-right blai-arrow"></i>
-                    <span class="blai-target">${highlightSearchPreview(item.replacementPreview, keyword)}</span>
+                    <span class="blai-target" title="${item.replacementPreview}">${highlightSearchPreview(item.replacementPreview, keyword)}</span>
                 </div>
             </div>
         `;

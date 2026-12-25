@@ -64,7 +64,7 @@
     background: color-mix(in srgb, var(--text-main) 6%, var(--bg-base));
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     cursor: pointer;
 }@media (hover: hover) {
 
@@ -107,6 +107,6 @@
 .blai-progress-percent {
     margin: 0;
     color: var(--text-secondary);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     text-align: right;
 }

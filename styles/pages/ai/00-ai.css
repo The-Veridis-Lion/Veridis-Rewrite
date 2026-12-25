@@ -106,7 +106,7 @@
 
 /* 双行吐司才拉开主次：标题加粗、消息保持常规；单行提示一律 400。 */
 #blai-ai-toast-container > .blai-ai-rewrite-toast.blai-ai-toast-has-message > .toast-title {
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-ai-toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > .toast-title {
@@ -210,7 +210,7 @@
     margin: 0 !important;
     color: var(--text-main) !important;
     font-size: var(--blai-fs-title) !important;
-    font-weight: var(--blai-weight-bold) !important;
+    font-weight: var(--blai-weight-medium) !important;
     line-height: 1.2 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -243,8 +243,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* textarea 焦点外环画在框外；容器若与它四边贴合，外环会被 overflow 裁成
-       圆角处一小段弧。统一缓冲 token 让外环完整落在容器内（与生成 / 附加参数同源）。 */
+    /* 焦点高亮已改为盒内 inset 阴影；这组缓冲沿用同一 token，保留字段与滚动容器
+       之间的最小间距，避免圆角处被容器边缘贴住（与生成 / 附加参数同源）。 */
     padding: var(--blai-focus-ring-gutter);
 }
 
@@ -354,7 +354,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -368,7 +368,7 @@
     margin: 0 0 var(--blai-space-8);
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -465,17 +465,15 @@
     padding-right: var(--blai-input-pad-inline) !important;
 }
 
-/* 字段本身承接焦点环；右侧图标已是独立控件，不再让外层整块一起亮。 */
+/* 输入框字段的焦点高亮只在 pages/99-field-focus.css 一处绘制；这里只压掉宿主 outline。
+   下拉触发器是“展开选择”控件，鼠标按下时不画焦点边框，否则会把点击误读成字段被选中。 */
 #blai-purifier-popup.blai-app-shell :is(
     .blai-ai-control > .blai-input,
     .blai-ai-prompt-input,
-    .blai-ai-compound-control .blai-native-select-trigger,
     .blai-ai-key-control > .blai-input
 ):focus {
     outline: none !important;
     outline-offset: 0 !important;
-    border-color: var(--blai-field-focus-border) !important;
-    box-shadow: none !important;
 }
 
 /* 连接配置里的复合字段只负责排列：下拉框与右侧图标各自成块，外层不再铺同一张底。 */
@@ -597,15 +595,33 @@
     color: var(--status-danger);
 }
 
+/* 下拉触发器保持字段原色：悬停只改变指针，菜单展开本身才是反馈。
+   这里只给真正可编辑的输入框和独立图标按钮递进底色。 */
 @media (hover: hover) {
     #blai-purifier-popup.blai-app-shell :is(
-        .blai-ai-compound-control .blai-native-select-trigger,
         .blai-ai-key-control > .blai-input,
-        :is(.blai-ai-compound-control, .blai-ai-preset-actions-wrap) .blai-ai-icon-button,
-        .blai-ai-key-actions .blai-ai-embedded-button
+        :is(.blai-ai-compound-control, .blai-ai-preset-actions-wrap) .blai-ai-icon-button:not(.blai-ai-connection-icon),
+        .blai-ai-key-actions .blai-ai-embedded-button:not(.blai-ai-connection-icon)
     ):hover {
         background: var(--blai-field-bg-hover);
     }
+}
+
+/* 连接配置右侧六个图标控件统一中性反馈：hover / active / 键盘焦点都走现有状态 token。
+   六个按钮共用 .blai-ai-connection-icon，反馈集中在这里管理，不再逐条硬编码颜色。 */
+@media (hover: hover) {
+    #blai-purifier-popup.blai-app-shell #blai-ai-settings .blai-ai-connection-icon:not(:disabled):hover {
+        background-color: var(--blai-state-hover-bg);
+        color: var(--blai-state-hover-ink);
+    }
+}
+#blai-purifier-popup.blai-app-shell #blai-ai-settings .blai-ai-connection-icon:not(:disabled):active {
+    background-color: var(--blai-state-active-bg);
+    color: var(--blai-state-hover-ink);
+}
+#blai-purifier-popup.blai-app-shell #blai-ai-settings .blai-ai-connection-icon:focus-visible {
+    background-color: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
 }
 
 
@@ -617,7 +633,7 @@
 
 
 /* 复合字段内的图标不单独换底色：hover 由整块字段承接，避免左右两色。 */
-#blai-purifier-popup.blai-app-shell .blai-ai-icon-button:not(.blai-ai-compound-control .blai-ai-icon-button):hover {
+#blai-purifier-popup.blai-app-shell .blai-ai-icon-button:not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-connection-icon):hover {
     border-color: transparent !important;
     background: var(--blai-state-hover-bg) !important;
     color: var(--blai-state-hover-ink) !important;
@@ -747,7 +763,7 @@
     gap: var(--blai-switch-gap);
     color: var(--text-main);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1;
     cursor: pointer;
 }

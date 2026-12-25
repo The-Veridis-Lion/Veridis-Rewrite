@@ -201,7 +201,7 @@
 .blai-modal-shell .blai-field-label, .blai-modal-shell .blai-edit-field > label, .blai-modal-shell .blai-subrule-field > label {
     font-size: var(--blai-fs-sub);
     line-height: 1.35;
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-rule-edit-modal :is(.blai-subrule-preview, .blai-subrule-preview-source, .blai-subrule-preview-replacement, .blai-subrule-remark, .blai-subrule-empty) {
@@ -209,11 +209,11 @@
 }
 
 #blai-rule-edit-modal .blai-edit-modal-title {
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-rule-edit-modal .blai-field-label {
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 }

@@ -4,6 +4,8 @@ import { processDeepCleanProgramCandidates } from './programProcessing.js';
 import { planDeepCleanAiRequests } from './aiPlanning.js';
 import { executeDeepCleanAiRequests, resolveFinalProposedText } from './aiProcessing.js';
 import { createDeepCleanReviewSession, resolveReviewRunsText } from './review.js';
+import { renderDiffChangeTag } from '../diff/compare.js';
+import { splitTextRangeIntoSentences } from '../text/sentences.js';
 
 export function createDeepCleanPreviewSession(lifecycle) {
     const run = lifecycle?.run;
@@ -22,7 +24,11 @@ export function createDeepCleanPreviewSession(lifecycle) {
         aiCache: new Map(),
         diffCache: new Map(),
         abortController: null,
+        prewarmController: null,
+        prewarmInflight: new Map(),
         loadingKey: null,
+        loadingKind: null,
+        loadingSnapshot: null,
         renderToken: 0,
         listOpen: false,
         revealActiveRow: false,
@@ -63,10 +69,37 @@ export function revertedBlockCount(preview) {
     return total;
 }
 
-/** 列出全部撤销项，带上来源，供左下角面板展示。 */
+/** 逐句上下文：取改写项前/后的相邻一句，避免整段铺开。 */
+function revertedSentenceContext(text, { last = false } = {}) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const sentences = splitTextRangeIntoSentences(clean, { start: 0, end: clean.length });
+    if (sentences.length === 0) return clean;
+    const target = last ? sentences[sentences.length - 1] : sentences[0];
+    return clean.slice(target.start, target.end).trim();
+}
+
+function escapeHtml(value = '') {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/** 把改写块渲染成与预览页未撤回态同一套 del/ins 样式：删除线原文 + 替换文本。 */
+function rewriteHtml(original, preview, section) {
+    const deleted = original ? renderDiffChangeTag('delete', escapeHtml(original), section) : '';
+    const inserted = preview ? renderDiffChangeTag('insert', escapeHtml(preview), section) : '';
+    return `${deleted}${inserted}`;
+}
+
+/** 列出全部撤销项，带上来源与带样式的改写片段，供左下角面板与已撤回弹窗展示。 */
 export function listRevertedBlocks(preview) {
     if (!preview?.revertedBlocks) return [];
     const result = [];
+    const section = preview.mode === 'ai' ? 'ai' : 'program';
     for (const [itemIndex, set] of preview.revertedBlocks.entries()) {
         if (!set || set.size === 0) continue;
         const item = preview.run?.contentItems?.[itemIndex];
@@ -75,12 +108,26 @@ export function listRevertedBlocks(preview) {
         for (const blockIndex of set) {
             const block = blocks[blockIndex];
             if (!block || block.type !== 'diff') continue;
+            const beforeBlock = blocks[blockIndex - 1];
+            const afterBlock = blocks[blockIndex + 1];
+            const before = beforeBlock?.type === 'equal'
+                ? revertedSentenceContext(resolveReviewRunsText(beforeBlock.runs), { last: true }) : '';
+            const after = afterBlock?.type === 'equal'
+                ? revertedSentenceContext(resolveReviewRunsText(afterBlock.runs)) : '';
+            const original = resolveReviewRunsText(block.oldRuns);
+            const proposed = resolveReviewRunsText(block.newRuns);
             result.push({
                 itemIndex,
                 blockIndex,
                 source: sourceLabelForItem(item),
-                preview: resolveReviewRunsText(block.newRuns),
-                original: resolveReviewRunsText(block.oldRuns),
+                preview: proposed,
+                original,
+                // 撤回项本体：与预览未撤回态一致的删除线原文 + 替换文本。
+                rewriteHtml: rewriteHtml(original, proposed, section),
+                // 展开片段：逐句档口径——含改写的句子带前后各一句上下文，改写处带样式。
+                snippetHtml: `${before ? `<span class="blai-deep-clean-reverted-ctx">${escapeHtml(before)}</span>` : ''}`
+                    + rewriteHtml(original, proposed, section)
+                    + `${after ? `<span class="blai-deep-clean-reverted-ctx">${escapeHtml(after)}</span>` : ''}`,
             });
         }
     }
@@ -271,4 +318,51 @@ export function cancelDeepCleanPreviewRequest(preview) {
     if (!preview.abortController) return;
     preview.abortController.abort();
     preview.abortController = null;
+}
+
+/** 后台预热 program 预览：只填 diffCache，不触碰当前条目、loading 与渲染状态。 */
+export function warmProgramPreviewEntries(preview, { signal } = {}) {
+    if (!preview || preview.prewarmController) return Promise.resolve();
+    if (!Array.isArray(preview.itemIndexes)) return Promise.resolve();
+
+    const controller = new AbortController();
+    const onExternalAbort = () => controller.abort();
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener('abort', onExternalAbort, { once: true });
+    preview.prewarmController = controller;
+
+    // 当前条目由 loadPreviewEntry 负责，避免同一条目重复开 worker。
+    const targets = preview.itemIndexes.filter((itemIndex) =>
+        itemIndex !== preview.currentItemIndex
+        && isProgramPreviewRelevant(preview.run, itemIndex)
+        && !preview.diffCache.has(`program:${itemIndex}`));
+
+    const run = async () => {
+        try {
+            for (const itemIndex of targets) {
+                if (controller.signal.aborted) break;
+                const key = `program:${itemIndex}`;
+                if (preview.diffCache.has(key) || preview.prewarmInflight.has(key)) continue;
+                const task = ensureDeepCleanPreviewEntry(preview, itemIndex, 'program', { signal: controller.signal })
+                    .catch(() => null)
+                    .finally(() => preview.prewarmInflight.delete(key));
+                preview.prewarmInflight.set(key, task);
+                await task;
+            }
+        } finally {
+            signal?.removeEventListener('abort', onExternalAbort);
+            if (preview.prewarmController === controller) preview.prewarmController = null;
+        }
+    };
+    return run();
+}
+
+/** 离开预览 / 提交 / 关闭工作区时取消后台预热；切条目不影响它。 */
+export function cancelDeepCleanPreviewWarmup(preview) {
+    if (!preview) return;
+    if (preview.prewarmController) {
+        preview.prewarmController.abort();
+        preview.prewarmController = null;
+    }
+    preview.prewarmInflight?.clear();
 }

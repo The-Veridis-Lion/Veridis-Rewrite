@@ -1,9 +1,10 @@
 /* 深度净化：进度、结果、完成态。 */
+/* css-frame-guard: allow .blai-deep-clean-review-views */
 
 #blai-deep-clean-workspace .blai-deep-clean-completion-summary h4 {
     color: var(--accent-ink);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: .08em;
     text-transform: uppercase;
 }
@@ -39,7 +40,7 @@
 #blai-deep-clean-workspace .blai-deep-clean-completion-metrics dd {
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     font-variant-numeric: tabular-nums;
 }
 
@@ -90,7 +91,7 @@
 #blai-deep-clean-workspace .blai-deep-clean-review-head p {
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: .08em;
     text-transform: uppercase;
 }
@@ -99,7 +100,7 @@
     margin-top: var(--blai-space-4);
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     overflow-wrap: anywhere;
 }
 
@@ -120,7 +121,7 @@
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     box-shadow: none;
 }
 
@@ -129,7 +130,7 @@
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-views button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface));
+    background: var(--blai-state-selected-bg);
     color: var(--accent-ink);
 }
 
@@ -138,7 +139,7 @@
     margin-top: var(--blai-space-6);
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-scroll {
@@ -169,7 +170,7 @@
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     box-shadow: none;
 }
 
@@ -179,7 +180,7 @@
 
 #blai-deep-clean-workspace .blai-deep-clean-review-empty-branch.is-active {
     border-color: var(--blai-border-highlight);
-    background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    background: var(--blai-state-selected-bg);
     color: var(--accent-ink);
 }
 
@@ -294,7 +295,7 @@
 
 #blai-deep-clean-workspace .blai-deep-clean-review-navigation strong {
     color: var(--text-main);
-    font: var(--blai-weight-bold) var(--blai-fs-mono-counter)/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+    font: var(--blai-weight-medium) var(--blai-fs-mono-counter)/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
     font-variant-numeric: tabular-nums;
 }
 

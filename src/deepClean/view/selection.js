@@ -36,17 +36,62 @@ function renderDeepCleanChoice({ value, checked, title, detail, kind, source }) 
     `;
 }
 
+// 面板渲染配置按面板 id 记住：输入搜索词时只重建列表，不换输入框节点，
+// 否则手机端聚焦元素被销毁，软键盘会跟着收起。
+const resourcePanelConfigs = new Map();
+const selectionKeysByKind = (selection, kind) => (kind === 'chat' ? selection.chatKeys : selection.worldBookKeys);
+
+function renderDeepCleanResourceListHtml({ kind, items, selectionKeys, keyName, detailFor, query = '' }) {
+    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const visibleItems = normalizedQuery ? items.filter((item) => deepCleanMatchesSearch(item, normalizedQuery)) : items;
+    // 保持清单原顺序：勾选只切换 checked，不把已选项挪到前面。
+    return visibleItems.length
+        ? visibleItems.map((item) => renderDeepCleanChoice({
+            value: item[keyName],
+            checked: selectionKeys.includes(item[keyName]),
+            title: item.displayLabel,
+            detail: detailFor(item),
+            kind,
+            source: 'resource',
+        })).join('')
+        : '<p class="blai-deep-clean-empty">没有匹配的资源。</p>';
+}
+
+/** 只刷新资源列表与计数；搜索框节点保持不动，手机端软键盘不会被打断。 */
+export function refreshDeepCleanResourceLists(selection) {
+    if (!selection) return;
+    document.querySelectorAll('#blai-deep-clean-content .blai-deep-clean-resource-panel').forEach((panel) => {
+        const config = resourcePanelConfigs.get(panel.id);
+        if (!config) return;
+        const selectionKeys = selectionKeysByKind(selection, config.kind) || [];
+        const query = config.showSearch ? deepCleanSearchValue(config.searchName) : '';
+        const list = panel.querySelector('.blai-deep-clean-resource-list');
+        if (list) list.innerHTML = renderDeepCleanResourceListHtml({ ...config, selectionKeys, query });
+        const summary = panel.querySelector('.blai-deep-clean-resource-summary');
+        if (summary) summary.innerHTML = `已选择 <strong>${selectionKeys.length}</strong> 项 · 共 ${config.items.length} 项`;
+    });
+    const chatKeys = selection.chatKeys || [];
+    const worldBookKeys = selection.worldBookKeys || [];
+    const totalSelected = chatKeys.length + worldBookKeys.length;
+    const inventory = selection.inventory;
+    const scopeCharacterKey = String(selection.scopeCharacterKey || '');
+    const scopeCharacter = inventory?.characters?.find((character) => character.characterKey === scopeCharacterKey);
+    const scopeBlocked = inventory?.current?.groupChat === true || !scopeCharacter;
+    const resourceHeader = document.querySelector('#blai-deep-clean-content .blai-deep-clean-resource-header p');
+    if (resourceHeader) resourceHeader.innerHTML = `共选择 <strong>${totalSelected}</strong> 项 · 只处理当前角色卡的世界书与聊天记录`;
+    const scanButton = document.getElementById('blai-deep-clean-scan');
+    if (scanButton) scanButton.disabled = scopeBlocked || totalSelected === 0;
+}
+
 export function renderDeepCleanResourcePanel({ kind, title, items, selectionKeys, keyName, searchName, detailFor, showSearch = true }) {
     // 世界书每个角色只有一份，不需要搜索和批量选择；聊天记录有多份，保留搜索。
+    resourcePanelConfigs.set(`blai-deep-clean-${kind}-panel`, { kind, title, items, keyName, searchName, detailFor, showSearch });
     const query = showSearch ? deepCleanSearchValue(searchName) : '';
-    const visibleItems = showSearch ? items.filter((item) => deepCleanMatchesSearch(item, query)) : items;
-    // 保持清单原顺序：勾选只切换 checked，不把已选项挪到前面。
-    // 之前勾选后重排会让条目位置跳动，配合整块重渲染还会被拉回顶部，体验像「强制回顶重排」。
-    const orderedItems = visibleItems;
     const searchField = showSearch ? `
                 <div class="blai-deep-clean-search-field">
                     <i class="blai-ico blai-ico-search" aria-hidden="true"></i>
                     <input id="blai-deep-clean-${kind}-search" class="blai-deep-clean-input" type="search" data-deep-clean-search="${searchName}" value="${deepCleanSafeHtml(query)}" placeholder="搜索${title}" aria-label="搜索${title}">
+                    <button type="button" class="blai-deep-clean-search-clear" data-deep-clean-search-clear="${searchName}" title="清除搜索" aria-label="清除搜索"><i class="blai-ico blai-ico-circle-x" aria-hidden="true"></i></button>
                 </div>` : '';
     return `
         <section id="blai-deep-clean-${kind}-panel" class="blai-deep-clean-resource-panel" aria-label="${title}">
@@ -56,16 +101,7 @@ export function renderDeepCleanResourcePanel({ kind, title, items, selectionKeys
             </header>
             ${searchField}
             <div class="blai-deep-clean-resource-list" aria-label="${title}最终选择">
-                ${orderedItems.length
-        ? orderedItems.map((item) => renderDeepCleanChoice({
-            value: item[keyName],
-            checked: selectionKeys.includes(item[keyName]),
-            title: item.displayLabel,
-            detail: detailFor(item),
-            kind,
-            source: 'resource',
-        })).join('')
-        : '<p class="blai-deep-clean-empty">没有匹配的资源。</p>'}
+                ${renderDeepCleanResourceListHtml({ kind, items, selectionKeys, keyName, detailFor, query })}
             </div>
         </section>
     `;
@@ -84,11 +120,16 @@ export function deepCleanHeaderStopAction() {
     return '<button id="blai-deep-clean-stop" class="blai-deep-clean-header-icon" type="button" aria-label="停止" title="停止"><i class="blai-ico blai-ico-x" aria-hidden="true"></i></button>';
 }
 
+/** 顶栏常驻注释入口，所有阶段都保留，指向模板里的统一说明气泡。 */
+export function deepCleanHeaderHelpAction() {
+    return '<button type="button" id="blai-deep-clean-info" class="blai-info-trigger" data-blai-info-trigger="blai-deep-clean-info-panel" aria-label="查看深度清理说明" aria-controls="blai-deep-clean-info-panel" aria-expanded="false" title="查看深度清理说明"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>';
+}
+
 export function setDeepCleanWorkspaceHeader(title, description, actionHtml = '', backHtml = '') {
     $('#blai-deep-clean-title').text(title).prop('hidden', !title);
     $('#blai-deep-clean-description').text(description).prop('hidden', !description);
     $('#blai-deep-clean-header-back').html(backHtml);
-    $('#blai-deep-clean-header-actions').html(actionHtml);
+    $('#blai-deep-clean-header-actions').html(`${deepCleanHeaderHelpAction()}${actionHtml}`);
     // 底栏默认收起，只有扫描结果等明确需要的阶段才显示；不跟随内容滚动。
     $('#blai-deep-clean-footer').prop('hidden', true).empty();
     // 停止态等无标题页面不留一条 58px 的空白顶栏，避免正文被顶到角落。

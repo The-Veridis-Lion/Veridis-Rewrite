@@ -75,7 +75,9 @@ export function collectPickedDiffItems(contentEl) {
         if (!group) { group = []; groupsById.set(id, group); }
         group.push(node);
     }
-    const picked = Array.from(contentEl.querySelectorAll('.blai-diff-change-picked'));
+    // 搜索态会把不含命中的块设为 hidden；隐藏块里的勾选项不参与撤回。
+    const picked = Array.from(contentEl.querySelectorAll('.blai-diff-change-picked'))
+        .filter(element => !element.closest('[hidden]'));
     const items = [];
     const handled = new Set();
     for (const element of picked) {

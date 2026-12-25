@@ -57,6 +57,8 @@
     /* 顶栏底边分隔线由 layouts/01-responsive.css 提供，此处不再声明第二条。 */
     display: grid;
     gap: 0;
+    /* 与全局顶栏同色，三个标签落在吸顶顶栏内；选中只靠强调色文字 + 底线，
+       不铺点击高亮底，避免顶栏里冒出色块。 */
     background: var(--bg-surface);
     box-shadow: none;
 }
@@ -111,7 +113,7 @@
     display: block;
     color: var(--accent-ink);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: .16em;
     line-height: 1.1;
 }
@@ -124,10 +126,12 @@
     border-radius: var(--blai-radius-sm);
     background: transparent;
     color: var(--text-main);
-}@media (hover: hover) {
-
-
-#blai-feedback-workspace .blai-feedback-workspace-header button:not(.is-active):not([aria-pressed="true"]):hover {
+}
+/* 三个视图标签（[data-feedback-view]）不铺悬停/按压高亮底：顶栏内只靠
+   强调色文字 + 贴合底线的指示条表达选中，避免点击时冒出高亮色块。
+   悬停与按压底色仍留给右侧「提交反馈」入口。 */
+@media (hover: hover) {
+#blai-feedback-workspace .blai-feedback-workspace-header button:not(.is-active):not([aria-pressed="true"]):not([data-feedback-view]):hover {
     background: var(--blai-state-hover-bg);
     color: var(--blai-state-hover-ink);
 }
@@ -142,7 +146,10 @@
     display: flex;
     align-items: flex-end;
     gap: var(--blai-space-2);
-    overflow-x: auto;
+    /* 用 clip 而非 auto：auto 会把 overflow-y 一并变成 auto，裁掉压在顶栏底线上的
+       指示条伪元素；clip 不裁纵向溢出，标签行也无需横向滚动。 */
+    overflow-x: clip;
+    overflow-y: visible;
     scrollbar-width: none;
 }
 
@@ -200,7 +207,7 @@
     font-weight: var(--blai-weight-medium);
 }
 
-/* 1px 指示条压在页内顶栏那条唯一分隔线上，高亮描边双端统一 1px。 */
+/* 1px 强调色指示条压在页内顶栏那条唯一分隔线上，高亮描边双端统一 1px。 */
 #blai-feedback-workspace .blai-feedback-workspace-nav button.is-active > span::after {
     content: "";
     position: absolute;
@@ -255,7 +262,7 @@
     margin: 0 0 var(--blai-space-10);
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -420,7 +427,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 /* 附件区 / 预览区是容器内二级标题，统一 sub 档。 */
@@ -429,7 +436,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-feedback-workspace .blai-feedback-fieldset > p,
@@ -644,7 +651,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-feedback-area-modal .blai-feedback-area-dialog-head p {
@@ -688,7 +695,7 @@
 #blai-feedback-workspace .blai-feedback-file-copy > span {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-feedback-workspace .blai-feedback-file-copy > p {

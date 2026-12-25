@@ -38,7 +38,7 @@
     gap: var(--blai-space-8);
     border-radius: var(--blai-radius-sm);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     white-space: nowrap;
 }
 

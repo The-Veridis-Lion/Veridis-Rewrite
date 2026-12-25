@@ -36,37 +36,37 @@ export function descriptorSheet(descriptor) {
 
 export function assertDescriptorMatchesSheet(descriptor, sheet, descriptorVersion, phase) {
     if (!isRecord(descriptor) || descriptor.descriptorVersion !== descriptorVersion) {
-        throw new Error(`Deep Clean ${phase} has an unsupported descriptor version`);
+        throw new Error(`深度清理 ${phase} has an unsupported descriptor version`);
     }
     if (canonicalJson(descriptor) !== canonicalJson(sheetSchemaDescriptor(sheet, descriptorVersion))) {
-        throw new Error(`Deep Clean ${phase} does not match its DDL/header definition`);
+        throw new Error(`深度清理 ${phase} does not match its DDL/header definition`);
     }
 }
 
 export function expectedV1Changes(before, target) {
-    if (before.uid !== target.uid) throw new Error('Deep Clean schema migration cannot change sheet uid');
+    if (before.uid !== target.uid) throw new Error('深度清理 schema migration cannot change sheet uid');
     if (canonicalJson(before.tableConstraints) !== canonicalJson(target.tableConstraints)) {
-        throw new Error('Deep Clean V1 schema migration cannot change table constraints');
+        throw new Error('深度清理 V1 schema migration cannot change table constraints');
     }
-    if (before.tableSuffix !== target.tableSuffix) throw new Error('Deep Clean V1 schema migration cannot change table suffix');
+    if (before.tableSuffix !== target.tableSuffix) throw new Error('深度清理 V1 schema migration cannot change table suffix');
     const beforeByName = new Map(before.columns.map((column) => [column.physicalName, column]));
     const targetByName = new Map(target.columns.map((column) => [column.physicalName, column]));
     const removed = before.columns.slice(1).filter((column) => !targetByName.has(column.physicalName));
     const added = target.columns.slice(1).filter((column) => !beforeByName.has(column.physicalName));
-    if (removed.length > 0 && added.length > 0) throw new Error('Deep Clean V1 schema migration cannot combine physical add and drop');
+    if (removed.length > 0 && added.length > 0) throw new Error('深度清理 V1 schema migration cannot combine physical add and drop');
     const retainedBefore = before.columns.filter((column) => targetByName.has(column.physicalName)).map((column) => column.physicalName);
     const retainedTarget = target.columns.filter((column) => beforeByName.has(column.physicalName)).map((column) => column.physicalName);
     if (canonicalJson(retainedBefore) !== canonicalJson(retainedTarget)) {
-        throw new Error('Deep Clean V1 schema migration cannot reorder retained physical columns');
+        throw new Error('深度清理 V1 schema migration cannot reorder retained physical columns');
     }
     const changes = [];
     before.columns.forEach((column) => {
         const targetColumn = targetByName.get(column.physicalName);
         if (!targetColumn) {
-            if (column.physicalName === 'row_id') throw new Error('Deep Clean schema migration cannot remove row_id');
+            if (column.physicalName === 'row_id') throw new Error('深度清理 schema migration cannot remove row_id');
             changes.push({ kind: 'drop', physicalName: column.physicalName, header: column.displayHeader, index: column.index });
         } else if (column.normalizedDefinition !== targetColumn.normalizedDefinition) {
-            throw new Error(`Deep Clean V1 schema migration cannot change a column definition: ${column.physicalName}`);
+            throw new Error(`深度清理 V1 schema migration cannot change a column definition: ${column.physicalName}`);
         } else if (column.displayHeader !== targetColumn.displayHeader) {
             changes.push({
                 kind: 'rename_display',
@@ -77,13 +77,13 @@ export function expectedV1Changes(before, target) {
         }
     });
     added.forEach((column) => {
-        if (column.physicalName === 'row_id') throw new Error('Deep Clean schema migration cannot add row_id');
+        if (column.physicalName === 'row_id') throw new Error('深度清理 schema migration cannot add row_id');
         const targetInfo = requireSheetShape(descriptorSheet(target), 'target schema').columns[column.index];
         const pureDefinition = targetInfo?.declaredType ? `${targetInfo.sqlName} ${targetInfo.declaredType}` : targetInfo?.sqlName;
         if (!targetInfo || targetInfo.isNotNull || targetInfo.hasDefault
             || P1_COLUMN_CONSTRAINT_TOKENS.has(targetInfo.declaredType?.toUpperCase() || '')
             || targetInfo.normalizedDefinition !== pureDefinition) {
-            throw new Error(`Deep Clean V1 schema migration cannot add this column definition: ${column.physicalName}`);
+            throw new Error(`深度清理 V1 schema migration cannot add this column definition: ${column.physicalName}`);
         }
         changes.push({ kind: 'add', physicalName: column.physicalName, header: column.displayHeader, index: column.index });
     });
@@ -111,7 +111,7 @@ export function buildMigratedSheetV1(currentSheet, target) {
 
 function requireUniqueNames(values, label) {
     if (values.some((value) => !value || value === 'row_id') || new Set(values).size !== values.length) {
-        throw new Error(`Deep Clean ${label} contains an invalid or duplicate physical column`);
+        throw new Error(`深度清理 ${label} contains an invalid or duplicate physical column`);
     }
 }
 
@@ -126,22 +126,22 @@ function convertCellValue(value, policy) {
     const input = String(value);
     if (policy?.kind === 'identity' || policy?.kind === 'stringify') return { value: input, lossy: false };
     if (policy?.kind === 'integer_strict') {
-        if (!/^[+-]?\d+$/.test(input)) throw new Error(`Deep Clean integer_strict cannot convert: ${input}`);
+        if (!/^[+-]?\d+$/.test(input)) throw new Error(`深度清理 integer_strict cannot convert: ${input}`);
         const numeric = Number(input);
-        if (!Number.isSafeInteger(numeric)) throw new Error(`Deep Clean integer_strict exceeds safe integer range: ${input}`);
+        if (!Number.isSafeInteger(numeric)) throw new Error(`深度清理 integer_strict exceeds safe integer range: ${input}`);
         const output = String(numeric);
         return { value: output, lossy: output !== input };
     }
     if (policy?.kind === 'real_strict') {
         if (!/^[+-]?(?:\d+\.\d*|\d*\.\d+|\d+)(?:[eE][+-]?\d+)?$/.test(input)) {
-            throw new Error(`Deep Clean real_strict cannot convert: ${input}`);
+            throw new Error(`深度清理 real_strict cannot convert: ${input}`);
         }
         const numeric = Number(input);
-        if (!Number.isFinite(numeric)) throw new Error(`Deep Clean real_strict cannot convert: ${input}`);
+        if (!Number.isFinite(numeric)) throw new Error(`深度清理 real_strict cannot convert: ${input}`);
         const output = String(numeric);
         return { value: output, lossy: output !== input };
     }
-    throw new Error(`Deep Clean schema migration conversion policy is unsupported: ${String(policy?.kind)}`);
+    throw new Error(`深度清理 schema migration conversion policy is unsupported: ${String(policy?.kind)}`);
 }
 
 function semanticColumnDefinition(column) {
@@ -152,9 +152,9 @@ export function buildMigratedSheetV2(currentSheet, operation) {
     const current = sheetSchemaDescriptor(currentSheet, 2);
     assertDescriptorMatchesSheet(operation.beforeSchema, currentSheet, 2, 'schema migration V2 beforeSchema');
     assertDescriptorMatchesSheet(operation.targetSchema, descriptorSheet(operation.targetSchema), 2, 'schema migration V2 targetSchema');
-    if (current.uid !== operation.targetSchema.uid) throw new Error('Deep Clean schema migration V2 cannot change sheet uid');
+    if (current.uid !== operation.targetSchema.uid) throw new Error('深度清理 schema migration V2 cannot change sheet uid');
     if (current.columns[0]?.physicalName !== 'row_id' || operation.targetSchema.columns[0]?.physicalName !== 'row_id') {
-        throw new Error('Deep Clean schema migration V2 must retain row_id');
+        throw new Error('深度清理 schema migration V2 must retain row_id');
     }
     const sourceByName = new Map(current.columns.map((column) => [column.physicalName, column]));
     const targetByName = new Map(operation.targetSchema.columns.map((column) => [column.physicalName, column]));
@@ -165,7 +165,7 @@ export function buildMigratedSheetV2(currentSheet, operation) {
     mappings.forEach((item) => {
         if (!sourceByName.has(item.fromPhysicalName) || !targetByName.has(item.toPhysicalName)
             || sourceByName.has(item.toPhysicalName) || targetByName.has(item.fromPhysicalName)) {
-            throw new Error('Deep Clean physicalColumnMappings has an invalid source or target');
+            throw new Error('深度清理 physicalColumnMappings has an invalid source or target');
         }
         mappedSource.set(item.toPhysicalName, item.fromPhysicalName);
     });
@@ -177,13 +177,13 @@ export function buildMigratedSheetV2(currentSheet, operation) {
         !sourceByName.has(column.physicalName) && !mappedSource.has(column.physicalName)
     ));
     if (removed.length > 0 && !operation.migrationPolicy?.destructiveChangeConfirmed) {
-        throw new Error('Deep Clean schema migration V2 destructive drop is not confirmed');
+        throw new Error('深度清理 schema migration V2 destructive drop is not confirmed');
     }
     const conversionByTarget = new Map();
     for (const conversion of Array.isArray(operation.conversions) ? operation.conversions : []) {
         if (!conversion || conversion.fromPhysicalName === 'row_id' || conversion.toPhysicalName === 'row_id'
             || conversionByTarget.has(conversion.toPhysicalName)) {
-            throw new Error('Deep Clean schema migration V2 conversion is invalid');
+            throw new Error('深度清理 schema migration V2 conversion is invalid');
         }
         conversionByTarget.set(conversion.toPhysicalName, conversion.policy);
     }
@@ -192,36 +192,36 @@ export function buildMigratedSheetV2(currentSheet, operation) {
         const fill = fills[name];
         if (!added.some((column) => column.physicalName === name)
             || !fill || (fill.kind !== 'literal' && fill.kind !== 'ddl_literal_default')) {
-            throw new Error(`Deep Clean schema migration V2 fill is invalid: ${name}`);
+            throw new Error(`深度清理 schema migration V2 fill is invalid: ${name}`);
         }
         const parsed = parseSafeDefaultLiteral(fill.literal?.sql);
         if (!parsed || canonicalJson(parsed) !== canonicalJson(fill.literal)) {
-            throw new Error(`Deep Clean schema migration V2 fill literal is invalid: ${name}`);
+            throw new Error(`深度清理 schema migration V2 fill literal is invalid: ${name}`);
         }
         if (fill.kind === 'ddl_literal_default'
             && canonicalJson(parsed) !== canonicalJson(parseSafeDefaultLiteral(targetByName.get(name)?.defaultExpression))) {
-            throw new Error(`Deep Clean schema migration V2 DDL default does not match: ${name}`);
+            throw new Error(`深度清理 schema migration V2 DDL default does not match: ${name}`);
         }
     });
-    if (Object.keys(fills).length !== added.length) throw new Error('Deep Clean schema migration V2 requires one fill for every added column');
+    if (Object.keys(fills).length !== added.length) throw new Error('深度清理 schema migration V2 requires one fill for every added column');
     const sourceForTarget = (targetName) => sourceByName.has(targetName) ? targetName : mappedSource.get(targetName);
     operation.targetSchema.columns.slice(1).forEach((target) => {
         const sourceName = sourceForTarget(target.physicalName);
         const declared = Array.isArray(operation.conversions)
             ? operation.conversions.find((item) => item?.toPhysicalName === target.physicalName)
             : undefined;
-        if (declared && declared.fromPhysicalName !== sourceName) throw new Error(`Deep Clean conversion source mismatch: ${target.physicalName}`);
+        if (declared && declared.fromPhysicalName !== sourceName) throw new Error(`深度清理 conversion source mismatch: ${target.physicalName}`);
         if (!sourceName) return;
         const definitionChanged = semanticColumnDefinition(sourceByName.get(sourceName)) !== semanticColumnDefinition(target);
         const conversion = conversionByTarget.get(target.physicalName);
-        if (definitionChanged !== !!conversion) throw new Error(`Deep Clean conversion contract mismatch: ${target.physicalName}`);
+        if (definitionChanged !== !!conversion) throw new Error(`深度清理 conversion contract mismatch: ${target.physicalName}`);
     });
     const coveredConversions = [...conversionByTarget].filter(([targetName]) => {
         const sourceName = sourceForTarget(targetName);
         return !!sourceName
             && semanticColumnDefinition(sourceByName.get(sourceName)) !== semanticColumnDefinition(targetByName.get(targetName));
     });
-    if (conversionByTarget.size !== coveredConversions.length) throw new Error('Deep Clean conversion must cover only changed definitions');
+    if (conversionByTarget.size !== coveredConversions.length) throw new Error('深度清理 conversion must cover only changed definitions');
     const content = [operation.targetSchema.headers.map((value) => value == null ? null : String(value))];
     let convertedRowCount = 0;
     let lossyRowCount = 0;
@@ -243,10 +243,10 @@ export function buildMigratedSheetV2(currentSheet, operation) {
         content.push(targetRow);
     });
     if (lossyRowCount > 0 && !operation.migrationPolicy?.lossyConversionConfirmed) {
-        throw new Error('Deep Clean schema migration V2 lossy conversion is not confirmed');
+        throw new Error('深度清理 schema migration V2 lossy conversion is not confirmed');
     }
     const dryRun = { convertedRowCount, failedRowCount: 0, lossyRowCount };
-    if (canonicalJson(operation.dryRun) !== canonicalJson(dryRun)) throw new Error('Deep Clean schema migration V2 dry-run mismatch');
+    if (canonicalJson(operation.dryRun) !== canonicalJson(dryRun)) throw new Error('深度清理 schema migration V2 dry-run mismatch');
     return {
         ...cloneJson(currentSheet),
         uid: operation.targetSchema.uid,

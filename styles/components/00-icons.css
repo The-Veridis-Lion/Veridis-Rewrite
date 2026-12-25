@@ -1,4 +1,4 @@
-/* 由 build-icons.mjs 生成，勿手改。所有插件图标统一走 CSS mask，颜色继承 currentColor。 */
+/* 本插件 UI 图标统一使用 Lucide（lucide-static），由 build-icons.mjs 生成，勿手改。所有图标走 CSS mask，颜色继承 currentColor。 */
 .blai-ico {
     display: inline-block;
     flex: 0 0 auto;
@@ -35,6 +35,7 @@
 .blai-ico-chevron-right { --blai-ico: var(--blai-ico-chevron-right); }
 .blai-ico-chevron-up { --blai-ico: var(--blai-ico-chevron-up); }
 .blai-ico-chevron-up-circle { --blai-ico: var(--blai-ico-chevron-up-circle); }
+.blai-ico-chevrons-up-down { --blai-ico: var(--blai-ico-chevrons-up-down); }
 .blai-ico-circle { --blai-ico: var(--blai-ico-circle); }
 .blai-ico-circle-alert { --blai-ico: var(--blai-ico-circle-alert); }
 .blai-ico-circle-check { --blai-ico: var(--blai-ico-circle-check); }

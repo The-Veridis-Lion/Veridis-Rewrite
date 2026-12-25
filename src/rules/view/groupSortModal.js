@@ -32,7 +32,6 @@ export function renderGroupSortModal() {
         return `
             <div class="blai-group-sort-row" role="listitem" data-row="${row}">
                 <span class="blai-group-sort-handle" data-sort-handle title="按住拖动排序" aria-label="拖动 ${name} 调整顺序"><i class="blai-ico blai-ico-grip-vertical" aria-hidden="true"></i></span>
-                <span class="blai-group-sort-index" aria-hidden="true">${String(row + 1).padStart(2, '0')}</span>
                 <span class="blai-group-sort-name" title="${name}">${name}</span>
                 <label class="blai-ai-switch blai-group-sort-switch" title="启用或停用此分组">
                     <input type="checkbox" class="blai-group-sort-toggle" data-row="${row}" ${checked}>

@@ -129,7 +129,7 @@ body.blai-mode-sheet-open {
     align-items: center;
     gap: var(--blai-space-6);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 

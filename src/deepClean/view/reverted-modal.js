@@ -1,4 +1,4 @@
-/** 深度清理「已撤销改写」独立弹窗：与深度清理工作区同规格的大弹窗，逐条带来源与改写前后文本。 */
+/** 深度清理「已撤销改写」独立弹窗：与深度清理工作区同规格的大弹窗，逐条带来源与保留原文。 */
 
 const MODAL_ID = 'blai-deep-clean-reverted-modal';
 const BACKDROP_ID = 'blai-deep-clean-reverted-backdrop';
@@ -14,8 +14,14 @@ function escapeHtml(value = '') {
         .replace(/'/g, '&#39;');
 }
 
-/** 打开弹窗；locate 回调用于点击某条后跳回正文对应改写项。 */
-export function openDeepCleanRevertedModal(entries, locate, onCloseAll) {
+/**
+ * 打开弹窗。
+ * - entries：listRevertedBlocks 输出，含 original 与 snippet（完成态原文片段）。
+ * - onUnrevert(entry)：就地恢复该条改写；返回 true 表示已处理，弹窗会移除该条。
+ * - onCloseAll：叉号关闭整个深度清理的确认回调。
+ * 「查看片段」在条目内就地展开原文片段，不关闭弹窗、不切条目、不动正文滚动。
+ */
+export function openDeepCleanRevertedModal(entries, onUnrevert, onCloseAll) {
     if (!Array.isArray(entries) || entries.length === 0) return;
     closeDeepCleanRevertedModal();
     closeAllHandler = typeof onCloseAll === 'function' ? onCloseAll : null;
@@ -58,13 +64,16 @@ export function openDeepCleanRevertedModal(entries, locate, onCloseAll) {
         groupEntries.forEach((entry) => {
             const index = itemIndex++;
             const $item = $(`<div class="blai-deep-clean-reverted-item"></div>`).appendTo($body);
+            // 单行：序号弱化后与改写内容同排，查看片段与取消撤回成组靠右；展开片段仍在下方。
             $item.append(`<div class="blai-deep-clean-reverted-item-head">
                 <span class="blai-deep-clean-reverted-index">${index + 1}</span>
-                <button type="button" class="blai-deep-clean-reverted-locate" data-index="${index}" aria-label="定位到该改写项" title="定位到该改写项"><i class="blai-ico blai-ico-arrow-right" aria-hidden="true"></i>定位</button>
+                <div class="blai-deep-clean-reverted-original">${entry.rewriteHtml || '（空）'}</div>
+                <span class="blai-deep-clean-reverted-actions">
+                    <button type="button" class="blai-deep-clean-reverted-view" aria-expanded="false" aria-label="查看原文片段" title="查看该条所在的原文片段"><i class="blai-ico blai-ico-eye" aria-hidden="true"></i></button>
+                    <button type="button" class="blai-deep-clean-reverted-unrevert" aria-label="取消撤回，恢复该条改写" title="取消撤回，恢复该条改写"><i class="blai-ico blai-ico-x" aria-hidden="true"></i></button>
+                </span>
             </div>`);
-            const $texts = $('<div class="blai-deep-clean-reverted-texts"></div>').appendTo($item);
-            $texts.append(`<div class="blai-deep-clean-reverted-text"><span class="blai-deep-clean-reverted-label">原改写</span><span class="blai-deep-clean-reverted-value is-new">${escapeHtml(entry.preview || '（空）')}</span></div>`);
-            $texts.append(`<div class="blai-deep-clean-reverted-text"><span class="blai-deep-clean-reverted-label">保留原文</span><span class="blai-deep-clean-reverted-value is-old">${escapeHtml(entry.original || '（空）')}</span></div>`);
+            $item.append(`<div class="blai-deep-clean-reverted-snippet" hidden>${entry.snippetHtml || '（无上下文）'}</div>`);
             $item.data('entry', entry);
         });
     });
@@ -77,11 +86,26 @@ export function openDeepCleanRevertedModal(entries, locate, onCloseAll) {
     });
     $backdrop.on('click', closeDeepCleanRevertedModal);
 
-    $list.on('click', '.blai-deep-clean-reverted-locate', function () {
-        const row = $(this).closest('.blai-deep-clean-reverted-item');
-        const entry = row.data('entry');
-        if (entry && typeof locate === 'function') locate(entry);
-        closeDeepCleanRevertedModal();
+    // 显示范围：片段——就地展开/收起，不关弹窗、不切条目、不动正文滚动。
+    $list.on('click', '.blai-deep-clean-reverted-view', function () {
+        const $item = $(this).closest('.blai-deep-clean-reverted-item');
+        const $snippet = $item.find('.blai-deep-clean-reverted-snippet');
+        const willOpen = $snippet.prop('hidden') === true;
+        $snippet.prop('hidden', !willOpen);
+        $(this).attr('aria-expanded', String(willOpen));
+    });
+
+    // 取消撤回：就地恢复该条改写，成功后从列表移除；列表清空则弹窗作废。
+    $list.on('click', '.blai-deep-clean-reverted-unrevert', function () {
+        const $item = $(this).closest('.blai-deep-clean-reverted-item');
+        const entry = $item.data('entry');
+        if (entry && typeof onUnrevert === 'function' && onUnrevert(entry) !== true) return;
+        const $card = $item.closest('.blai-deep-clean-reverted-card');
+        $item.remove();
+        const remaining = $card.find('.blai-deep-clean-reverted-item').length;
+        if (remaining === 0) $card.remove();
+        else $card.find('.blai-deep-clean-reverted-card-count').text(`${remaining} 项`);
+        if ($list.find('.blai-deep-clean-reverted-item').length === 0) closeDeepCleanRevertedModal();
     });
 
     $(document).on(`keydown.${CLOSE_EVENT}`, (event) => {

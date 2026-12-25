@@ -1,3 +1,4 @@
+/* css-frame-guard: allow .blai-persona-description-protect-toggle */
 /* css-frame-guard: allow .blai-input */
 /* css-frame-guard: allow .blai-danger-btn */
 /* css-frame-guard: allow .blai-custom-checkbox */
@@ -39,7 +40,7 @@
     min-width: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -49,7 +50,7 @@
     min-width: 0;
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -65,7 +66,7 @@
     background: transparent;
     border: var(--blai-border-1) solid var(--border-color);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     white-space: nowrap;
     box-shadow: none;
     transition:
@@ -112,27 +113,14 @@
 }
 
 /*
- * 输入框 / 下拉框 / 文本域的焦点反馈：常驻 1px 边框 + focus 只换边框颜色。
- * 不再用外扩 box-shadow 焦点环：外环画在框外，上下各 1px，视觉上让字段"长高"2px、
- * 与相邻元素产生偏移感。边框宽度恒定 + 字段 border-box = 高亮前后零位移。
+ * 输入框 / 下拉框 / 文本域的焦点反馈最终统一在 pages/99-field-focus.css 收口。
+ * 这里只压掉宿主在 focus/focus-visible 上补的 outline；
+ * 高亮是给常驻 1px 边框换色，宽度与位置都不变，高亮前后零位移。
  */
 #blai-purifier-popup select:focus-visible, #blai-purifier-popup input:focus-visible,
 #blai-purifier-popup textarea:focus-visible, .blai-modal-shell input:focus-visible,
 .blai-modal-shell textarea:focus-visible, .blai-modal-shell select:focus-visible {
     outline: none !important;
-}
-
-/* 焦点态把常驻的 1px 边框换成主题高亮色，尺寸不动。
-   宿主酒馆对裸 input/textarea:focus 下了 `border-color:主题色 !important`（实测反馈页
-   #blai-feedback-details 聚焦后边框变紫 rgb(157,137,255)），这里用容器 id + !important
-   覆盖成 --blai-field-focus-border，避免出现"强调色 + 宿主紫外框"两种颜色叠加。
-   选择器覆盖插件内所有输入框/下拉/文本域（含无 .blai-input 类的表单字段）。 */
-/* 复合字段的内层输入/下拉不画自己的焦点色：焦点由外层字段 :focus-within 统一表达。 */
-#blai-purifier-popup :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field), textarea, select:not(.blai-ai-embedded-field)):focus,
-.blai-modal-shell :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field), textarea, select:not(.blai-ai-embedded-field)):focus {
-    outline: none !important;
-    border-color: var(--blai-field-focus-border) !important;
-    box-shadow: none !important;
 }
 
 #blai-purifier-popup button:disabled, #blai-purifier-popup .field.blai-proxy-field.is-disabled, .blai-modal-shell button:disabled {
@@ -143,7 +131,7 @@
 
 #blai-purifier-popup .field.blai-proxy-field.is-active {
     border-color: color-mix(in srgb, var(--blai-border-highlight) 42%, var(--border-color) 58%);
-    background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface) 86%);
+    background: var(--blai-state-selected-bg);
 }
 
 #blai-purifier-popup .row-main {
@@ -159,7 +147,7 @@
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
     line-height: 1.45;
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 @media (max-width: 600px) {#blai-purifier-popup .text-btn {
@@ -196,7 +184,7 @@
 
 .blai-legacy-warning-title {
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.25;
 }
 
@@ -216,7 +204,7 @@
     background: var(--bg-surface);
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     cursor: pointer;
     white-space: nowrap;
 }@media (hover: hover) {
@@ -278,6 +266,9 @@
 
 .blai-textarea {
     padding: var(--blai-input-pad-area);
+    /* 带拖动手柄（原生或自绘）的多行文本框统一保底高度：
+       拖到最小仍留得下手柄，不会缩成一条看不见把手的细缝。 */
+    min-height: var(--blai-size-88);
     resize: vertical;
     font-size: var(--blai-fs-sub);
     line-height: 1.5;
@@ -301,8 +292,10 @@
    不再需要单独把 border 锁回字段边界——那条会连颜色一起覆盖掉高亮色。
    宿主 textarea:focus 临时长出边框的问题由主规则的 border-color !important 压制。 */
 
+/* 校验失败默认红边；个别字段（如编辑规则弹窗的语法报错）可用 --blai-invalid-border
+   改回主题强调色，保留错误文案但不改输入框高亮色。 */
 .blai-input.blai-invalid, .blai-textarea.blai-invalid {
-    border-color: var(--status-danger) !important;
+    border-color: var(--blai-invalid-border, var(--status-danger)) !important;
 }
 
 .blai-field-error {
@@ -347,7 +340,7 @@
     border-radius: var(--blai-radius-4);
     font-size: var(--blai-fs-sub);
     margin-right: var(--blai-space-12);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     color: var(--accent-contrast);
     min-width: var(--blai-size-50);
     line-height: 1;
@@ -595,7 +588,7 @@
 }
 /* 点击反馈：主按钮同色加深，不落入通用中性 active。 */
 .blai-primary-btn:not(.blai-danger-btn):active {
-    background: var(--blai-state-primary-active-bg) !important;
+    background: var(--blai-active-bg, var(--blai-state-primary-active-bg)) !important;
 }
 
 .blai-primary-btn:disabled, .blai-primary-btn.blai-is-disabled {
@@ -653,11 +646,9 @@
     font-size: var(--blai-fs-sub);
 }
 
-/* 焦点只换常驻边框的颜色：不再叠内描边，否则手机端会看到外框 + 内框两条线。 */
+/* 焦点高亮统一交给 pages/99-field-focus.css 的 inset 阴影，这里只压掉宿主 outline。 */
 .blai-plugin-dialog-input:focus {
     outline: none !important;
-    border-color: var(--blai-field-focus-border) !important;
-    box-shadow: none !important;
 }
 
 .blai-plugin-dialog .blai-modal-actions {
@@ -689,7 +680,7 @@
 }
 /* 危险实心按钮点击：同色加深，双端生效；不放在 hover 查询里。 */
 .blai-plugin-dialog button.blai-danger-btn:active {
-    background: var(--blai-state-danger-solid-active-bg) !important;
+    background: var(--blai-active-bg, var(--blai-state-danger-solid-active-bg)) !important;
     border: 0;
     color: var(--danger-contrast);
 }
@@ -718,7 +709,7 @@
 .blai-persona-description-protect-toggle:not(.blai-clean-switch).is-active {
     border-color: var(--blai-border-highlight);
     color: var(--accent-ink);
-    background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+    background: var(--blai-state-selected-bg);
 }@media (hover: hover) {
 
 

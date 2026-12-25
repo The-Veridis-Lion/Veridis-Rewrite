@@ -24,7 +24,7 @@ export async function runDeepCleanApply(options = {}) {
         lifecycle.currentReviewSession = null;
         const applied = result.unitResults.filter((unit) => unit.status === 'applied').length;
         const failed = result.unitResults.length - applied;
-        logger.info(`[Deep Clean] apply complete applied=${applied} failed=${failed}`);
+        logger.info(`[深度清理] apply complete applied=${applied} failed=${failed}`);
         if (lifecycle.stopRequested) {
             if (lookaheadPromise) await lookaheadPromise;
             markDeepCleanStopped(lifecycle);

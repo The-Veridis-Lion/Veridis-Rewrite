@@ -32,13 +32,13 @@ export function applyCompiledReplacementsWithTrackedRanges(originalText, process
     if (!valid) return { text: source, ranges: trackedRanges, valid: false };
 
     const onHit = typeof options.onRuleHit === 'function' ? options.onRuleHit : null;
-    // 命中回查要按原文坐标定位。每个处理器的回调偏移只反映它自己的输入，
-    // 必须用「已完成处理器在该位置之前的替换」把坐标还原，不能用全局总位移。
-    const replacementEvents = [];
+    // 命中回查要按原文坐标定位。逐字符维护「当前 text 下标 → source 原文下标」，
+    // 每次替换同步更新，避免多处理器链式替换把不同坐标系的位移混算（会让后续命中
+    // 整体偏移，净化对比把「一下」这类相邻正文误算进查找词）。
+    let originMap = Array.from({ length: source.length }, (_, index) => index);
     (Array.isArray(processors) ? processors : []).forEach((proc) => {
         if (!proc?.regex) return;
-        const priorEvents = [...replacementEvents];
-        const processorEvents = [];
+        let nextOriginMap = originMap;
         let priorReplacementDelta = 0;
         text = text.replace(proc.regex, (match, ...args) => {
             const sourceStart = getReplaceCallbackOffset(args);
@@ -47,18 +47,18 @@ export function applyCompiledReplacementsWithTrackedRanges(originalText, process
                 return String(resolveProcessorReplacement(proc, match, args) ?? '');
             }
             const start = sourceStart + priorReplacementDelta;
-            const end = start + String(match).length;
+            const matchLength = String(match).length;
+            const end = start + matchLength;
             if (protectedRanges.some((range) => start < range.end && range.start < end)) return match;
             const replacement = String(resolveProcessorReplacement(proc, match, args, {
                 ...options,
                 occurrenceStart: sourceStart,
             }) ?? '');
             if (onHit) {
-                let deltaBefore = 0;
-                for (const event of priorEvents) {
-                    if (event.position < sourceStart) deltaBefore += event.delta;
-                }
-                const originalStart = sourceStart - deltaBefore;
+                const originalStart = originMap[sourceStart] ?? sourceStart;
+                const originalEnd = matchLength > 0 && sourceStart + matchLength <= originMap.length
+                    ? originMap[sourceStart + matchLength - 1] + 1
+                    : originalStart + matchLength;
                 for (const source of getProcessorHitSources(proc, match)) {
                     onHit({
                         fingerprint: source.fingerprint,
@@ -71,18 +71,19 @@ export function applyCompiledReplacementsWithTrackedRanges(originalText, process
                         start,
                         end,
                         originalStart,
-                        originalEnd: originalStart + String(match).length,
+                        originalEnd,
                     });
                 }
             }
             protectedRanges = projectTrackedRangesThroughReplacement(protectedRanges, start, end, replacement.length);
             trackedRanges = projectTrackedRangesThroughReplacement(trackedRanges, start, end, replacement.length);
-            const delta = replacement.length - String(match).length;
-            processorEvents.push({ position: sourceStart, delta });
-            priorReplacementDelta += delta;
+            const originAtStart = originMap[start] ?? source.length;
+            const insertedOrigins = new Array(replacement.length).fill(originAtStart);
+            nextOriginMap = nextOriginMap.slice(0, start).concat(insertedOrigins, nextOriginMap.slice(end));
+            priorReplacementDelta += replacement.length - matchLength;
             return replacement;
         });
-        replacementEvents.push(...processorEvents);
+        originMap = nextOriginMap;
     });
     return { text, ranges: trackedRanges, valid };
 }

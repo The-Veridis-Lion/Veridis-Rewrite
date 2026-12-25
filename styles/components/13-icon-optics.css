@@ -3,8 +3,10 @@
    这里补的是线性图标最常见的一类失真——同字号下墨迹面积远小于中文字。 */
 
 /* 纯图标按钮：按钮里只有图标元素时吃动作档；带文字的按钮继续跟随文字，
-   避免「漏斗 全部 ⌄」这类组合被图标抢走层级。空白文本节点不参与 :only-child 判定。 */
-button > .blai-ico:only-child {
+   避免「漏斗 全部 ⌄」这类组合被图标抢走层级。空白文本节点不参与 :only-child 判定。
+   分组/子规则/偏好菜单项排除在外：它们有的用裸文本、有的用 span 包文案，
+   若按 :only-child 放大，同组菜单图标会大小不一、文字起点错位（见 home-topbar.css）。 */
+button:not(.blai-rule-menu-item):not(.blai-subrule-menu-item):not(.blai-subrule-pref-item) > .blai-ico:only-child {
     width: var(--blai-icon-fs-action);
     height: var(--blai-icon-fs-action);
 }
@@ -28,4 +30,16 @@ button > .blai-ico:only-child {
     width: var(--blai-icon-fs-action);
     height: var(--blai-icon-fs-action);
     font-size: var(--blai-icon-fs-action);
+}
+
+/* 弹窗标题左侧返回箭头归导航强调档：按钮的 font-size 管不到 mask 图标尺寸，
+   这里按角色覆盖上面的通用动作档，让四处返回箭头真正放大到 18px。 */
+:is(
+    #blai-modal-sub-back,
+    #blai-rule-search-back,
+    .blai-deep-clean-header-back .blai-deep-clean-header-icon,
+    .blai-deep-clean-reverted-back
+) > .blai-ico {
+    width: var(--blai-icon-fs-emphasis);
+    height: var(--blai-icon-fs-emphasis);
 }

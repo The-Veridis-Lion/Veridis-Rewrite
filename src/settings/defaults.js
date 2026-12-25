@@ -6,7 +6,8 @@ export const minTrackedDiffMessages = 1;
 export const defaultTrackedDiffMessages = 3;
 export const maxTrackedDiffMessages = 20;
 export const diffLineHeightOptions = [1.5, 1.8];
-export const diffParagraphGapOptions = [4, 8, 12];
+/* 段落间距两档：标准 8 / 宽松 12；旧的紧凑档 4 已删除，旧值由归一化回落到标准。 */
+export const diffParagraphGapOptions = [8, 12];
 /* 字号档位而非 px：桌面与手机各自映射到语义字号刻度，主题改字号时不会失真。
    两档：small=标准（默认）、medium=放大；旧的 large 档已删除。 */
 export const diffFontSizeOptions = ['small', 'medium'];

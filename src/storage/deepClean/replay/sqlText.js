@@ -78,31 +78,31 @@ export function assertCurrentWriterReplaySegment(frameRefs, baseIndex) {
     for (let frameIndex = baseIndex; frameIndex < frameRefs.length; frameIndex += 1) {
         const { frame, messageIndex } = frameRefs[frameIndex];
         if (!isRecord(frame) || frame.version !== 2 || !Array.isArray(frame.logEntries)) {
-            throw new Error(`Deep Clean Shujuku V2 replay frame is unsupported: message ${messageIndex}`);
+            throw new Error(`深度清理 数据库 V2 replay frame is unsupported: message ${messageIndex}`);
         }
         for (const entry of frame.logEntries) {
-            if (!isRecord(entry)) throw new Error('Deep Clean Shujuku V2 log entry is invalid');
+            if (!isRecord(entry)) throw new Error('深度清理 数据库 V2 log entry is invalid');
             const operations = entry.operations;
             if (!Array.isArray(operations)) {
                 if (Array.isArray(entry.patches) && entry.patches.length > 0) {
-                    throw new Error('Deep Clean Shujuku V2 patch replay is unsupported');
+                    throw new Error('深度清理 数据库 V2 patch replay is unsupported');
                 }
-                throw new Error('Deep Clean Shujuku V2 log entry has no operations array');
+                throw new Error('深度清理 数据库 V2 log entry has no operations array');
             }
             if (operations.length === 0 && Array.isArray(entry.patches) && entry.patches.length > 0) {
-                throw new Error('Deep Clean Shujuku V2 patch replay is unsupported');
+                throw new Error('深度清理 数据库 V2 patch replay is unsupported');
             }
             for (const operation of operations) {
-                if (!isRecord(operation)) throw new Error('Deep Clean Shujuku V2 operation is invalid');
+                if (!isRecord(operation)) throw new Error('深度清理 数据库 V2 operation is invalid');
                 if (operation.kind === 'table_edit_dsl') {
-                    throw new Error('Deep Clean Shujuku V2 table_edit_dsl replay is unsupported');
+                    throw new Error('深度清理 数据库 V2 table_edit_dsl replay is unsupported');
                 }
                 if (!SUPPORTED_OPERATION_KINDS.has(operation.kind)) {
-                    throw new Error(`Deep Clean Shujuku V2 operation is unsupported: ${String(operation.kind)}`);
+                    throw new Error(`深度清理 数据库 V2 operation is unsupported: ${String(operation.kind)}`);
                 }
                 if (operation.kind === 'sheet_schema_migrate'
                     && operation.contractVersion !== 1 && operation.contractVersion !== 2) {
-                    throw new Error(`Deep Clean Shujuku schema migration contract is unsupported: ${String(operation.contractVersion)}`);
+                    throw new Error(`深度清理 数据库 schema migration contract is unsupported: ${String(operation.contractVersion)}`);
                 }
             }
         }
@@ -111,28 +111,28 @@ export function assertCurrentWriterReplaySegment(frameRefs, baseIndex) {
 
 export function assertCanonicalSheet(sheet, sheetKey) {
     if (!sheetKey.startsWith('sheet_') || !isRecord(sheet) || !Array.isArray(sheet.content)) {
-        throw new Error(`Deep Clean Shujuku sheet is invalid: ${sheetKey}`);
+        throw new Error(`深度清理 数据库 sheet is invalid: ${sheetKey}`);
     }
     const header = sheet.content[0];
     if (!Array.isArray(header) || header.length === 0 || header[0] !== 'row_id') {
-        throw new Error(`Deep Clean Shujuku sheet has no canonical row_id header: ${sheetKey}`);
+        throw new Error(`深度清理 数据库 sheet has no canonical row_id header: ${sheetKey}`);
     }
     const rowIds = new Set();
     for (let rowIndex = 1; rowIndex < sheet.content.length; rowIndex += 1) {
         const row = sheet.content[rowIndex];
         if (!Array.isArray(row) || row.length !== header.length) {
-            throw new Error(`Deep Clean Shujuku row width is invalid: ${sheetKey}/${rowIndex}`);
+            throw new Error(`深度清理 数据库 row width is invalid: ${sheetKey}/${rowIndex}`);
         }
         const rowId = String(row[0] ?? '').trim();
         if (!rowId || rowIds.has(rowId)) {
-            throw new Error(`Deep Clean Shujuku row_id is invalid: ${sheetKey}/${rowIndex}`);
+            throw new Error(`深度清理 数据库 row_id is invalid: ${sheetKey}/${rowIndex}`);
         }
         rowIds.add(rowId);
     }
 }
 
 export function assertCanonicalState(state) {
-    if (!isRecord(state)) throw new Error('Deep Clean Shujuku replay state is invalid');
+    if (!isRecord(state)) throw new Error('深度清理 数据库 replay state is invalid');
     Object.entries(state).forEach(([sheetKey, sheet]) => {
         if (sheetKey.startsWith('sheet_')) assertCanonicalSheet(sheet, sheetKey);
     });
@@ -176,7 +176,7 @@ export function resolvePhysicalTableNames(state) {
     Object.keys(state).filter((key) => key.startsWith('sheet_')).sort().forEach((sheetKey) => {
         const name = physicalTableName(state[sheetKey], sheetKey);
         const canonical = name.toLowerCase();
-        if (owners.has(canonical)) throw new Error(`Deep Clean Shujuku physical table name collision: ${name}`);
+        if (owners.has(canonical)) throw new Error(`深度清理 数据库 physical table name collision: ${name}`);
         owners.set(canonical, sheetKey);
         result.set(sheetKey, name);
     });
@@ -381,10 +381,10 @@ export function normalizeStatementValues(sql) {
 }
 
 export function rebindCreateTableName(ddl, tableName) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) throw new Error(`Invalid Shujuku table name: ${tableName}`);
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) throw new Error(`Invalid 数据库 table name: ${tableName}`);
     const normalized = normalizeSqlStructure(String(ddl || ''));
     const bounds = findCreateTableBounds(normalized);
-    if (!bounds) throw new Error('Deep Clean Shujuku DDL is not a supported CREATE TABLE statement');
+    if (!bounds) throw new Error('深度清理 数据库 DDL is not a supported CREATE TABLE statement');
     return `${normalized.slice(0, bounds.tableNameStart)}${tableName}${normalized.slice(bounds.tableNameEnd)}`;
 }
 

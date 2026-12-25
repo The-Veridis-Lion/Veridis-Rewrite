@@ -22,5 +22,7 @@
 | `styles/pages/99-mobile-split.css` | `#blai-feedback-workspace .blai-feedback-rail-toggle { border-radius: 0 !important }` | 宿主 `.text-btn` 在移动端给这枚伪标签按钮的圆角 | 浏览器实测去掉后计算值由 0px 变 6px，宿主圆角抢回；提特异性压不过宿主后加载规则，伪标签必须直角 | 2026-12-15 |
 | `styles/pages/clean/clean-deep-preview.css` | `#blai-deep-clean-workspace .blai-deep-clean-preview-entry-bar h3 { font-weight: var(--blai-weight-normal) !important }` | `03-toasts.css` 的 `.blai-modal-shell h3 { font-weight: var(--blai-weight-bold) !important }` | 浏览器实测去掉后字重由 400 变 600（全局加粗抢回）；对方带 `!important`，普通声明与提特异性都压不过，条目名必须不加粗 | 2026-12-15 |
 | `styles/pages/diff/02-diff-search.css` | `#blai-diff-modal .blai-diff-search-input::-webkit-search-cancel-button { display: none !important }` | webkit 内核对 `type=search` 的原生灰底叉号 | 只写 `appearance:none` 在部分 Chrome 版本仍露出原生叉号，必须叠 `display:none`；伪元素 display 计算值读不出，无法证明剥离零差异，保守保留 | 2026-12-15 |
+| `styles/pages/home/home-import-transfer.css` | `#blai-rule-search-modal > .blai-rule-search-card { background-color: var(--bg-base) !important }` | 通用 `.blai-modal-card { background: var(--bg-surface) }` | 浏览器实测普通类规则与 ID 选择器普通声明都读回容器色，搜索弹窗必须使用画布色；已排除改 token（会影响所有弹窗）与继续提特异性 | 2026-12-22 |
+| `styles/pages/clean/clean-deep-modes.css` | `#blai-deep-clean-workspace .blai-deep-clean-input::-webkit-search-cancel-button { display: none !important }` | webkit 内核对 `type=search` 的原生灰底叉号 | 同 `02-diff-search.css`：只写 `appearance:none` 在部分 Chrome 版本仍露出原生叉号，必须叠 `display:none`；它颜色随系统主题，无法与框内搜索图标统一，故必须换成自绘 Lucide 叉号 | 2026-12-22 |
 
 新增条目时写明原因与已排除方案再登记这张表；不要只改 `styles/quality-baseline.json` 绕过闸门。

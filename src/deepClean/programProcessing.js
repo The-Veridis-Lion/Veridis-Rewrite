@@ -17,19 +17,22 @@ function getProgramScopeSettings(input, item) {
     return scopeSettingsForDeepCleanItem(scopeSettingsFromSemantics(input.processingSemantics || {}), item);
 }
 
-export function buildDeepCleanProgramExecution(input, item, compiledSemantics, sourceText, ranges = []) {
+export function buildDeepCleanProgramExecution(input, item, compiledSemantics, sourceText, ranges = [], options = {}) {
     return applyScopedCompiledReplacementsWithTrackedRanges(
         String(sourceText || ''),
         compiledSemantics.programProcessors,
         getProgramScopeSettings(input, item),
         ranges,
-        // 深度清理必须沿用启动时冻结的注释与 html 代码块保护语义，不能受运行期设置变化影响。
-        { protectXmlComments: input.processingSemantics?.aiProtectXmlComments === true },
+        {
+            // 深度清理必须沿用启动时冻结的注释与 html 代码块保护语义，不能受运行期设置变化影响。
+            protectXmlComments: input.processingSemantics?.aiProtectXmlComments === true,
+            ...options,
+        },
     );
 }
 
-export function buildDeepCleanProgramText(input, item, compiledSemantics, sourceText) {
-    return buildDeepCleanProgramExecution(input, item, compiledSemantics, sourceText).text;
+export function buildDeepCleanProgramText(input, item, compiledSemantics, sourceText, options = {}) {
+    return buildDeepCleanProgramExecution(input, item, compiledSemantics, sourceText, [], options).text;
 }
 
 export function processDeepCleanProgramCandidates(input, contentItems, scanResult, itemIndexes = null) {

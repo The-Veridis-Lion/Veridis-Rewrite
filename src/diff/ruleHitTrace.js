@@ -9,7 +9,9 @@ import { escapeHtml } from './compare.js';
 import { isRecord as isObject } from '../utils/lite.js';
 
 const traceKey = '__blai_diff_rule_trace';
-const maxTracePerBranch = 200;
+// 命中痕迹是整词显示的唯一依据；截断会让后半段消息退回字符级 diff 的「共用字」显示。
+// 300 条覆盖常规长回复，同时避免聊天持久化体积失控。
+const maxTracePerBranch = 300;
 
 function normalizeHit(hit = {}) {
     const fingerprint = String(hit.fingerprint || '');
@@ -24,6 +26,7 @@ function normalizeHit(hit = {}) {
         scopeStart: Number(hit.scopeStart) || 0,
         // 统一存原文坐标：命中回查要对齐差异片段，不能用处理链里被前序替换挪动过的坐标。
         start: Number(hit.originalStart ?? hit.start) || 0,
+        originalEnd: Number(hit.originalEnd ?? hit.start + String(hit.matchedText || '').length) || 0,
     };
 }
 

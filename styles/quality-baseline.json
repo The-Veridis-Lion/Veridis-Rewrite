@@ -94,7 +94,7 @@
     "pages/clean/clean-deep-modes.css": {
       "hex": 0,
       "px": 6,
-      "important": 1
+      "important": 2
     },
     "pages/clean/clean-deep-polish.css": {
       "hex": 0,
@@ -143,8 +143,13 @@
     },
     "pages/diff/00-diff.css": {
       "hex": 0,
-      "px": 17,
-      "important": 9
+      "px": 15,
+      "important": 7
+    },
+    "pages/diff/03-diff-entry.css": {
+      "hex": 0,
+      "px": 2,
+      "important": 2
     },
     "pages/diff/01-diff-polish.css": {
       "hex": 0,
@@ -179,7 +184,7 @@
     "pages/home/home-import-transfer.css": {
       "hex": 0,
       "px": 12,
-      "important": 25
+      "important": 26
     },
     "pages/home/home-overview.css": {
       "hex": 0,

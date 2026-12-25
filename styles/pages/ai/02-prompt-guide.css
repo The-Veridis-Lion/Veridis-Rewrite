@@ -1,5 +1,15 @@
 /* 全局提示词的只读格式说明弹窗与两处入口按钮。 */
 
+/* 问号说明按钮紧贴标题右侧（与生成参数标题行同构），展开按钮仍留在标题行行尾。
+   问号统一用 A 类 .blai-info-trigger：正文色 --text-main、字号 --blai-fs-note、
+   hover/按压/展开态全走 08-info-popover.css 那套 token，与其他问号完全一致。 */
+.blai-ai-prompt-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+}
+
 .blai-ai-prompt-header-actions {
     display: flex;
     flex: 0 0 auto;
@@ -91,7 +101,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 
@@ -149,7 +159,7 @@
 .blai-ai-guide-format > span {
     color: var(--accent-ink);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-ai-guide-macros {
@@ -167,7 +177,7 @@
 
 .blai-ai-guide-macro > code {
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-ai-prompt-guide-modal .blai-ai-prompt-modal-actions {

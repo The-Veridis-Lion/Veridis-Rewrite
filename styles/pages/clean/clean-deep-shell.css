@@ -146,7 +146,7 @@
 #blai-deep-clean-workspace .blai-deep-clean-header h2 {
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.25;
     white-space: nowrap;
 }
@@ -302,7 +302,7 @@
     margin: 0 0 var(--blai-space-8);
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 
@@ -346,7 +346,7 @@
     padding: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 /* 处理模式仅两项，紧凑横排即可，不需要等宽拉伸占满整行。 */

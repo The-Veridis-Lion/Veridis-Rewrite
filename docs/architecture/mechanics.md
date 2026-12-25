@@ -2,8 +2,6 @@
 
 净化管道、撤回、深度清理范围、差异记录、页面导航、弹窗浮层、命名空间与存储键。鸟瞰与边界见根目录 [ARCHITECTURE.md](../../ARCHITECTURE.md)。
 
-## 关键机制
-
 ## 净化管道
 
 `buildProcessors()` 每条规则编译成一个 processor。`compileProcessors` 调 `compileReplacementProcessors(rules, options, false)`——**永不收 AI 规则**，供最终写回；流式路径传 `settings.aiRewrite?.enabled === true` 作为 `includeAi`，只影响实时视觉投影。内层判断 `if (rewriteMode !== 'program' && !includeAi) continue;`。顺序固定：**先 AI 局部改写，再程序规则净化**；AI 结果经 `WithTrackedRanges` 变体精确写回命中范围，不重排整段文本。
@@ -18,7 +16,7 @@
 
 透视弹窗的界面说明由 `diff/diffCopy.js` 统一定义：标题旁「改写说明」承载完整取文流程，空基线、已撤回、手改、撤回所选四个场景只在就近位置显示一句。改文案只改这一处，不要把同一段规则散回事件函数或按钮 `title`。气泡双端各自限高、超出滚动，加长文案时注意别把最后一条顶到可视区外。
 
-手改在正文里实打实标出：渲染时额外加入 `manual` 对比段（`programMes → 当前正文`），用与图例一致的手改色标出真实片段。手改节点不带 `data-blai-revert-item`，因此可筛选、可高亮，但不会被「撤回所选」误选，也不计入逐条定位的箭头。顶栏图例里原文与手改都不带数字（放一起），只有程序/AI 带计数——两者之和等于箭头总数；手改的连续块计数口径仍留在 `diffStats.js` 数据层，当前界面不回显。改图例顺序或计数显示只动 `diff/diffCopy.js` 的 `DIFF_SOURCE_LEGEND_ITEMS` 与 `interactions.js` 的 `syncDiffStats`。
+手改在正文里实打实标出：渲染时额外加入 `manual` 对比段（`programMes → 当前正文`），用与图例一致的手改色标出真实片段。手改节点不带 `data-blai-revert-item`，因此可筛选、可高亮，但不会被「撤回所选」误选，也不计入逐条定位的箭头。顶栏图例只有程序 / AI / 手改三项（「原文」图例已移除），其中程序 / AI 带计数、两者之和等于箭头总数，手改不带数字；手改的连续块计数口径仍留在 `diffStats.js` 数据层，当前界面不回显。改图例顺序或计数显示只动 `diff/diffCopy.js` 的 `DIFF_SOURCE_LEGEND_ITEMS` 与 `interactions.js` 的 `syncDiffStats`。
 
 ## 深度清理范围
 
@@ -26,11 +24,17 @@
 
 **世界书不受标签作用域约束**：`cleanse-inside`（只处理 `<content>`/`<game>` 内文本）只对聊天消息有意义；世界书条目是配置数据、没有这类包裹标签，`scan.js` 的 `scopeSettingsForDeepCleanItem` 会把它的 `scopeTags` 清空并切回 `protect`。扫描（`scan.js`）、程序改写（`programProcessing.js` 的 `getProgramScopeSettings` 与 AI 改写项）三处都要调用该辅助函数，漏一处就会出现「勾选世界书却 0 命中、完成页照样报成功」的假成功。标签边界只由 `aiRewrite/planning.js` 的 `collectScopeRanges` 扫描，规则引擎与 AI 匹配器都消费它的结果；未闭合标签统一按「从起始标签到文末都受保护」处理。
 
-**预览是扫描后的可选层**：`scan.js` 在扫描时顺手记录 `affectedItemModes`，`preview.js` 据此提供「全部 / 程序改写 / AI 改写 / 已取消」筛选与逐条导航。程序预览用同一套规则引擎计算；AI 预览按需请求并缓存 `aiCandidate`，`executeDeepCleanAiRequests` 用 `previewCache` 跳过已生成条目的重复请求，正式执行仍是「AI 写回后再跑程序改写」。取消项只写进 `lifecycle.skippedItemIndexes`，`takeNextDeepCleanBatch` 直接跳过，完成页计入「已跳过」而不是伪装成成功写入。预览列表只渲染当前窗口条目，切换条目会取消上一个预览请求。
+**世界书读写与画面同步**：`contentItems.js` 的 `readWorldBookItems` 走 `context.loadWorldInfo`，即酒馆 `world-info.js` 的内存缓存 `worldInfoCache`；编辑器 `contentInput.on('input')` 改动时立即 `saveWorldInfo` 写回该缓存，所以修改后不刷新也能被扫描命中。应用写回在 `apply/worldBook.js` 的 `applyWorldBookUnit`：先用 `/api/worldinfo/get` 校验原文、再 `/api/worldinfo/edit` 保存，最后调 `index.js` 注入的 `setWorldInfoCacheAndSyncEditor`。该函数就地同步编辑器持有的旧对象与已展开文本框，编辑器可见时再调酒馆官方 `showWorldEditor(name)` 重绘，避免「缓存已是新文本、编辑器画面仍是旧文本」的分家。同步外挂世界书后，`apply/character.js` 的 `syncEmbeddedWorldBookEntries` 再把同名条目覆盖进角色卡内嵌副本；扫描时已勾选外挂世界书则整份跳过内嵌副本，避免重复计数。
+
+**预览是扫描后的可选层**：`scan.js` 在扫描时顺手记录 `affectedItemModes`，`preview.js` 据此提供「全部 / 程序改写 / AI 改写 / 已取消」筛选与逐条导航。程序预览用同一套规则引擎计算；AI 预览按需请求并缓存 `aiCandidate`，`executeDeepCleanAiRequests` 用 `previewCache` 跳过已生成条目的重复请求，正式执行仍是「AI 写回后再跑程序改写」。取消项只写进 `lifecycle.skippedItemIndexes`，`takeNextDeepCleanBatch` 直接跳过，完成页计入「已跳过」而不是伪装成成功写入。切换条目时保留旧正文并加轻量提示，后台预热请求继续复用。
+
+**预览缓存与预热**：`preview.diffCache`（`${mode}:${itemIndex}`）与 `preview.aiCache` 只随本次 preview 会话存在，退出预览、执行清理或关闭工作区即释放，不写聊天记录、设置或本地存储；`warmProgramPreviewEntries()` 在后台串行预热其余 program 条目，`prewarmInflight` 复用在途 Promise，切条目只取消当前 `abortController`、不取消 `prewarmController`。三档显示范围共用同一份 blocks，切换只重绘；AI 预览仍按需生成。扫描遍历整份聊天记录，不引用 `diffTrackedMessageLimit`，因此不受「净化结果楼层数」约束。
 
 ## 差异记录与分支
 
 每个 Swipe 分支独立一套 `__blai_diff_branch_meta`，键为 `getMessageDiffBranchKey` 结果。历史窗口只裁剪插件自己的元数据；旧记录退出保留范围后不再提供阶段对比，但撤回保护与「切回 Swipe 不重复净化」仍有效。文本比较走可取消后台任务，切换复核条目或应用前等待当前比较完成。
+
+`diff/renderCache.js` 按消息对象弱引用缓存 worker 产出的 HTML 片段，变体键为「分支 + 显示档位 + 来源筛选」，输入签名覆盖全部 pair；命中时不进 worker、不显示「正在比较文本…」。`diff/messageMeta.js` 在裁剪楼层数、清除分支记录或删除 swipe 时同步 `clearDiffRenderCache()`，所以超出「净化结果楼层数」窗口的消息不会命中旧渲染结果。缓存只存派生 HTML，不写聊天记录或设置；跨刷新可复用的是消息里的阶段记录本身。详见 [render-cache-notes.md](../../qa/render-cache-notes.md)。
 
 ## 页面与导航
 
@@ -63,7 +67,7 @@ const name = await showPromptModal('分组名', '', { placeholder: '分组名' }
 
 **toast 语义色**：`showToast(message, description, type)`，`type` 取 `success` / `error` / `warning` / `info`（默认 info），图标随类型切换（`blai-ico-circle-check` / `blai-ico-circle-x` / `blai-ico-triangle-alert` / `blai-ico-info`）。四种背景是 `01-palette.css` 里写死的 `--blai-toast-*-bg`（绿/红/橙/蓝实心 + 白字），**不跟随主题背景变化**，02-themes.css 不覆盖它们。这组 token 只挂在插件自有提示（`.blai-toast`、`#blai-ai-toast-container`）上，宿主 toastr 读不到。新增调用点按内容语义显式传 type，别留默认 info 造成成功/失败一个样。插件 toast 位置固定在顶部居中留白（`top: 24px`），不是贴边也不是屏幕正中。
 
-**AI 改写提示独立容器**：`notifyAiRewriteStatus` 在 `#blai-ai-toast-container` 里自建 `.blai-ai-rewrite-toast`，不碰宿主 `toastApi`。sticky、关闭/终止按钮、进度标题/正文、自动消失与悬停暂停齐备；`data-type` 决定语义色与 FA 字形图标。这样能压在透视弹窗上、顶部居中，且不动宿主和其他插件的 toastr。
+**AI 改写提示独立容器**：`notifyAiRewriteStatus` 在 `#blai-ai-toast-container` 里自建 `.blai-ai-rewrite-toast`，不碰宿主 `toastApi`。sticky、关闭/终止按钮、进度标题/正文、自动消失与悬停暂停齐备；`data-type` 决定语义色与 Lucide mask 图标。这样能压在透视弹窗上、顶部居中，且不动宿主和其他插件的 toastr。
 
 ## 浮层几何与强声明
 
@@ -75,7 +79,7 @@ const name = await showPromptModal('分组名', '', { placeholder: '分组名' }
 
 ## 下拉菜单
 
-**下拉菜单**一律走 `ui/popover.js` 挂 body，CSS `position:fixed` + 高 z-index，避免被父级 `overflow` 裁切；空间不足向上弹。所有下拉菜单（11 类 `-menu` 类）的首末/独行圆角统一在 `styles/components/07-menu-fill.css`：一份 `:is()` 清单配 `&:first-child/last-child/only-child` 原生嵌套，新增菜单类只补这一处清单（其余文件里的同类选择器只管各自配色/动画/定位，不重复圆角规则）。
+**下拉菜单**一律走 `ui/popover.js` 挂 body，CSS `position:fixed` + 高 z-index，避免被父级 `overflow` 裁切；空间不足向上弹。所有下拉菜单（13 类 `-menu`）的每行圆角统一在 `styles/components/07-menu-fill.css`：一份 `:is()` 清单配 `--blai-dropdown-item-radius`，菜单四周留白、行间留缝，高亮块不贴菜单边；新增菜单类只补这一处清单（其余文件里的同类选择器只管各自配色/动画/定位，不重复圆角规则）。
 
 **定位只手动计算，不用 Popper.js**：Popper 用非 `!important` 的内联 `left/top`，这里为压过主题注入必须用 `!important`，混用会「菜单停在视口右上角」（弹窗内必现，`.blai-modal-shell` 的 `backdrop-filter` 形成包含块）。切页入场不动锚点，弹卡 scale 只在卡片上，portal 菜单的入场位移只加在子元素上，因此菜单打开时定位一次即可；再加 `animationend` 或 200ms 兜底重算反而会让菜单「弹出后又往上跳」。`openMenus` 里必须存 `entry` 同一个对象，否则 `has(entry)` 恒 false、永不执行。导览提示框另走 `calculateTourPopoverPlacement`：按收缩后尺寸算坐标并夹回视口，贴边目标不能再用未收缩宽度算 left。没有锚点的居中步骤（欢迎页、完成页、错误页、preview）走 `positionCenteredTour`：显式关掉 CSS `translate(-50%,-50%)`，按视口中心与最终尺寸算 `left/top`，否则手机上 `top:50%` 被压成 0 时整张卡会飞出屏幕上方。
 

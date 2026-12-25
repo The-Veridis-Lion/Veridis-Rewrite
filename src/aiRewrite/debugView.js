@@ -155,10 +155,10 @@ const debugStageDisplayLabels = {
     'popup-cleared': '结果弹窗已清空',
     'popup-dismissed': '结果弹窗已关闭',
     // 数据库（Shujuku）
-    'shujuku-program-commit': 'Shujuku 净化完成',
-    'shujuku-program-check': 'Shujuku 净化检查',
-    'shujuku-pending-armed': 'Shujuku 等待目标已建立',
-    'shujuku-callback-received': 'Shujuku 更新回调',
+    'shujuku-program-commit': '数据库 净化完成',
+    'shujuku-program-check': '数据库 净化检查',
+    'shujuku-pending-armed': '数据库 等待目标已建立',
+    'shujuku-callback-received': '数据库 更新回调',
 };
 // 原因值中文表：被拒/跳过时最需要看懂的就是这一栏。
 const debugReasonDisplayLabels = {

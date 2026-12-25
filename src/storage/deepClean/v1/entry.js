@@ -36,7 +36,7 @@ export function collectMigrationEvidence(chat, isolationKey, state, targetMessag
         sourceAiFloors.push(aiFloor);
     }
     if (sourceMessageIndices.length === 0) {
-        throw new Error('Deep Clean Shujuku V1 migration target precedes all authoritative V1 source evidence');
+        throw new Error('深度清理 数据库 V1 migration target precedes all authoritative V1 source evidence');
     }
     return { scheduleSummary, sourceMessageIndices, sourceAiFloors };
 }
@@ -76,14 +76,14 @@ function validateFrozenTargets(cells, changes, isolationKey) {
     changes.forEach((change) => {
         const locator = change.locator || {};
         if (change.storageProtocol !== 'v1' || locator.isolationKey !== isolationKey) {
-            throw new Error('Deep Clean Shujuku V1 Apply received a mismatched storage protocol or isolation key');
+            throw new Error('深度清理 数据库 V1 Apply received a mismatched storage protocol or isolation key');
         }
         const identity = `${locator.sheetKey}\u0000${locator.rowId}\u0000${locator.columnKey}`;
-        if (seen.has(identity)) throw new Error(`Deep Clean Shujuku V1 Cell locator is duplicated: ${identity}`);
+        if (seen.has(identity)) throw new Error(`深度清理 数据库 V1 Cell locator is duplicated: ${identity}`);
         seen.add(identity);
         const cell = byIdentity.get(identity);
         if (!cell || cell.originalText !== change.originalText) {
-            throw new Error(`Deep Clean Shujuku V1 Cell changed after Freeze: ${locator.sheetKey}/${locator.rowId}/${locator.columnKey}`);
+            throw new Error(`深度清理 数据库 V1 Cell changed after Freeze: ${locator.sheetKey}/${locator.rowId}/${locator.columnKey}`);
         }
     });
 }
@@ -120,7 +120,7 @@ export function cleanLegacyFields(chat, isolationKey) {
 
 export async function prepareLateShujukuV1Migration(chat, changes, options = {}) {
     const replay = await reconstructLateV1(chat, options);
-    if (!replay) throw new Error('Deep Clean Shujuku V1 fresh reconstruction is unavailable');
+    if (!replay) throw new Error('深度清理 数据库 V1 fresh reconstruction is unavailable');
     const cells = await projectLateV1ShujukuCells(replay.state, replay.isolationKey);
     validateFrozenTargets(cells, changes, replay.isolationKey);
 

@@ -12,7 +12,7 @@ export async function applyWorldBookUnit(fetchImpl, context, worldBookKey, chang
         context,
         '/api/worldinfo/get',
         { name: worldBookKey },
-        `Deep Clean World Book read failed for ${worldBookKey}`,
+        `深度清理 World Book read failed for ${worldBookKey}`,
     );
     if (!isRecord(worldBook) || !isRecord(worldBook.entries)) {
         throw new Error(`世界书数据无效：${worldBookKey}`);
@@ -29,7 +29,7 @@ export async function applyWorldBookUnit(fetchImpl, context, worldBookKey, chang
         context,
         '/api/worldinfo/edit',
         { name: worldBookKey, data: worldBook },
-        `Deep Clean World Book save failed for ${worldBookKey}`,
+        `深度清理 World Book save failed for ${worldBookKey}`,
     );
     if (saved?.ok !== true) throw new Error(`世界书未确认保存：${worldBookKey}`);
     setWorldInfoCache(worldBookKey, worldBook);

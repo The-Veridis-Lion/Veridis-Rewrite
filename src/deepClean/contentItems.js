@@ -1,6 +1,21 @@
 import { getMessageSwipeIndex } from '../chat/messageBranch.js';
-import { readCurrentShujukuV2Cells } from '../storage/deepClean/replay.js';
-import { readLateShujukuV1Cells } from '../storage/deepClean/v1.js';
+
+// 数据库（Shujuku）单元格读写链（replay/v1 → sqlText → pinyin-pro 539KB）改为按需加载：
+// 只有 includeShujuku 时才动态 import，未装数据库插件的启动不付这份体积。
+// 动态 import 走 ESM 模块缓存，多次调用只加载一次。
+let shujukuCellsLoader = null;
+function loadShujukuCells() {
+    if (!shujukuCellsLoader) {
+        shujukuCellsLoader = Promise.all([
+            import('../storage/deepClean/replay.js'),
+            import('../storage/deepClean/v1.js'),
+        ]).then(([replay, v1]) => ({
+            readCurrentShujukuV2Cells: replay.readCurrentShujukuV2Cells,
+            readLateShujukuV1Cells: v1.readLateShujukuV1Cells,
+        }));
+    }
+    return shujukuCellsLoader;
+}
 
 function cloneJson(value) {
     return JSON.parse(JSON.stringify(value));
@@ -79,7 +94,7 @@ async function readCharacterItems(items, characterKey, fetchImpl, context, shoul
         context,
         '/api/characters/get',
         { avatar_url: characterKey },
-        `Deep Clean Character read failed for ${characterKey}`,
+        `深度清理 Character read failed for ${characterKey}`,
     );
     if (shouldStop?.()) return false;
     const data = character?.data;
@@ -186,13 +201,14 @@ async function readChatItems(items, chatSelection, fetchImpl, context, shouldSto
         context,
         '/api/chats/get',
         { avatar_url: chatSelection.characterKey, file_name: chatSelection.chatId },
-        `Deep Clean Chat read failed for ${chatSelection.chatId}`,
+        `深度清理 Chat read failed for ${chatSelection.chatId}`,
     );
     if (shouldStop?.()) return false;
     if (!Array.isArray(chat)) throw new Error(`对话数据无效：${chatSelection.chatId}`);
     readChatMessageItems(items, chatSelection.characterKey, chatSelection.chatId, chat, options);
     if (shouldStop?.()) return false;
     if (options.includeShujuku !== true) return true;
+    const { readCurrentShujukuV2Cells, readLateShujukuV1Cells } = await loadShujukuCells();
     const v2Cells = await readCurrentShujukuV2Cells(chat);
     const v1Cells = await readLateShujukuV1Cells(chat, { chatId: chatSelection.chatId, context });
     if (shouldStop?.()) return false;

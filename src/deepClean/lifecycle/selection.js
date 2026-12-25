@@ -6,6 +6,7 @@ import { logger } from '../../log.js';
 import { loadDeepCleanResourceInventory } from '../inventory.js';
 import { getZhVariantCompatOptions, isZhDictionaryRuntimeReady } from '../../zh/dictionary.js';
 import { cancelDeepCleanReviewComparisons } from '../review.js';
+import { cancelDeepCleanPreviewWarmup } from '../preview.js';
 import { createDeepCleanSafeDiagnostic, recordDeepCleanFailure } from '../diagnostics.js';
 import { getSillyTavernContextSnapshot } from '../../host/context.js';
 import { readDeepCleanContentItems } from '../contentItems.js';
@@ -83,7 +84,7 @@ export async function startDeepCleanRun() {
         includeHidden: true,
         ...selectedResourceKeys(inventory, []),
     };
-    logger.info('[Deep Clean] initial-selection');
+    logger.info('[深度清理] initial-selection');
     return deepCleanRuntimeState.deepCleanSelection;
 }
 
@@ -99,6 +100,7 @@ export function returnToDeepCleanSelection() {
     if (!selection) return null;
     deepCleanRuntimeState.deepCleanPhase = 'initial-selection';
     selection.run = null;
+    if (selection.previewSession) cancelDeepCleanPreviewWarmup(selection.previewSession);
     selection.previewSession = null;
     selection.currentReviewSession = null;
     return selection;
@@ -365,7 +367,7 @@ export async function freezeDeepCleanRun(options = {}) {
             return null;
         }
         lifecycle.run = freezeValue({ input, contentItems });
-        logger.info(`[Deep Clean] frozen content items=${contentItems.length}`);
+        logger.info(`[深度清理] frozen content items=${contentItems.length}`);
         return lifecycle;
     } catch (error) {
         if (lifecycle.stopRequested) return null;

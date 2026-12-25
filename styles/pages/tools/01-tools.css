@@ -12,7 +12,7 @@
     box-shadow: none !important;
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     text-align: center;
     font-variant-numeric: tabular-nums;
     appearance: textfield;
@@ -37,7 +37,7 @@
     flex: none;
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1;
 }
 
@@ -78,7 +78,7 @@
 #blai-purifier-popup .blai-tools-opencc-header > .blai-tools-setting-copy > strong {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.4;
 }
 
@@ -165,7 +165,7 @@
     box-sizing: border-box;
     font: inherit;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1;
     cursor: pointer;
 }@media (hover: hover) {
@@ -195,7 +195,7 @@
     box-sizing: border-box;
     font: inherit;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1;
     white-space: nowrap;
     box-shadow: none;
@@ -289,38 +289,32 @@
 /* ---- 工具页标题栏操作（绑定记录入口） ---- */
 #blai-purifier-popup .blai-tools-binding-header {
     display: flex;
-    align-items: flex-start;
+    /* 右侧「绑定记录」入口与左侧标题+副标题整组垂直居中，不贴顶。 */
+    align-items: center;
     justify-content: space-between;
     gap: var(--blai-space-12);
 }
 
+/* 绑定记录是纯文字入口 + 行尾 chevron 图标：无边框、无背景、不加粗。
+   图标走跟随档（1em）、与文字同一 flex 行居中，靠 gap 留白，不写裸字号。 */
 #blai-purifier-popup .blai-tools-header-action {
     flex: 0 0 auto;
-    min-height: var(--blai-size-28);
-    padding: var(--blai-space-4) var(--blai-space-10);
+    min-height: 0;
+    padding: 0;
     display: inline-flex;
     align-items: center;
-    gap: var(--blai-space-6);
-    border: var(--blai-border-1) solid var(--border-color);
-    border-radius: var(--blai-radius-sm);
-    background-color: var(--bg-surface);
+    gap: var(--blai-space-2);
+    border: 0;
+    background: var(--blai-state-none);
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-normal);
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
-}@media (hover: hover) {
-
-
-#blai-purifier-popup .blai-tools-header-action:hover {
-    border-color: var(--blai-state-hover-border);
-    color: var(--blai-state-hover-ink);
 }
-}
-
-#blai-purifier-popup .blai-tools-header-action i {
-    font-size: var(--blai-fs-note);
+#blai-purifier-popup .blai-tools-header-action > i {
+    font-size: var(--blai-icon-fs-follow);
 }
 
 /* ---- 绑定记录弹窗 ---- */
@@ -346,7 +340,7 @@
     gap: var(--blai-space-8);
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -389,7 +383,7 @@
     padding: var(--blai-space-10) var(--blai-space-12) var(--blai-space-6);
     color: var(--text-secondary);
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     letter-spacing: .02em;
 }
 
@@ -488,7 +482,7 @@
     background-color: color-mix(in srgb, var(--status-danger) 12%, transparent);
     color: color-mix(in srgb, var(--status-danger) 82%, var(--text-main));
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.4;
 }
 
@@ -521,7 +515,7 @@
 #blai-binding-history-modal .blai-binding-history-actions .blai-primary-btn {
     flex: 0 0 auto !important;
     min-width: var(--blai-size-96);
-    padding: var(--blai-dialog-btn-pad, var(--blai-modal-btn-pad)) !important;
+    padding: var(--blai-modal-btn-pad) !important;
     min-height: var(--blai-dialog-btn-height, var(--blai-modal-btn-height));
     font-size: var(--blai-fs-control) !important;
 }

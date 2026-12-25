@@ -5,7 +5,7 @@
 #blai-purifier-popup .edit-field > span {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-batch-checkbox-label {
@@ -104,7 +104,7 @@
 .blai-edit-modal-title {
     margin: 0 0 var(--blai-space-10) 0;
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     color: var(--text-main);
     flex-shrink: 0;
 }

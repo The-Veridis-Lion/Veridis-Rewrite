@@ -18,38 +18,57 @@
     padding: var(--blai-space-6) var(--blai-space-16);
 }
 
+/* 窄屏改为「主流程在上、批次摘要在下」的纵向单列：
+   整块单滚动，摘要内容限高，避免摘要先占掉顶部 30dvh 把进度挤到中间。 */
 #blai-deep-clean-workspace .blai-deep-clean-processing {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    overflow-y: auto;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-processing-main {
-    grid-row: 2;
+    grid-row: 1;
     padding: var(--blai-space-20);
+    overflow-y: visible;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-processing > .blai-deep-clean-batch-summary {
-    grid-row: 1;
-    max-height: 30dvh;
+    grid-row: 2;
+    max-height: none;
     border-left: 0;
-    border-bottom: var(--blai-border-1) solid var(--border-color);
+    border-bottom: 0;
+    /* 与画布色分层，不新增分隔边框。 */
+    background: var(--bg-surface);
 }
 
+#blai-deep-clean-workspace .blai-deep-clean-processing > .blai-deep-clean-batch-summary .blai-deep-clean-batch-body {
+    max-height: 28dvh;
+}
+
+/* 窄屏摘要靠背景分层与留白分组，去掉标题线、状态上下线与逐条内容线。 */
 #blai-deep-clean-workspace .blai-deep-clean-batch-head {
-    padding: var(--blai-space-10) var(--blai-space-16);
+    padding: var(--blai-space-12) var(--blai-space-16) var(--blai-space-6);
+    border-bottom: 0;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-batch-body {
-    padding: var(--blai-space-12) var(--blai-space-16);
+    padding: var(--blai-space-6) var(--blai-space-16) var(--blai-space-16);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-batch-status {
-    margin-top: var(--blai-space-10);
-    padding: var(--blai-space-8) 0;
+    margin-top: var(--blai-space-14);
+    padding: 0;
+    border-block: 0;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-batch-contents {
-    margin-top: var(--blai-space-10);
+    margin-top: var(--blai-space-14);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-contents li {
+    padding-block: var(--blai-space-6);
+    border-bottom: 0;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-main {
@@ -168,8 +187,24 @@
     margin-bottom: var(--blai-space-16);
 }
 
+/* 顶栏已有同名标题，手机端不再重复占行，只保留字符数等副标题信息。 */
 #blai-deep-clean-workspace .blai-deep-clean-processing-intro h3 {
-    font-size: var(--blai-fs-hero);
+    display: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-pipeline li {
+    min-height: var(--blai-size-56);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-pipeline progress {
+    width: 100%;
+}
+
+/* 停止按钮居中并与进度条拉开距离，不贴屏幕边缘。 */
+#blai-deep-clean-workspace .blai-deep-clean-processing-main > .blai-deep-clean-secondary-action {
+    display: block;
+    width: fit-content;
+    margin: var(--blai-space-18) auto 0;
 }
 
 /* 指标桌面与窄容器都保持 3 列并排，只收紧列间距与内边距，不退回逐条分隔线。 */

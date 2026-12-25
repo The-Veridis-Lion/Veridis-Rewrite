@@ -42,6 +42,7 @@
   "pages/diff/00-diff.css",
   "pages/diff/01-diff-polish.css",
   "pages/diff/02-diff-search.css",
+  "pages/diff/03-diff-entry.css",
   "pages/clean/clean-main.css",
   "pages/clean/clean-scope-tags.css",
   "pages/clean/clean-tag-list.css",
@@ -64,7 +65,7 @@
   "pages/ai/02-prompt-guide.css",
   "pages/99-mobile.css",
   "pages/99-mobile-split.css",
-  "pages/99-keyboard.css",
-  "pages/99-field-focus.css"
+  "pages/99-field-focus.css",
+  "pages/99-press-pulse.css"
  ]
 }

@@ -122,7 +122,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -188,12 +188,12 @@
 #blai-purifier-popup .blai-tools-version-value {
     color: var(--text-main);
     font-size: var(--blai-fs-sub);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-purifier-popup :is(.blai-tools-version-status.is-latest, .blai-tools-version-status.is-update) {
     color: var(--accent-ink);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-purifier-popup .blai-tools-version-note-list {
@@ -220,7 +220,7 @@
     box-sizing: border-box;
     font: inherit;
     font-size: var(--blai-fs-control);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
@@ -261,6 +261,10 @@
     min-width: 0;
     border-bottom: var(--blai-border-1) solid color-mix(in srgb, var(--border-color) 72%, transparent);
 }
+/* 最后一项「补全预设」下方不再留分隔线；前两项之间的线保留。 */
+#blai-purifier-popup .blai-tools-binding-item:last-child {
+    border-bottom: 0;
+}
 
 /* 滑动开关不画 focus 描边：状态由轨道底色 + 滑块位移表达。 */
 #blai-purifier-popup .blai-tools-primary-button:focus-visible, #blai-purifier-popup #blai-diff-limit-input:focus-visible {
@@ -272,7 +276,7 @@
    02-controls.css 的全局 outline 已排除本按钮，这里不需要 !important。 */
 #blai-purifier-popup .blai-tools-binding-main-action:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-surface));
+    background: var(--blai-state-selected-bg);
 }
 
 #blai-purifier-popup .blai-tools-binding-row {
@@ -354,7 +358,7 @@
 #blai-purifier-popup .blai-tools-binding-title > strong {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 
@@ -381,7 +385,7 @@
 
 #blai-purifier-popup .blai-tools-binding-value strong {
     color: var(--text-main);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-purifier-popup .blai-tools-settings {
@@ -416,7 +420,7 @@
 #blai-purifier-popup .blai-tools-setting-title-line > label > strong {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.4;
 }
 
@@ -493,4 +497,37 @@
     padding: 0;
     border: 0;
     background: transparent;
+}
+
+/* 更新提示角标：版本区标题旁的 New! 与导航「工具」按钮上的红点。
+   只在检测到新版本时投影出来，检测失败/无更新时保持隐藏，不打扰用户。 */
+#blai-purifier-popup .blai-tools-version-new {
+    display: inline-block;
+    margin-left: var(--blai-space-6);
+    color: var(--status-danger);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-medium);
+    vertical-align: middle;
+}
+
+#blai-purifier-popup [data-page-target="tools"] {
+    position: relative;
+}
+
+/* 上标角标：贴在「工具」图标右上角，而不是按钮最外角。
+   图标在按钮里水平居中，右边缘距按钮中心 = --blai-nav-icon-size / 2；
+   用 token 而不是写死像素，桌面 20px / 手机 18px 两档图标都能贴准。 */
+#blai-purifier-popup .blai-tools-update-dot {
+    position: absolute;
+    top: -2px;
+    right: calc(50% - var(--blai-nav-icon-size) / 2 - 2px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-danger);
+}
+
+#blai-purifier-popup .blai-tools-version-new[hidden],
+#blai-purifier-popup .blai-tools-update-dot[hidden] {
+    display: none;
 }

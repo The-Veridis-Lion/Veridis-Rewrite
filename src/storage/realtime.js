@@ -265,16 +265,16 @@ function readPostArmShujukuEntries(boundary, frame) {
     const entries = frame.logEntries;
     const startIndex = boundary.hadV2Frame ? boundary.logEntryCount : 0;
     if (entries.length < startIndex) {
-        throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 V2 日志被截断`);
+        throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 V2 日志被截断`);
     }
 
     if (boundary.hadV2Frame && boundary.logEntryCount > 0) {
         const armedHeadEntry = entries[boundary.logEntryCount - 1];
         if (armedHeadEntry?.commitRevision !== boundary.headRevision) {
-            throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 arm-time head 已变化`);
+            throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 arm-time head 已变化`);
         }
     } else if (boundary.hadV2Frame && boundary.headRevision === null && boundary.logEntryCount !== 0) {
-        throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 缺少 arm-time head`);
+        throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 缺少 arm-time head`);
     }
 
     const postArmEntries = entries.slice(startIndex);
@@ -284,19 +284,19 @@ function readPostArmShujukuEntries(boundary, frame) {
         ? boundary.headRevision
         : postArmEntries[0]?.parentRevision;
     if (expectedParentRevision !== null && typeof expectedParentRevision !== 'string') {
-        throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的新增日志 parentRevision 无效`);
+        throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的新增日志 parentRevision 无效`);
     }
 
     for (const entry of postArmEntries) {
         if (entry?.parentRevision !== expectedParentRevision
             || typeof entry.commitRevision !== 'string'
             || !entry.commitRevision) {
-            throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的新增日志不连续`);
+            throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的新增日志不连续`);
         }
         expectedParentRevision = entry.commitRevision;
     }
     if (expectedParentRevision !== currentHeadRevision) {
-        throw new Error(`Shujuku Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 frame head 不匹配新增日志`);
+        throw new Error(`数据库 Program Rewrite 无法建立精确 revision 边界：message ${boundary.messageIndex} 的 frame head 不匹配新增日志`);
     }
     return postArmEntries;
 }
@@ -431,7 +431,7 @@ async function rewriteEligibleShujukuCells(api, targets, messageIndex, messageRe
             data: batch.data,
             skipNotify: true,
         });
-        if (saved !== true) throw new Error('shujuku updateRow 未能保存改写后的行');
+        if (saved !== true) throw new Error('数据库 updateRow 未能保存改写后的行');
         changes += batch.changedCount;
     }
     return changes;
@@ -536,7 +536,7 @@ function onShujukuTableUpdate() {
 
     activeShujukuRewritePromise = processPendingShujukuRewrite()
         .catch((error) => {
-            logger.warn(`shujuku Program Rewrite 跳过: ${error?.message || error}`);
+            logger.warn(`数据库 Program Rewrite 跳过: ${error?.message || error}`);
         })
         .finally(() => {
             activeShujukuRewritePromise = null;

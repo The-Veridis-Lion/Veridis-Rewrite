@@ -3,6 +3,7 @@ import { getMessageDiffBranchKey } from '../chat/messageBranch.js';
 import { extensionName } from '../settings/defaults.js';
 import { clearMessageRuleHitTrace, shiftRuleHitTraceAfterSwipeDelete } from './ruleHitTrace.js';
 import { clearMessageManualEditSessions, shiftManualEditSessionsAfterSwipeDelete } from './manualEditSessions.js';
+import { clearDiffRenderCache } from './renderCache.js';
 import { isRecord as isObject } from '../utils/lite.js';
 
 const branchMetaKey = '__blai_diff_branch_meta';
@@ -85,18 +86,23 @@ export function pruneChatDiffMetadata(chat, retainedIndices) {
         const msg = chat[index];
         const container = msg?.[branchMetaKey];
         if (retained.has(index) || msg?.is_user === true || !isObject(container)) continue;
+        let messageChanged = false;
         for (const [key, entry] of Object.entries(container)) {
             if (isProtectionOnly(entry)) continue;
             if (entry?.reverted === true) container[key] = { reverted: true };
             else delete container[key];
-            if (firstChanged < 0) firstChanged = index;
+            messageChanged = true;
         }
         if (Object.keys(container).length === 0) {
             delete msg[branchMetaKey];
+            messageChanged = true;
+        }
+        if (clearMessageRuleHitTrace(msg)) messageChanged = true;
+        if (clearMessageManualEditSessions(msg)) messageChanged = true;
+        if (messageChanged) {
+            clearDiffRenderCache(msg);
             if (firstChanged < 0) firstChanged = index;
         }
-        if (clearMessageRuleHitTrace(msg) && firstChanged < 0) firstChanged = index;
-        if (clearMessageManualEditSessions(msg) && firstChanged < 0) firstChanged = index;
     }
     return firstChanged;
 }
@@ -106,6 +112,7 @@ export function clearMessageDiffMeta(msg, branchKey = getMessageDiffBranchKey(ms
     if (!isObject(container) || !Object.hasOwn(container, branchKey)) return false;
     delete container[branchKey];
     if (Object.keys(container).length === 0) delete msg[branchMetaKey];
+    clearDiffRenderCache(msg);
     return true;
 }
 
@@ -127,6 +134,7 @@ export function deleteMessageDiffSwipe(msg, deletedIndex) {
     if (Object.keys(container).length === 0) delete msg[branchMetaKey];
     if (shiftRuleHitTraceAfterSwipeDelete(msg, deletedIndex)) changed = true;
     if (shiftManualEditSessionsAfterSwipeDelete(msg, deletedIndex)) changed = true;
+    if (changed) clearDiffRenderCache(msg);
     return changed;
 }
 

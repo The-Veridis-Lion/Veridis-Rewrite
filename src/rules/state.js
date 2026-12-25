@@ -15,7 +15,6 @@ export const rulesUiState = {
     ruleSearchDraftKeyword: '',
     ruleSearchHasSearched: false,
     ruleSearchExpandedMenuKey: '',
-    ruleSearchScope: 'all',
     ruleSearchHistory: [],
     // 同一轮连续输入只保留最终词；这些字段只存活于当前会话，不写设置。
     ruleSearchHistorySessionOpen: false,

@@ -1,12 +1,32 @@
-/* 输入框焦点色统一收口：本文件必须排在 ORDER.json 最后。
-   页面级规则会给部分字段写 `border: ... !important` 的常驻透明边框；它们若排在焦点规则之后，
-   会把先前只改 border-color 的焦点态盖掉。这里在层叠末端只改 --blai-field-border-color，
-   由字段自身的 --blai-field-border 重新合成边框颜色，不新增 !important、不动宽度 / padding / 盒模型，
-   因此焦点前后零位移，也不会再出现"字段长高 1px"的错觉。
-   复合字段的内层（.blai-ai-embedded-field）由外层 :focus-within 表达焦点，排除在外；
-   校验失败的字段保留 .blai-invalid 红边，不被焦点色冲掉。 */
-#blai-purifier-popup :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
-.blai-modal-shell :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
+/* 输入框焦点高亮收口：本文件必须排在 ORDER.json 最后。
+   焦点反馈就是给常驻的 1px 边框换色——宽度不变、位置不变，高亮前后零位移。
+   只在末序这一处定义，前面文件不再写焦点边框色，避免补丁叠加和顺序依赖。
+   复合字段内层（.blai-ai-embedded-field）由各自控件表达焦点，排除；
+   校验失败字段保留 .blai-invalid 红边；首页预设触发器保持原有极简反馈，不画焦点环。
+   编辑规则弹窗的正则语法报错例外：仍显示错误文案，但输入框边框高亮保持主题强调色，
+   不被酒馆原生主题覆盖（跟随酒馆的 auto 主题仍随宿主强调色）。 */
+#blai-purifier-popup :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid):not(.blai-home-preset-select), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
+.blai-modal-shell :is(input:not([type=checkbox]):not([type=radio]):not(.blai-ai-embedded-field):not(.blai-invalid):not(.blai-home-preset-select), textarea:not(.blai-invalid), select:not(.blai-ai-embedded-field):not(.blai-invalid)):focus,
+.blai-plugin-dialog-input:focus {
+    border-color: var(--blai-field-focus-border) !important;
+}
+
+/* API Key 输入框带 embedded 标记只为让通用几何 / 锚点规则跳过；它本身是独立完整字段，
+   外层 .blai-ai-key-control 只做排列、没有 :focus-within 高亮，所以在此单独补回焦点边框。
+   下拉触发器（模型 / 规则集）按设计不画高亮，不受此规则影响。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-key-control > .blai-input:focus {
+    border-color: var(--blai-field-focus-border) !important;
+}
+
+/* 首页预设触发器仍沿用变量式焦点提示，不画焦点边框。 */
 #blai-purifier-popup .blai-home-preset-select:focus-visible {
     --blai-field-border-color: var(--blai-field-focus-border);
+}
+
+/* 编辑规则弹窗的语法报错字段：输入框高亮色维持主题强调色，不切成红边也不被酒馆原生
+   主题边框覆盖；报错文案 #blai-modal-sub-target-error 照常显示。用变量覆盖实现，
+   不新增 !important，自动覆盖页面级 border: var(--blai-field-border) !important。 */
+#blai-subrule-edit-modal .blai-invalid {
+    --blai-field-border-color: var(--blai-field-focus-border);
+    --blai-invalid-border: var(--blai-field-focus-border);
 }

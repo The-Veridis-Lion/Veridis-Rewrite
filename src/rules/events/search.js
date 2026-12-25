@@ -102,16 +102,6 @@ export function bindRuleSearchEvents() {
         renderSubrulesToModal();
     });
 
-    $(document).off('click', '#blai-rule-search-scope .blai-rule-search-scope-item').on('click', '#blai-rule-search-scope .blai-rule-search-scope-item', function(e) {
-        e.preventDefault();
-        const rawScope = String($(this).attr('data-scope') || 'all');
-        const nextScope = rawScope === 'preset' ? 'rule' : rawScope;
-        if ((rulesUiState.ruleSearchScope || 'all') === nextScope) return;
-        rulesUiState.ruleSearchScope = nextScope;
-        rulesUiState.ruleSearchExpandedMenuKey = '';
-        renderRuleSearchModal();
-    });
-
     $(document).off('click', '.blai-rule-search-menu-toggle').on('click', '.blai-rule-search-menu-toggle', function(e) {
         e.preventDefault();
         e.stopPropagation();

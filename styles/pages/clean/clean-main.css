@@ -23,7 +23,7 @@
     text-decoration: none;
     padding: 0 var(--blai-space-3);
     border-radius: var(--blai-radius-3);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-purifier-popup .blai-clean-page {
@@ -89,7 +89,7 @@
 #blai-purifier-popup .blai-clean-section-header h2, #blai-purifier-popup .blai-clean-danger-header h2 {
     margin: 0;
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
 }
 
@@ -124,7 +124,7 @@
 #blai-purifier-popup :is(.blai-clean-subhead, .blai-clean-list-label) > strong {
     font-size: var(--blai-fs-sub);
     line-height: var(--blai-icon-row-line-height);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 #blai-purifier-popup .blai-clean-subhead {
@@ -173,10 +173,10 @@
 }
 }
 
-/* 选中态：边框与文字用主题关键色，底色是同一关键色的半透明浅层 */
+/* 选中态：边框与文字用主题关键色，底色统一走持续态令牌。 */
 #blai-purifier-popup .blai-clean-mode-card.is-active {
     border-color: var(--blai-border-highlight);
-    background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    background: var(--blai-state-selected-bg);
     color: var(--accent-ink);
 }
 
@@ -223,7 +223,7 @@
 #blai-purifier-popup .blai-clean-mode-copy strong {
     color: inherit;
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.35;
 }
 
@@ -270,7 +270,7 @@
     color: var(--text-secondary);
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     font-size: var(--blai-fs-note);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     font-variant-numeric: tabular-nums;
 }
 
@@ -286,7 +286,7 @@
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     box-shadow: none;
 }@media (hover: hover) {
 
@@ -345,18 +345,23 @@
 #blai-purifier-popup .blai-clean-group-disclosure {
     min-width: 0;
     height: var(--blai-size-41);
-    /* 按下会铺一层中性底：留出左右内边距让底色不贴文字，再用负外边距把折叠箭头拉回原位。 */
-    padding: 0 var(--blai-space-6);
-    margin-left: calc(-1 * var(--blai-space-6));
+    /* 分组展开/折叠是纯标题入口，不铺悬停/按压底：与四处下拉共用 --blai-state-none。
+       去掉旧版为撑按压底色加的左右内边距与负外边距（底色取消后它们只会让文字多余左移）。 */
+    padding: 0;
+    margin-left: 0;
     display: flex;
     align-items: center;
     gap: var(--blai-space-7);
     border: 0;
-    background: transparent;
+    background: var(--blai-state-none);
     color: var(--text-main);
     font: inherit;
     text-align: left;
     box-shadow: none;
+}
+#blai-purifier-popup .blai-clean-group-disclosure:hover,
+#blai-purifier-popup .blai-clean-group-disclosure:active {
+    background: var(--blai-state-none);
 }
 
 #blai-purifier-popup .blai-clean-group-caret {
@@ -383,7 +388,7 @@
     min-width: 0;
     overflow: hidden;
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
 }

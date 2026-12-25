@@ -176,7 +176,7 @@
     margin: 0;
     color: var(--text-main);
     font-size: var(--blai-fs-title);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
     line-height: 1.3;
     white-space: nowrap;
 }

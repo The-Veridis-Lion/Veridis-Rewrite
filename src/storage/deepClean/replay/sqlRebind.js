@@ -305,7 +305,7 @@ export function createInsertPlan(sheet, schema, comments) {
     const headers = sheet.content[0].map((header) => String(header ?? '').trim());
     const nonEmptyHeaders = headers.filter(Boolean);
     if (new Set(nonEmptyHeaders).size !== nonEmptyHeaders.length) {
-        throw new Error('Deep Clean Shujuku snapshot contains duplicate headers');
+        throw new Error('深度清理 数据库 snapshot contains duplicate headers');
     }
     const mappings = [];
     const usedIndexes = new Set();
@@ -355,7 +355,7 @@ export function hydrateState(SQL, state) {
             const schema = tableInfo(db, tableName);
             if (schema.length === 0 || schema[0].name !== 'row_id'
                 || schema[0].declaredType.toUpperCase() !== 'INTEGER' || !schema[0].primaryKey) {
-                throw new Error(`Deep Clean Shujuku DDL has no row_id primary key: ${sheetKey}`);
+                throw new Error(`深度清理 数据库 DDL has no row_id primary key: ${sheetKey}`);
             }
             const comments = parseDdlColumnComments(normalizeSqlStructure(String(sheet.sourceData.ddl || '')));
             const insertPlan = createInsertPlan(sheet, schema, comments);
@@ -401,7 +401,6 @@ export function parseMetadataJson(value, fieldName) {
         if (!isRecord(parsed)) throw new Error();
         return parsed;
     } catch {
-        throw new Error(`Deep Clean Shujuku SQL metadata is invalid: ${fieldName}`);
+        throw new Error(`深度清理 数据库 SQL metadata is invalid: ${fieldName}`);
     }
 }
-

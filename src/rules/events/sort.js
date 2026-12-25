@@ -120,7 +120,8 @@ export function bindRuleSortEvents() {
         document.querySelector(`.blai-group-sort-move[data-sort-move="${direction}"][data-row="${target}"]`)?.focus({ preventScroll: true });
     });
 
-    // ---------------- 分组排序弹窗：拖动预览（方案 A：幽灵卡 + 插入线） ----------------
+    // ---------------- 分组排序弹窗：拖动预览（方案 A：占位空槽） ----------------
+    // 源行隐藏、等高空槽插到落点，空槽在哪松手就落在哪；幽灵卡跟随指针但不旋转。
     // Pointer Events 同时覆盖鼠标与触摸；只改草稿数组，保存才落盘。
     // 事件委托绑在列表容器上（容器在弹窗生命周期内不变，行每次重渲染都重建）。
     const sortList = document.getElementById('blai-group-sort-list');
@@ -130,19 +131,17 @@ export function bindRuleSortEvents() {
         if (!sortDrag) return;
         document.body.classList.remove('blai-group-sort-dragging');
         sortDrag.ghost?.remove();
-        sortDrag.line?.remove();
+        sortDrag.placeholder?.remove();
         if (sortDrag.row) {
             sortDrag.row.classList.remove('is-drag-source');
             sortDrag.row.style.display = '';
         }
-        sortList?.querySelectorAll('.blai-group-sort-row').forEach((r) => {
-            r.classList.remove('is-drag-source');
-        });
-        try { sortDrag.handle.releasePointerCapture(sortDrag.pointerId); } catch (_) { /* 已释放 */ }
+        try { sortList?.releasePointerCapture(sortDrag.pointerId); } catch (_) { /* 已释放 */ }
         sortDrag = null;
     }
 
-    // 落点下标 = 插入到「去掉源行后的行列表」的第几位，正好等于草稿最终下标。
+    // 落点下标 = 空槽在「去掉源行后的行列表」里的位置，正好等于草稿最终下标。
+    // 空槽就是落点本身：它插到哪一行之前，松手就落在哪，所见即所得。
     function updateSortDropTarget(clientY) {
         const rows = Array.from(sortList.querySelectorAll('.blai-group-sort-row'))
             .filter((r) => r !== sortDrag.row);
@@ -152,17 +151,9 @@ export function bindRuleSortEvents() {
             if (clientY < rect.top + rect.height / 2) { target = i; break; }
         }
         sortDrag.target = target;
-
-        const listRect = sortList.getBoundingClientRect();
-        const scrollTop = sortList.scrollTop;
-        const contentTop = (r) => r.getBoundingClientRect().top - listRect.top + scrollTop;
-        const contentBottom = (r) => r.getBoundingClientRect().bottom - listRect.top + scrollTop;
-        let y;
-        if (!rows.length) y = 0;
-        else if (target === 0) y = contentTop(rows[0]) - 3;
-        else if (target === rows.length) y = contentBottom(rows[rows.length - 1]) + 3;
-        else y = (contentBottom(rows[target - 1]) + contentTop(rows[target])) / 2;
-        sortDrag.line.style.top = `${y - 1}px`;
+        const ref = rows[target] || null;
+        if (ref) sortList.insertBefore(sortDrag.placeholder, ref);
+        else sortList.appendChild(sortDrag.placeholder);
     }
 
     function startSortDrag() {
@@ -170,26 +161,27 @@ export function bindRuleSortEvents() {
         d.started = true;
         document.body.classList.add('blai-group-sort-dragging');
 
-        // 幽灵卡只带序号 + 名称，不复制开关与按钮，避免误交互。
+        // 幽灵卡只带抓握图标 + 名称，跟随指针且不旋转——旋转会让分组看着歪。
         const ghost = document.createElement('div');
         // 幽灵卡挂到 body 后脱离弹窗的 .blai-scope；token 定义在 .blai-scope[data-theme] 上，
         // 所以复制弹窗的 data-theme，让自身命中主题选择器，取到 --bg-surface 等语义 token。
         ghost.className = 'blai-scope blai-group-sort-ghost';
         ghost.dataset.theme = document.getElementById('blai-group-sort-modal')?.dataset.theme || '';
-        const index = d.row.querySelector('.blai-group-sort-index')?.textContent || '';
         const name = d.row.querySelector('.blai-group-sort-name')?.textContent || '';
-        ghost.innerHTML = `<span class="blai-group-sort-index">${index}</span><span class="blai-group-sort-name" title="${name.replace(/"/g, '&quot;')}">${name}</span>`;
+        ghost.innerHTML = `<i class="blai-ico blai-ico-grip-vertical" aria-hidden="true"></i><span class="blai-group-sort-name" title="${name.replace(/"/g, '&quot;')}">${name}</span>`;
         ghost.style.width = `${d.rect.width}px`;
         ghost.style.left = `${d.rect.left}px`;
         ghost.style.top = `${d.rect.top}px`;
         document.body.appendChild(ghost);
         d.ghost = ghost;
 
-        const line = document.createElement('div');
-        line.className = 'blai-group-sort-insert-line';
-        sortList.appendChild(line);
-        d.line = line;
-        d.row.classList.add('is-drag-source');
+        // 等高空槽顶替源行：源行隐藏，空槽插在它原位，后续移动只搬空槽。
+        const placeholder = document.createElement('div');
+        placeholder.className = 'blai-group-sort-placeholder';
+        placeholder.style.height = `${d.rect.height}px`;
+        d.row.parentNode.insertBefore(placeholder, d.row);
+        d.row.style.display = 'none';
+        d.placeholder = placeholder;
     }
 
     function finishSortDrag() {
@@ -208,9 +200,10 @@ export function bindRuleSortEvents() {
         sortDrag = {
             handle, row, pointerId: e.pointerId, from: Number(row.dataset.row),
             startX: e.clientX, startY: e.clientY, rect: row.getBoundingClientRect(),
-            started: false, target: 0, ghost: null, line: null,
+            started: false, target: 0, ghost: null, placeholder: null,
         };
-        try { handle.setPointerCapture(e.pointerId); } catch (_) { /* 老浏览器忽略 */ }
+        // 捕获挂在列表容器（拖动中一直存在），不挂在会被 display:none 的源行把手上。
+        try { sortList?.setPointerCapture(e.pointerId); } catch (_) { /* 老浏览器忽略 */ }
         e.preventDefault();
     });
 
@@ -222,7 +215,7 @@ export function bindRuleSortEvents() {
         }
         const dx = e.clientX - sortDrag.startX;
         const dy = e.clientY - sortDrag.startY;
-        sortDrag.ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(1.5deg)`;
+        sortDrag.ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
         updateSortDropTarget(e.clientY);
     });
 

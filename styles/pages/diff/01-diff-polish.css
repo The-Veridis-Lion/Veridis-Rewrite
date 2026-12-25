@@ -1,5 +1,6 @@
 /* 净化透视弹窗的视觉收尾：主题容器底色、顶栏布局、悬停细腻化。
    放在 00-diff.css 之后，用于覆盖其中的媒体查询声明。 */
+/* css-frame-guard: allow #blai-diff-pick-toggle */
 
 /* 遮罩用中性黑，不用 --bg-base（它可能是接近白的表面色，混出来就是发灰的“怪色”）。 */
 #blai-diff-modal {
@@ -61,7 +62,7 @@
 /* 两行顶栏控件几何的桌面默认值在 tokens/03-scale.css；手机端只覆盖同名令牌。 */
 
 /* 三行左缘统一走 sticky-head 的 padding：首个来源按钮贴左缘，它自带的左右
-   内边距只用于胶囊呼吸，不该把「原文」推离对齐线。 */
+   内边距只用于胶囊呼吸，不该把图例推离对齐线。 */
 #blai-diff-modal .blai-diff-source:first-child {
     padding-left: 0;
 }
@@ -97,9 +98,16 @@
 /* 悬停改为柔和底色渐显，取消整体放大（原来 scale(1.15) 显得笨重）。 */
 #blai-diff-modal :is(.blai-icon-btn, .blai-diff-modal-close) {
     transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-}@media (hover: hover) {
+}
 
+/* 持续态：撤回所选启用时给按钮本身铺强调色浅底（此前只有图标变色，触屏看不出开关）。
+   与筛选开关共用 --blai-state-selected-bg，一处语义、双端一致；hover 时仍由下方中性 hover 覆盖。 */
+#blai-diff-modal.blai-diff-pick-mode #blai-diff-pick-toggle {
+    background-color: var(--blai-state-selected-bg);
+    color: var(--blai-state-selected-ink);
+}
 
+@media (hover: hover) {
 #blai-diff-modal :is(.blai-icon-btn, .blai-diff-modal-close):hover {
     background-color: var(--blai-state-hover-bg) !important;
     color: var(--blai-state-hover-ink) !important;
@@ -359,25 +367,13 @@
 #blai-diff-modal .blai-diff-header-primary {
     display: flex;
 }
-#blai-diff-modal #blai-diff-pick-toggle,
-#blai-diff-modal #blai-diff-revert-toggle {
-    width: auto;
-    min-width: 0;
-    min-height: var(--blai-size-44);
-    padding: 0 var(--blai-space-4);
-    font-size: var(--blai-fs-body);
-}
-/* 手机端 ⋮ 与关闭同样给到 44px 触摸区，与文字按钮一行齐平。 */
-#blai-diff-modal :is(.blai-diff-menu-toggle, .blai-diff-modal-close) {
+/* 两个主操作只留图标，与 ⋮/× 同为 44px 触摸区、同尺寸对齐；状态靠图标形态与动态 title 表达。 */
+#blai-diff-modal :is(#blai-diff-pick-toggle, #blai-diff-revert-toggle, .blai-diff-menu-toggle, .blai-diff-modal-close) {
     width: var(--blai-diff-head-control);
     min-width: var(--blai-diff-head-control);
     height: var(--blai-diff-head-control);
     min-height: var(--blai-diff-head-control);
-}
-/* 手机端两个主操作都保留完整四字文案；收窄按钮内边距给文字让位。 */
-#blai-diff-modal #blai-diff-pick-text,
-#blai-diff-modal #blai-diff-revert-text {
-    display: inline;
+    padding: 0;
 }
 /* 手机端纵向留白由顶栏组的 pad-y 统一给，标题行不再自带上下 padding。 */
 

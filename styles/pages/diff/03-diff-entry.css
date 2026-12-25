@@ -1,0 +1,79 @@
+/* 消息楼层里的净化对比入口：顶部顶栏按钮与底部正文入口。 */
+
+/* 按钮自身只是容器，图标在内部 .blai-ico：hover 底色加在容器上，
+   不会覆盖子图标的 currentColor 填充，悬停时图标不再消失。 */
+.blai-diff-btn {
+    font-size: inherit;
+}
+
+.blai-diff-btn > .blai-ico {
+    font-size: var(--blai-fs-entry-icon);
+}
+
+/* 与底部入口同法：按钮自身用 flex 居中图标，不跟原生按钮的文字基线较劲。
+   外层仍是原生 .mes_button，只校正内部图标，不挤压行内其它按钮。 */
+.blai-diff-btn-top {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blai-diff-btn-top > .blai-ico {
+    font-size: var(--blai-fs-control-icon);
+}
+
+/* 消息底部入口：与右侧翻页箭头同处一行，箭头是 FA 实心 chevron（双端 18px），
+   本图标仍是 Lucide 线性，取强调档 18px 才能和箭头视觉齐平。外层盒保持 26px 触点。 */
+.blai-diff-btn-bottom > .blai-ico {
+    font-size: var(--blai-icon-fs-emphasis);
+}
+
+/* 尾部入口容器：原生行可见时不参与布局，按钮仍以 .mes 为绝对定位锚点；
+   原生行隐藏时切换为正文末尾的专属行，静态右对齐，不浮在 HTML 内容上。 */
+.blai-diff-bottom-row {
+    display: contents;
+}
+
+.blai-diff-bottom-row--standalone {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    min-height: var(--blai-size-26);
+    padding-inline-end: var(--blai-space-4);
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.blai-diff-bottom-row--standalone .blai-diff-btn-bottom {
+    position: static;
+    width: var(--blai-size-26);
+    height: var(--blai-size-26);
+    pointer-events: auto;
+}
+
+.blai-diff-btn-bottom {
+    position: absolute;
+    /* 由 JS 按分支计数实际矩形反推，保证和 1/1 同行且右侧留 8px。 */
+    bottom: var(--blai-diff-bottom-offset, 6px);
+    right: var(--blai-diff-swipe-offset, 48px);
+    z-index: var(--blai-z-page);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--blai-size-26);
+    height: var(--blai-size-26);
+    border-radius: var(--blai-radius-sm);
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity var(--blai-duration-fast) var(--blai-ease-out), color var(--blai-duration-fast) var(--blai-ease-out);
+    color: var(--text-main);
+}@media (hover: hover) {
+
+
+.blai-diff-btn-bottom:hover {
+    opacity: 1 !important;
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink) !important;
+}
+}

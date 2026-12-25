@@ -2,7 +2,7 @@
 /* 通用说明按钮与说明气泡：工具页楼层数与 API 连接共用。
    气泡由 popover.js 挂到 body，字体、边框、投影都必须由自身令牌解析，不能依赖插件容器。 */
 
-:is(#blai-purifier-popup, #blai-ai-generation-modal) .blai-info-trigger {
+:is(#blai-purifier-popup, #blai-ai-generation-modal, #blai-ai-prompt-modal, #blai-deep-clean-workspace) .blai-info-trigger {
     flex: 0 0 auto;
     width: var(--blai-info-trigger-size);
     height: var(--blai-info-trigger-size);
@@ -24,18 +24,18 @@
     transition: color var(--blai-duration-fast) var(--blai-ease-out),
         background-color var(--blai-duration-fast) var(--blai-ease-out);
 }@media (hover: hover) {
-:is(#blai-purifier-popup, #blai-ai-generation-modal) .blai-info-trigger:hover {
+:is(#blai-purifier-popup, #blai-ai-generation-modal, #blai-ai-prompt-modal) .blai-info-trigger:hover {
     background: var(--blai-state-hover-bg);
     color: var(--blai-state-hover-ink);
 }
 }
 /* 展开是持续态，写在 hover 之后，避免被中性 hover 抹掉。 */
-:is(#blai-purifier-popup, #blai-ai-generation-modal) .blai-info-trigger[aria-expanded="true"] {
+:is(#blai-purifier-popup, #blai-ai-generation-modal, #blai-ai-prompt-modal) .blai-info-trigger[aria-expanded="true"] {
     background: var(--blai-state-selected-bg);
     color: var(--blai-state-selected-ink);
 }
 
-:is(#blai-purifier-popup, #blai-ai-generation-modal) .blai-info-trigger:focus-visible {
+:is(#blai-purifier-popup, #blai-ai-generation-modal, #blai-ai-prompt-modal) .blai-info-trigger:focus-visible {
     outline: var(--blai-border-1) solid color-mix(in srgb, var(--blai-border-highlight) 78%, transparent);
     outline-offset: var(--blai-focus-offset);
 }
@@ -71,7 +71,7 @@
 .blai-info-popover-title {
     color: var(--text-main);
     font-size: var(--blai-fs-body);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-info-popover > span {
@@ -80,7 +80,7 @@
 
 .blai-info-popover > span strong {
     color: var(--text-main);
-    font-weight: var(--blai-weight-bold);
+    font-weight: var(--blai-weight-medium);
 }
 
 .blai-info-popover .blai-info-popover-warning {

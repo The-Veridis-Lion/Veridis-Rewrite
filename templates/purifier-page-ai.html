@@ -45,8 +45,8 @@
                                                             <button type="button" id="blai-ai-api-preset-edit" class="blai-ai-icon-button" title="重命名当前 API 预设" aria-label="重命名当前 API 预设"><i class="blai-ico blai-ico-pencil" aria-hidden="true"></i></button>
                                                             <button type="button" id="blai-ai-api-preset-delete" class="blai-ai-icon-button" title="删除当前 API 预设" aria-label="删除当前 API 预设"><i class="blai-ico blai-ico-trash-2" aria-hidden="true"></i></button>
                                                         </span>
-                                                        <button type="button" id="blai-ai-api-preset-save" class="blai-ai-icon-button" title="保存当前 API 配置" aria-label="保存当前 API 配置"><i class="blai-ico blai-ico-save" aria-hidden="true"></i></button>
-                                                        <button type="button" id="blai-ai-preset-actions-toggle" class="blai-ai-icon-button blai-ai-preset-actions-toggle" title="API 预设操作" aria-label="API 预设操作" aria-haspopup="menu" aria-expanded="false"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
+                                                        <button type="button" id="blai-ai-api-preset-save" class="blai-ai-icon-button blai-ai-connection-icon" title="保存当前 API 配置" aria-label="保存当前 API 配置"><i class="blai-ico blai-ico-save" aria-hidden="true"></i></button>
+                                                        <button type="button" id="blai-ai-preset-actions-toggle" class="blai-ai-icon-button blai-ai-preset-actions-toggle blai-ai-connection-icon" title="API 预设操作" aria-label="API 预设操作" aria-haspopup="menu" aria-expanded="false"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
                                                         <div id="blai-ai-preset-actions-menu" class="blai-preset-menu blai-ai-preset-actions-menu" role="menu" aria-label="API 预设操作" hidden>
                                                             <button type="button" class="blai-preset-menu-item" role="menuitem" data-blai-ai-preset-action="#blai-ai-api-preset-new"><i class="blai-ico blai-ico-plus" aria-hidden="true"></i><span>新建</span></button>
                                                             <button type="button" class="blai-preset-menu-item" role="menuitem" data-blai-ai-preset-action="#blai-ai-api-preset-edit"><i class="blai-ico blai-ico-pencil" aria-hidden="true"></i><span>重命名</span></button>
@@ -64,8 +64,8 @@
                                                 <span class="blai-ai-key-control">
                                                     <input type="password" id="blai-ai-api-key" class="blai-input blai-ai-embedded-field" autocomplete="off" placeholder="输入 API Key">
                                                     <span class="blai-ai-key-actions">
-                                                        <button type="button" id="blai-ai-api-key-reveal" class="blai-ai-embedded-button" title="显示 / 隐藏 API Key" aria-label="显示 / 隐藏 API Key"><i class="blai-ico blai-ico-eye" aria-hidden="true"></i></button>
-                                                        <button type="button" id="blai-ai-api-key-clear" class="blai-ai-embedded-button" title="清空 API Key" aria-label="清空 API Key"><i class="blai-ico blai-ico-eraser" aria-hidden="true"></i></button>
+                                                        <button type="button" id="blai-ai-api-key-reveal" class="blai-ai-embedded-button blai-ai-connection-icon" title="显示 / 隐藏 API Key" aria-label="显示 / 隐藏 API Key"><i class="blai-ico blai-ico-eye" aria-hidden="true"></i></button>
+                                                        <button type="button" id="blai-ai-api-key-clear" class="blai-ai-embedded-button blai-ai-connection-icon" title="清空 API Key" aria-label="清空 API Key"><i class="blai-ico blai-ico-eraser" aria-hidden="true"></i></button>
                                                     </span>
                                                 </span>
                                             </label>
@@ -76,8 +76,8 @@
                                                 </span>
                                                 <span class="blai-ai-compound-control blai-ai-model-row">
                                                     <select id="blai-ai-model" class="blai-select-box blai-ai-model-select blai-ai-embedded-field" aria-label="模型"></select>
-                                                    <button type="button" id="blai-ai-model-fetch" class="blai-ai-icon-button" aria-label="刷新模型列表" title="刷新模型列表"><i class="blai-ico blai-ico-rotate-cw" aria-hidden="true"></i></button>
-                                                    <button type="button" id="blai-ai-model-actions-toggle" class="blai-ai-icon-button blai-ai-model-actions-toggle" aria-haspopup="menu" aria-expanded="false" title="模型操作" aria-label="模型操作"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
+                                                    <button type="button" id="blai-ai-model-fetch" class="blai-ai-icon-button blai-ai-connection-icon" aria-label="刷新模型列表" title="刷新模型列表"><i class="blai-ico blai-ico-rotate-cw" aria-hidden="true"></i></button>
+                                                    <button type="button" id="blai-ai-model-actions-toggle" class="blai-ai-icon-button blai-ai-model-actions-toggle blai-ai-connection-icon" aria-haspopup="menu" aria-expanded="false" title="模型操作" aria-label="模型操作"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
                                                     <div id="blai-ai-model-actions-menu" class="blai-preset-menu blai-ai-model-actions-menu" role="menu" hidden>
                                                         <button type="button" id="blai-ai-model-manual-add" class="blai-preset-menu-item" role="menuitem" aria-label="手动填写模型 ID" title="手动填写模型 ID"><i class="blai-ico blai-ico-pencil" aria-hidden="true"></i><span>手动填写</span></button>
                                                         <button type="button" id="blai-ai-model-manage" class="blai-preset-menu-item" role="menuitem" aria-label="模型管理" title="模型管理"><i class="blai-ico blai-ico-list-check" aria-hidden="true"></i><span>管理模型</span></button>
@@ -141,11 +141,13 @@
                                     <section class="blai-ai-section" aria-labelledby="blai-ai-prompt-title">
                                         <header class="blai-ai-section-header">
                                             <div>
-                                                <h2 id="blai-ai-prompt-title">全局提示词</h2>
+                                                <div class="blai-ai-prompt-title-row">
+                                                    <h2 id="blai-ai-prompt-title">全局提示词</h2>
+                                                    <button id="blai-ai-prompt-guide" type="button" class="blai-info-trigger" title="查看输出格式与可用宏" aria-label="查看输出格式与可用宏" aria-haspopup="dialog"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>
+                                                </div>
                                                 <p>对所有规则生效，与规则提示词合并。</p>
                                             </div>
                                             <div class="blai-ai-prompt-header-actions">
-                                                <button id="blai-ai-prompt-guide" type="button" class="blai-ai-icon-button" title="查看输出格式与可用宏" aria-label="查看输出格式与可用宏" aria-haspopup="dialog"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>
                                                 <button id="blai-ai-prompt-expand" type="button" class="blai-ai-icon-button" title="展开编辑全局提示词" aria-label="展开编辑全局提示词"><i class="blai-ico blai-ico-maximize" aria-hidden="true"></i></button>
                                             </div>
                                         </header>
