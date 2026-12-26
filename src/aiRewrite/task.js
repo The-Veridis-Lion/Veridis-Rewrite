@@ -2,17 +2,18 @@ import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { getCurrentChatIdentity } from '../host/context.js';
 import { generationLifecycle } from '../host/generationLifecycle.js';
-import { getMessageDiffBranchKey } from '../chat/messageBranch.js';
+import { getMessageDiffBranchKey, getMessageIndexFromEvent } from '../chat/messageBranch.js';
 import { isMessageDiffReverted } from '../diff/messageMeta.js';
+import { normalizeScopeTagMode } from '../scope/model.js';
 import { isAssistantMessage } from '../diff/tracking.js';
 import { compileProcessors } from '../rules/engine.js';
 import { getZhVariantCompatOptions, isZhDictionaryReady } from '../zh/dictionary.js';
 import { recordAiRewriteDebug } from './debug.js';
+import { buildAdditionalApiParams } from './additionalParameters.js';
 import { getAiRewriteTransport, getTavernHelperGenerationApi } from './generation.js';
-import { parseAiRequestOptions } from './requestOptions.js';
 
-// Owns settings access/snapshots, configuration and message-id checks, task identity,
-// automatic generation/finalization validation, and task freshness predicates.
+// 负责设置读取/快照、配置与消息 id 校验、任务身份、
+// 自动生成/终结校验，以及任务新鲜度判定。
 
 export function getSettings() {
     const { extension_settings } = getAppContext();
@@ -21,6 +22,13 @@ export function getSettings() {
 
 export function getAiSettings() {
     return getSettings().aiRewrite || {};
+}
+
+/** 当前预设是否配置了至少一条启用的 AI 模式子规则。 */
+export function hasConfiguredAiRewriteRules(settings = getSettings()) {
+    const rules = Array.isArray(settings?.rules) ? settings.rules : [];
+    return rules.some((rule) => Array.isArray(rule?.subRules)
+        && rule.subRules.some((sub) => sub && sub.enabled !== false && sub.rewriteMode === 'ai'));
 }
 
 // A compatible live suffix belongs to the host, rather than to the retained AI source.
@@ -38,12 +46,16 @@ export function resolveManualProgramTail(currentText, previous) {
 
 export function snapshotAiRewriteTaskSettings(settings, aiSettings) {
     const frozenSettings = {
-        scopeTagMode: settings?.scopeTagMode,
+        scopeTagMode: normalizeScopeTagMode(settings?.scopeTagMode),
         scopeTags: Array.isArray(settings?.scopeTags)
             ? settings.scopeTags.map((scopeTag) => ({ ...scopeTag }))
             : [],
         scopeTagBuiltinDismissed: Array.isArray(settings?.scopeTagBuiltinDismissed)
             ? [...settings.scopeTagBuiltinDismissed]
+            : [],
+        // 分组开关独立影响净化：快照必须带上分组启用状态，否则 AI 异步改写会漏判。
+        scopeTagGroups: Array.isArray(settings?.scopeTagGroups)
+            ? settings.scopeTagGroups.map((group) => ({ ...group }))
             : [],
     };
     const programProcessors = compileProcessors(settings?.rules || [], {
@@ -54,12 +66,14 @@ export function snapshotAiRewriteTaskSettings(settings, aiSettings) {
         settings: frozenSettings,
         programProcessors,
         aiSettings: {
+            xmlScopeTag: String(aiSettings?.xmlScopeTag || '').trim(),
             enabled: aiSettings?.enabled,
             baseUrl: aiSettings?.baseUrl,
             apiKey: aiSettings?.apiKey,
             model: aiSettings?.model,
-            excludedParameters: String(aiSettings?.excludedParameters || ''),
-            additionalParameters: String(aiSettings?.additionalParameters || ''),
+            additionalParameters: String(aiSettings?.additionalParameters ?? aiSettings?.customIncludeBody ?? ''),
+            excludedParameters: String(aiSettings?.excludedParameters ?? aiSettings?.customExcludeBody ?? ''),
+            customIncludeHeaders: String(aiSettings?.customIncludeHeaders || ''),
             streamingEnabled: aiSettings?.streamingEnabled === true,
             temperature: aiSettings?.temperature,
             topP: aiSettings?.topP,
@@ -72,7 +86,6 @@ export function snapshotAiRewriteTaskSettings(settings, aiSettings) {
             maxRetries: aiSettings?.maxRetries,
             maxItemsPerRequest: aiSettings?.maxItemsPerRequest,
             maxContextChars: aiSettings?.maxContextChars,
-            xmlScopeTag: aiSettings?.xmlScopeTag,
             protectXmlComments: aiSettings?.protectXmlComments,
             promptTemplate: aiSettings?.promptTemplate,
         },
@@ -127,7 +140,10 @@ export function getTaskFreshnessIssue(task) {
     }
     if (msg !== task.messageRef) return 'message-ref-changed';
     if (!isAssistantMessage(msg)) return 'not-assistant-message';
-    if (isMessageDiffReverted(msg)) return 'message-reverted';
+    // 撤回态本就是「重新净化」的起点：显式 recleanse 任务必须放行 reverted，
+    // 否则请求前/后的新鲜度检查会把任务判为过期，报「消息已变化，未写回」。
+    // 普通任务仍禁止在撤回态写回，保留保护语义。
+    if (isMessageDiffReverted(msg) && task.recleanse !== true) return 'message-reverted';
     if (getMessageDiffBranchKey(msg) !== task.branchKey) return 'branch-changed';
     if (typeof msg.mes !== 'string') return 'message-text-missing';
     if (task.automatic !== true
@@ -143,18 +159,15 @@ export function isTaskStillFresh(task) {
 }
 
 export function getAiRewriteMessageId(payload) {
-    if (Number.isInteger(payload) && payload >= 0) return payload;
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return -1;
-    return Number.isInteger(payload.messageId) && payload.messageId >= 0
-        ? payload.messageId
-        : -1;
+    const index = getMessageIndexFromEvent(payload);
+    return index >= 0 ? index : -1;
 }
 
 export function getAiConfigIssue(aiSettings) {
     if (aiSettings?.enabled !== true) {
         return {
             code: 'disabled',
-            reason: 'AI改写未启用',
+            reason: 'AI 改写未启用',
         };
     }
 
@@ -169,9 +182,8 @@ export function getAiConfigIssue(aiSettings) {
         };
     }
 
-    try { parseAiRequestOptions(aiSettings); }
+    try { buildAdditionalApiParams(aiSettings); }
     catch (error) { return { code: 'invalid-request-options', reason: error.message }; }
-
     if (getAiRewriteTransport() === 'tavern-helper-custom-api' && !getTavernHelperGenerationApi()) {
         return {
             code: 'tavern-helper-unavailable',

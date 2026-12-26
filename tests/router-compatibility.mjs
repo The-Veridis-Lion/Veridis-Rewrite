@@ -257,7 +257,7 @@ test('Deep Clean timeout aborts the proxy without leaving a background generatio
     const run = {
         input: { preset: { aiRewrite: {} }, aiConnection: aiSettings, processingSemantics: {} },
         contentItems: [], programProposedResults: [],
-        aiRequestPlan: { requests: [{ requestItems: [] }] },
+        aiRequestPlan: { requests: [{ requestItems: [{ itemIndex: 0, requestSource: "示例", rewriteItems: [{ id: "item-0-hit-1", text: "示例", start: 0, end: 2, matches: [] }] }] }] },
     };
     let proxySignal;
     globalThis.fetch = (_url, { signal }) => new Promise((_resolve, reject) => {

@@ -1,8 +1,8 @@
-const extensionsPathMarker = '/scripts/extensions/';
+export const extensionsPathMarker = '/scripts/extensions/';
 
 /**
- * Derives this extension's SillyTavern identifier from the URL that loaded its
- * entry module, so a local junction may use any folder name.
+ * 从加载入口模块的 URL 推导该扩展的 SillyTavern 标识，
+ * 因此本地连接点（junction）可以使用任意文件夹名。
  */
 export function resolveExtensionIdentity(moduleUrl) {
     const pathname = new URL(moduleUrl).pathname;

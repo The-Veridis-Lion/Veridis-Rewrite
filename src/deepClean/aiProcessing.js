@@ -1,19 +1,23 @@
-import { buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw } from '../aiRewrite/generation.js';
+import { getAiRewriteTransport, buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw, stopTavernHelperGeneration } from '../aiRewrite/generation.js';
 import { parseAiRewriteResponseObject, validateAiRewriteEntries } from '../aiRewrite/response.js';
 import { getPresetAiRewriteSettings } from '../presets/model.js';
+import { normalizeAiNumericSetting } from '../settings/defaults.js';
 import { renderDeepCleanAiRequest } from './aiPlanning.js';
+import { buildDeepCleanProgramText } from './programProcessing.js';
 
-const deepCleanAiRequestTimeoutMs = 300_000;
-
-async function callDeepCleanGenerateRaw(requestConfig) {
+async function callDeepCleanGenerateRaw(requestConfig, timeoutMs, generationId) {
     const controller = new AbortController();
+    const transport = getAiRewriteTransport();
     let timeoutId;
     const timeoutPromise = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Deep Clean AI request timed out')), deepCleanAiRequestTimeoutMs);
+        timeoutId = setTimeout(() => {
+            if (transport === 'tavern-helper-custom-api') stopTavernHelperGeneration(generationId);
+            reject(new Error(`深度清理 AI 请求超时（${Number((timeoutMs / 1000).toFixed(1))} 秒）`));
+        }, timeoutMs);
     });
     try {
         return await Promise.race([
-            callTavernHelperGenerateRaw(requestConfig, controller.signal),
+            callTavernHelperGenerateRaw(requestConfig, controller.signal, transport),
             timeoutPromise,
         ]);
     } finally {
@@ -24,15 +28,16 @@ async function callDeepCleanGenerateRaw(requestConfig) {
 
 function getFrozenAiSettings(run) {
     const presetSettings = getPresetAiRewriteSettings(run.input?.preset);
-    if (!presetSettings) throw new Error('Deep Clean frozen preset has no AI Prompt settings');
+    if (!presetSettings) throw new Error('冻结的预设中没有 AI 提示词设置');
     return {
         ...presetSettings,
         baseUrl: String(run.input?.aiConnection?.baseUrl || '').trim(),
         apiKey: String(run.input?.aiConnection?.apiKey || ''),
-        model: String(run.input?.aiConnection?.model || '').trim(),
-        excludedParameters: String(run.input?.aiConnection?.excludedParameters || ''),
-        additionalParameters: String(run.input?.aiConnection?.additionalParameters || ''),
+        additionalParameters: String(run.input?.aiConnection?.additionalParameters ?? run.input?.aiConnection?.customIncludeBody ?? ''),
+        excludedParameters: String(run.input?.aiConnection?.excludedParameters ?? run.input?.aiConnection?.customExcludeBody ?? ''),
+        customIncludeHeaders: String(run.input?.aiConnection?.customIncludeHeaders || ''),
         streamingEnabled: run.input?.aiConnection?.streamingEnabled === true,
+        model: String(run.input?.aiConnection?.model || '').trim(),
     };
 }
 
@@ -47,7 +52,7 @@ function partitionResponseEntries(parsed, requestItems) {
         const ownerMatch = id.match(/^item-(\d+)(?:-|$)/);
         const itemIndex = ownerMatch ? Number(ownerMatch[1]) : -1;
         const ownedEntries = entriesByItemIndex.get(itemIndex);
-        if (!ownedEntries) throw new Error(`Deep Clean AI returned unowned id: ${id || '(empty)'}`);
+        if (!ownedEntries) throw new Error(`AI 返回了不属于本次任务的标识：${id || '(empty)'}`);
         ownedEntries.push(entry);
     }
     return entriesByItemIndex;
@@ -55,7 +60,7 @@ function partitionResponseEntries(parsed, requestItems) {
 
 function getRewriteRange(requestItem, rewriteItem) {
     const sourceSegment = requestItem.sourceSegments?.[rewriteItem.segmentIndex];
-    if (!sourceSegment) throw new Error(`Deep Clean AI target has no source segment: ${rewriteItem.id}`);
+    if (!sourceSegment) throw new Error(`AI 改写目标缺少对应的原始片段：${rewriteItem.id}`);
     const start = sourceSegment.start + rewriteItem.relativeStart;
     return { start, end: start + String(rewriteItem.text || '').length };
 }
@@ -64,7 +69,7 @@ function applyAcceptedItemRewrites(effectiveSource, requestItem, accepted) {
     const replacements = requestItem.rewriteItems.map((rewriteItem) => {
         const range = getRewriteRange(requestItem, rewriteItem);
         if (effectiveSource.slice(range.start, range.end) !== String(rewriteItem.text || '')) {
-            throw new Error(`Deep Clean AI target no longer matches source: ${rewriteItem.id}`);
+            throw new Error(`AI 改写目标与原始内容已不匹配：${rewriteItem.id}`);
         }
         return { ...range, rewritten: accepted.get(rewriteItem.id) };
     }).sort((left, right) => right.start - left.start);
@@ -78,80 +83,104 @@ function applyAcceptedItemRewrites(effectiveSource, requestItem, accepted) {
     return candidate;
 }
 
-export function resolveDeepCleanFinalProposedText(run, itemIndex) {
+export function resolveFinalProposedText(run, itemIndex) {
+    const item = run.contentItems?.[itemIndex];
+    const originalText = String(item?.originalText || '');
+    // AI 改写开启时，AI 发起 / 响应失败的内容一律不进程序改写，保持原文并计入失败项。
+    if (run.input?.processingMode === 'program-ai'
+        && Array.isArray(run.aiFailedItemIndexes)
+        && run.aiFailedItemIndexes.includes(itemIndex)) {
+        return originalText;
+    }
     const aiResult = run.aiProposedResults?.find((entry) => entry?.itemIndex === itemIndex);
-    if (aiResult) return String(aiResult.aiCandidate || '');
+    const aiSource = aiResult ? String(aiResult.aiCandidate || '') : originalText;
+    if (run.input?.processingMode === 'program-ai') {
+        const compiledSemantics = run.scanResult?.compiledSemantics;
+        if (!item || !compiledSemantics) return aiSource;
+        try {
+            // AI 全部完成后才按序执行程序改写：程序规则作用于 AI 写回的文本。
+            return buildDeepCleanProgramText(run.input, item, compiledSemantics, aiSource);
+        } catch {
+            return aiSource;
+        }
+    }
     const programResult = run.programProposedResults?.find((entry) => entry?.itemIndex === itemIndex);
     if (programResult) return String(programResult.programCandidate || '');
-    return String(run.contentItems?.[itemIndex]?.originalText || '');
+    return originalText;
 }
 
-function replaceProgramCandidate(programProposedResults, itemIndex, programCandidate, originalText) {
-    const nextResults = programProposedResults.filter((entry) => entry?.itemIndex !== itemIndex);
-    if (programCandidate !== originalText) nextResults.push({ itemIndex, programCandidate });
-    return nextResults;
+function getCachedAiCandidate(cache, requestItem) {
+    if (!(cache instanceof Map)) return null;
+    const cached = cache.get(requestItem.itemIndex);
+    if (!cached || typeof cached.aiCandidate !== 'string') return null;
+    const sourceText = String(requestItem.requestSource ?? '');
+    if (cached.sourceText !== sourceText) return null;
+    return cached.aiCandidate;
 }
 
-function applyPlannedProgramFallback(run, programProposedResults, requestItem) {
-    const itemIndex = requestItem.itemIndex;
-    const originalText = String(run.contentItems?.[itemIndex]?.originalText || '');
-    const programCandidate = String(run.programProposedResults
-        ?.find((entry) => entry?.itemIndex === itemIndex)
-        ?.programCandidate ?? originalText);
-    const projectedMatches = requestItem.rewriteItems
-        .flatMap((rewriteItem) => Array.isArray(rewriteItem.matches) ? rewriteItem.matches : [])
-        .filter((match) => Number.isInteger(match?.projectedStart)
-            && Number.isInteger(match?.projectedEnd))
-        .sort((left, right) => right.projectedStart - left.projectedStart
-            || right.projectedEnd - left.projectedEnd);
-    const appliedRanges = [];
-    let fallbackCandidate = programCandidate;
-    for (const match of projectedMatches) {
-        const start = match.projectedStart;
-        const end = match.projectedEnd;
-        if (start < 0
-            || end < start
-            || end > fallbackCandidate.length
-            || appliedRanges.some((range) => start < range.end && range.start < end)) {
-            continue;
-        }
-        fallbackCandidate = fallbackCandidate.slice(0, start)
-            + String(match.programFallbackText ?? '')
-            + fallbackCandidate.slice(end);
-        appliedRanges.push({ start, end });
-    }
-    return replaceProgramCandidate(programProposedResults, itemIndex, fallbackCandidate, originalText);
-}
-
-export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop } = {}) {
+export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop, previewCache } = {}) {
     const requests = Array.isArray(run.aiRequestPlan?.requests) ? run.aiRequestPlan.requests : [];
     const aiSettings = getFrozenAiSettings(run);
+    const timeoutMs = normalizeAiNumericSetting('timeoutMs', aiSettings.timeoutMs);
+    let activeGenerationId = '';
+    const checkStop = () => {
+        const stopped = shouldStop?.() === true;
+        if (stopped && activeGenerationId) stopTavernHelperGeneration(activeGenerationId);
+        return stopped;
+    };
     const aiProposedResults = [];
-    let programProposedResults = Array.isArray(run.programProposedResults) ? [...run.programProposedResults] : [];
+    const programProposedResults = Array.isArray(run.programProposedResults) ? [...run.programProposedResults] : [];
     const failedItemIndexes = new Set();
     const failedRequestIndexes = [];
+    const failureReasons = [];
     const stoppedResult = () => ({
         aiProposedResults,
         programProposedResults,
         aiFailedItemIndexes: [...failedItemIndexes].sort((left, right) => left - right),
         aiFailedRequestIndexes: [...failedRequestIndexes],
+        aiFailureReasons: failureReasons,
         stopped: true,
     });
+    // 超限导致 AI 根本无法发起的条目也计入失败，不准改跑程序改写。
+    // 预览阶段已经成功生成过结果的条目即使超限也直接复用，不再重复请求。
     for (const requestItem of run.aiRequestPlan?.oversizedRequestItems || []) {
-        programProposedResults = applyPlannedProgramFallback(run, programProposedResults, requestItem);
+        const cached = getCachedAiCandidate(previewCache, requestItem);
+        if (cached !== null) {
+            aiProposedResults.push({ itemIndex: requestItem.itemIndex, aiCandidate: cached });
+            continue;
+        }
+        failedItemIndexes.add(requestItem.itemIndex);
+        failureReasons.push(`第 ${requestItem.itemIndex + 1} 项内容过长，未发起 AI`);
     }
     onProgress?.({ completed: 0, planned: requests.length });
 
     let completed = 0;
     for (let requestIndex = 0; requestIndex < requests.length; requestIndex++) {
         const request = requests[requestIndex];
-        if (shouldStop?.()) return stoppedResult();
-        const reconstructed = renderDeepCleanAiRequest(run, request);
+        if (checkStop()) return stoppedResult();
+        const fullRequest = renderDeepCleanAiRequest(run, request);
+        const pendingItems = [];
+        for (const requestItem of fullRequest.requestItems) {
+            const cached = getCachedAiCandidate(previewCache, requestItem);
+            if (cached !== null) aiProposedResults.push({ itemIndex: requestItem.itemIndex, aiCandidate: cached });
+            else pendingItems.push(requestItem);
+        }
+        if (pendingItems.length === 0) {
+            completed += 1;
+            onProgress?.({ completed, planned: requests.length });
+            continue;
+        }
+        const pendingRequest = {
+            ...request,
+            itemIndexes: pendingItems.map((requestItem) => requestItem.itemIndex),
+            requestItems: pendingItems,
+        };
+        const reconstructed = renderDeepCleanAiRequest(run, pendingRequest);
         if (!hasCompleteConnection(aiSettings)) {
             failedRequestIndexes.push(requestIndex);
+            failureReasons.push('AI 连接配置不完整，已跳过程序改写');
             reconstructed.requestItems.forEach((requestItem) => {
                 failedItemIndexes.add(requestItem.itemIndex);
-                programProposedResults = applyPlannedProgramFallback(run, programProposedResults, requestItem);
             });
             completed += 1;
             onProgress?.({ completed, planned: requests.length });
@@ -159,11 +188,14 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop }
         }
 
         try {
-            const requestConfig = buildAiRewriteGenerateRawConfig(reconstructed.prompt, aiSettings);
-            const response = await callDeepCleanGenerateRaw(requestConfig);
-            if (shouldStop?.()) return stoppedResult();
+            const generationId = `veridis-deep-clean-${Date.now()}`;
+            activeGenerationId = generationId;
+            const requestConfig = buildAiRewriteGenerateRawConfig(reconstructed.prompt, aiSettings, generationId);
+            const response = await callDeepCleanGenerateRaw(requestConfig, timeoutMs, generationId);
+            activeGenerationId = '';
+            if (checkStop()) return stoppedResult();
             const responseText = typeof response === 'string' ? response : String(response ?? '');
-            if (!responseText) throw new Error('Deep Clean AI returned an empty response');
+            if (!responseText) throw new Error('AI 返回了空响应');
             const parsed = parseAiRewriteResponseObject(responseText);
             const entriesByItemIndex = partitionResponseEntries(parsed, reconstructed.requestItems);
 
@@ -174,28 +206,26 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop }
                         entriesByItemIndex.get(requestItem.itemIndex) || [],
                         itemById,
                     );
-                    const originalSource = String(run.contentItems?.[requestItem.itemIndex]?.originalText || '');
-                    const programSource = String(run.programProposedResults
-                        ?.find((entry) => entry?.itemIndex === requestItem.itemIndex)
-                        ?.programCandidate ?? originalSource);
-                    const aiCandidate = applyAcceptedItemRewrites(programSource, requestItem, accepted);
-                    if (aiCandidate !== programSource) {
-                        aiProposedResults.push({ itemIndex: requestItem.itemIndex, aiCandidate });
-                    }
-                } catch {
+                    const originalSource = String(requestItem.requestSource
+                        ?? run.contentItems?.[requestItem.itemIndex]?.originalText ?? '');
+                    const aiCandidate = applyAcceptedItemRewrites(originalSource, requestItem, accepted);
+                    // 成功回包即使没有改动也要记录，预览缓存才能命中并避免正式执行时重复请求。
+                    aiProposedResults.push({ itemIndex: requestItem.itemIndex, aiCandidate });
+                } catch (error) {
                     failedItemIndexes.add(requestItem.itemIndex);
-                    programProposedResults = applyPlannedProgramFallback(run, programProposedResults, requestItem);
+                    failureReasons.push(`第 ${requestItem.itemIndex + 1} 项 AI 结果校验失败：${error?.message || '无效回包'}`);
                 }
             }
-        } catch {
-            if (shouldStop?.()) return stoppedResult();
+        } catch (error) {
+            if (checkStop()) return stoppedResult();
+            activeGenerationId = '';
             failedRequestIndexes.push(requestIndex);
+            failureReasons.push(`AI 请求失败：${error?.message || '请求未完成'}`);
             reconstructed.requestItems.forEach((requestItem) => {
                 failedItemIndexes.add(requestItem.itemIndex);
-                programProposedResults = applyPlannedProgramFallback(run, programProposedResults, requestItem);
             });
         }
-        if (shouldStop?.()) return stoppedResult();
+        if (checkStop()) return stoppedResult();
         completed += 1;
         onProgress?.({ completed, planned: requests.length });
     }
@@ -205,5 +235,6 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop }
         programProposedResults,
         aiFailedItemIndexes: [...failedItemIndexes].sort((left, right) => left - right),
         aiFailedRequestIndexes: failedRequestIndexes,
+        aiFailureReasons: failureReasons.slice(0, 5),
     };
 }

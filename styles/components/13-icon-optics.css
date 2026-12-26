@@ -1,0 +1,45 @@
+/* 图标光学尺寸：按角色补偿，不按图标名逐个列举。
+   文字跟随档由 .blai-ico 基类负责（1em），强调档只给导航/层级箭头；
+   这里补的是线性图标最常见的一类失真——同字号下墨迹面积远小于中文字。 */
+
+/* 纯图标按钮：按钮里只有图标元素时吃动作档；带文字的按钮继续跟随文字，
+   避免「漏斗 全部 ⌄」这类组合被图标抢走层级。空白文本节点不参与 :only-child 判定。
+   分组/子规则/偏好菜单项排除在外：它们有的用裸文本、有的用 span 包文案，
+   若按 :only-child 放大，同组菜单图标会大小不一、文字起点错位（见 home-topbar.css）。 */
+button:not(.blai-rule-menu-item):not(.blai-subrule-menu-item):not(.blai-subrule-pref-item) > .blai-ico:only-child {
+    width: var(--blai-icon-fs-action);
+    height: var(--blai-icon-fs-action);
+}
+
+/* 标题右侧的问号 / 说明图标是注释入口，不是动作按钮：
+   统一走「跟随文字」档（1em），不做墨迹面积补偿，也不做 em 基线光学补偿。 */
+#blai-purifier-popup :is(button > .blai-ico-circle-help, .blai-ico-circle-help),
+.blai-modal-shell :is(button > .blai-ico-circle-help, .blai-ico-circle-help),
+#blai-diff-modal :is(button > .blai-ico-circle-help, .blai-ico-circle-help),
+.blai-info-trigger > .blai-ico-circle-help {
+    width: var(--blai-icon-fs-follow);
+    height: var(--blai-icon-fs-follow);
+    font-size: var(--blai-icon-fs-follow);
+    vertical-align: middle;
+}
+
+/* 行尾提示箭头：不是点击主体，但同样是细线 SVG，继续用 14px 会看着缩一号。
+   标签列表分组箭头、自绘下拉箭头都归这一档；导航强调箭头仍走 --blai-icon-fs-emphasis。 */
+.blai-clean-group-caret,
+.blai-native-select-caret {
+    width: var(--blai-icon-fs-action);
+    height: var(--blai-icon-fs-action);
+    font-size: var(--blai-icon-fs-action);
+}
+
+/* 弹窗标题左侧返回箭头归导航强调档：按钮的 font-size 管不到 mask 图标尺寸，
+   这里按角色覆盖上面的通用动作档，让四处返回箭头真正放大到 18px。 */
+:is(
+    #blai-modal-sub-back,
+    #blai-rule-search-back,
+    .blai-deep-clean-header-back .blai-deep-clean-header-icon,
+    .blai-deep-clean-reverted-back
+) > .blai-ico {
+    width: var(--blai-icon-fs-emphasis);
+    height: var(--blai-icon-fs-emphasis);
+}

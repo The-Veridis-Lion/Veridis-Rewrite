@@ -1,0 +1,111 @@
+/* 本插件 UI 图标统一使用 Lucide（lucide-static），由 build-icons.mjs 生成，勿手改。所有图标走 CSS mask，颜色继承 currentColor。 */
+.blai-ico {
+    display: inline-block;
+    flex: 0 0 auto;
+    /* UI 图标字号两档的通用档：跟随所在文字字号；强调档由导航 chevron 单独覆盖。 */
+    width: var(--blai-icon-fs-follow);
+    height: var(--blai-icon-fs-follow);
+    vertical-align: var(--blai-icon-inline-shift);
+    background-color: currentColor;
+    -webkit-mask-image: var(--blai-ico, none);
+    mask-image: var(--blai-ico, none);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+.blai-ico-spin { animation: blai-ico-spin 1s linear infinite; }
+@keyframes blai-ico-spin { to { transform: rotate(360deg); } }
+.blai-ico-archive { --blai-ico: var(--blai-ico-archive); }
+.blai-ico-arrow-down { --blai-ico: var(--blai-ico-arrow-down); }
+.blai-ico-arrow-down-wide-narrow { --blai-ico: var(--blai-ico-arrow-down-wide-narrow); }
+.blai-ico-arrow-left { --blai-ico: var(--blai-ico-arrow-left); }
+.blai-ico-arrow-left-right { --blai-ico: var(--blai-ico-arrow-left-right); }
+.blai-ico-arrow-right { --blai-ico: var(--blai-ico-arrow-right); }
+.blai-ico-arrow-up { --blai-ico: var(--blai-ico-arrow-up); }
+.blai-ico-arrow-up-down { --blai-ico: var(--blai-ico-arrow-up-down); }
+.blai-ico-arrow-up-wide-narrow { --blai-ico: var(--blai-ico-arrow-up-wide-narrow); }
+.blai-ico-book-open { --blai-ico: var(--blai-ico-book-open); }
+.blai-ico-check { --blai-ico: var(--blai-ico-check); }
+.blai-ico-chevron-down { --blai-ico: var(--blai-ico-chevron-down); }
+.blai-ico-chevron-down-circle { --blai-ico: var(--blai-ico-chevron-down-circle); }
+.blai-ico-chevron-left { --blai-ico: var(--blai-ico-chevron-left); }
+.blai-ico-chevron-right { --blai-ico: var(--blai-ico-chevron-right); }
+.blai-ico-chevron-up { --blai-ico: var(--blai-ico-chevron-up); }
+.blai-ico-chevron-up-circle { --blai-ico: var(--blai-ico-chevron-up-circle); }
+.blai-ico-chevrons-up-down { --blai-ico: var(--blai-ico-chevrons-up-down); }
+.blai-ico-circle { --blai-ico: var(--blai-ico-circle); }
+.blai-ico-circle-alert { --blai-ico: var(--blai-ico-circle-alert); }
+.blai-ico-circle-check { --blai-ico: var(--blai-ico-circle-check); }
+.blai-ico-circle-help { --blai-ico: var(--blai-ico-circle-help); }
+.blai-ico-circle-minus { --blai-ico: var(--blai-ico-circle-minus); }
+.blai-ico-circle-x { --blai-ico: var(--blai-ico-circle-x); }
+.blai-ico-cloud { --blai-ico: var(--blai-ico-cloud); }
+.blai-ico-code { --blai-ico: var(--blai-ico-code); }
+.blai-ico-copy { --blai-ico: var(--blai-ico-copy); }
+.blai-ico-corner-up-right { --blai-ico: var(--blai-ico-corner-up-right); }
+.blai-ico-crosshair { --blai-ico: var(--blai-ico-crosshair); }
+.blai-ico-download { --blai-ico: var(--blai-ico-download); }
+.blai-ico-ellipsis-vertical { --blai-ico: var(--blai-ico-ellipsis-vertical); }
+.blai-ico-eraser { --blai-ico: var(--blai-ico-eraser); }
+.blai-ico-eye { --blai-ico: var(--blai-ico-eye); }
+.blai-ico-eye-off { --blai-ico: var(--blai-ico-eye-off); }
+.blai-ico-file-down { --blai-ico: var(--blai-ico-file-down); }
+.blai-ico-file-input { --blai-ico: var(--blai-ico-file-input); }
+.blai-ico-file-output { --blai-ico: var(--blai-ico-file-output); }
+.blai-ico-file-text { --blai-ico: var(--blai-ico-file-text); }
+.blai-ico-filter { --blai-ico: var(--blai-ico-filter); }
+.blai-ico-filter-x { --blai-ico: var(--blai-ico-filter-x); }
+.blai-ico-folder-open { --blai-ico: var(--blai-ico-folder-open); }
+.blai-ico-folder-plus { --blai-ico: var(--blai-ico-folder-plus); }
+.blai-ico-folder-plus-corner { --blai-ico: var(--blai-ico-folder-plus-corner); }
+.blai-ico-globe { --blai-ico: var(--blai-ico-globe); }
+.blai-ico-grip-horizontal { --blai-ico: var(--blai-ico-grip-horizontal); }
+.blai-ico-grip-vertical { --blai-ico: var(--blai-ico-grip-vertical); }
+.blai-ico-history { --blai-ico: var(--blai-ico-history); }
+.blai-ico-inbox { --blai-ico: var(--blai-ico-inbox); }
+.blai-ico-info { --blai-ico: var(--blai-ico-info); }
+.blai-ico-languages { --blai-ico: var(--blai-ico-languages); }
+.blai-ico-link-2 { --blai-ico: var(--blai-ico-link-2); }
+.blai-ico-list { --blai-ico: var(--blai-ico-list); }
+.blai-ico-list-check { --blai-ico: var(--blai-ico-list-check); }
+.blai-ico-loader-circle { --blai-ico: var(--blai-ico-loader-circle); }
+.blai-ico-map-pin { --blai-ico: var(--blai-ico-map-pin); }
+.blai-ico-maximize { --blai-ico: var(--blai-ico-maximize); }
+.blai-ico-message-circle-more { --blai-ico: var(--blai-ico-message-circle-more); }
+.blai-ico-messages-square { --blai-ico: var(--blai-ico-messages-square); }
+.blai-ico-moon { --blai-ico: var(--blai-ico-moon); }
+.blai-ico-paperclip { --blai-ico: var(--blai-ico-paperclip); }
+.blai-ico-pencil { --blai-ico: var(--blai-ico-pencil); }
+.blai-ico-pin { --blai-ico: var(--blai-ico-pin); }
+.blai-ico-plug { --blai-ico: var(--blai-ico-plug); }
+.blai-ico-plus { --blai-ico: var(--blai-ico-plus); }
+.blai-ico-puzzle { --blai-ico: var(--blai-ico-puzzle); }
+.blai-ico-rotate-ccw { --blai-ico: var(--blai-ico-rotate-ccw); }
+.blai-ico-rotate-cw { --blai-ico: var(--blai-ico-rotate-cw); }
+.blai-ico-save { --blai-ico: var(--blai-ico-save); }
+.blai-ico-search { --blai-ico: var(--blai-ico-search); }
+.blai-ico-search-check { --blai-ico: var(--blai-ico-search-check); }
+.blai-ico-settings { --blai-ico: var(--blai-ico-settings); }
+.blai-ico-settings-2 { --blai-ico: var(--blai-ico-settings-2); }
+.blai-ico-shield { --blai-ico: var(--blai-ico-shield); }
+.blai-ico-shield-half { --blai-ico: var(--blai-ico-shield-half); }
+.blai-ico-sliders-horizontal { --blai-ico: var(--blai-ico-sliders-horizontal); }
+.blai-ico-sprout { --blai-ico: var(--blai-ico-sprout); }
+.blai-ico-square-check { --blai-ico: var(--blai-ico-square-check); }
+.blai-ico-square-minus { --blai-ico: var(--blai-ico-square-minus); }
+.blai-ico-square-pen { --blai-ico: var(--blai-ico-square-pen); }
+.blai-ico-sun { --blai-ico: var(--blai-ico-sun); }
+.blai-ico-sun-moon { --blai-ico: var(--blai-ico-sun-moon); }
+.blai-ico-table-2 { --blai-ico: var(--blai-ico-table-2); }
+.blai-ico-tags { --blai-ico: var(--blai-ico-tags); }
+.blai-ico-test-tube { --blai-ico: var(--blai-ico-test-tube); }
+.blai-ico-text-select { --blai-ico: var(--blai-ico-text-select); }
+.blai-ico-trash-2 { --blai-ico: var(--blai-ico-trash-2); }
+.blai-ico-triangle-alert { --blai-ico: var(--blai-ico-triangle-alert); }
+.blai-ico-type { --blai-ico: var(--blai-ico-type); }
+.blai-ico-user { --blai-ico: var(--blai-ico-user); }
+.blai-ico-wand-sparkles { --blai-ico: var(--blai-ico-wand-sparkles); }
+.blai-ico-x { --blai-ico: var(--blai-ico-x); }

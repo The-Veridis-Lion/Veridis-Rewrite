@@ -1,79 +1,123 @@
-import {initAppContext} from '../src/host/appContext.js';
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {bindUpdateStatusEvents, initializeUpdateStatus, resolveUpdateSource, compareBuildVersions, loadLocalUpdateVersion} from '../src/update/status.js';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initAppContext } from '../src/host/appContext.js';
+import { resolveExtensionIdentity } from '../src/host/extensionIdentity.js';
+import { extensionName } from '../src/settings/defaults.js';
+import { compareBuildVersions, resolveUpdateSource } from '../src/update/status.js';
 
-const selector='#blai-tools-version-section [data-update-action="check"]';
-function fixture(){
- const handlers=new Map();
- class Element {
-  constructor(){this.children=[];this.dataset={};this.textContent='';this.disabled=false;}
-  append(...nodes){this.children.push(...nodes);}
-  replaceChildren(){this.children=[];}
-  querySelector(){return this.children.find(x=>x.dataset.updateAction==='check')||null;}
- }
- const content=new Element();
- globalThis.document={createElement:()=>new Element(),getElementById:id=>id==='blai-tools-version-content'?content:null};
- globalThis.$=()=>({prop(){return this;},text(){return this;},off(_event,sel){handlers.delete(sel);return this;},on(_event,sel,fn){handlers.set(sel,fn);return this;}});
- return {content,click:()=>handlers.get(selector).call(content.querySelector()),update:()=>handlers.get('#blai-tools-version-section [data-update-action="update"]').call(null)};
+const repository = 'The-Veridis-Lion/Veridis-Rewrite';
+const installed = {
+    remoteUrl: 'https://github.com/' + repository + '.git',
+    currentBranchName: 'main',
+    currentCommitHash: 'a'.repeat(40),
+    isUpToDate: false,
+};
+const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
+const directory = 'Veridis-Rewrite';
+const identity = resolveExtensionIdentity('https://localhost/scripts/extensions/third-party/' + directory + '/index.js');
+
+test('release preserves the SillyTavern installation and settings namespace', () => {
+    assert.equal(identity.folderName, directory);
+    assert.equal(identity.externalId, 'third-party/' + directory);
+    assert.equal(extensionName, 'ultimate_purifier_ai_rewrite');
+    assert.equal(manifest.homePage, 'https://github.com/' + repository);
+    assert.equal(compareBuildVersions(manifest.version, '3.5.0-fix.37'), 1);
+    assert.equal(compareBuildVersions('3.5.0-fix.37', '3.5'), 1);
+    assert.equal(compareBuildVersions('3.5.0-fix.36', '3.5.0-fix.37'), -1);
+    assert.equal(compareBuildVersions('3.10', '3.9'), 1);
+});
+
+test('source follows the installed GitHub checkout, including SSH and renamed local copies', () => {
+    for (const remoteUrl of [installed.remoteUrl, 'https://github.com/' + repository,
+        'git@github.com:' + repository + '.git', 'https://owner@github.com/' + repository + '.git']) {
+        assert.deepEqual(resolveUpdateSource({ ...installed, remoteUrl }), { repository, branch: 'main' });
+    }
+    assert.equal(resolveUpdateSource({}), null);
+    for (const info of [{ currentBranchName: 'HEAD' }, { currentBranchName: '../main' },
+        { currentBranchName: '' }, { remoteUrl: 'https://example.com/org/repo' }]) {
+        assert.equal(resolveUpdateSource({ ...installed, ...info }), null);
+    }
+});
+
+let sequence = 0;
+async function fixture({ info = installed, remoteVersion = manifest.version, localVersion = '3.5.0-fix.37', global = false } = {}) {
+    const api = await import('../src/update/status.js?fixture=' + ++sequence);
+    const calls = [];
+    let current = info;
+    let reloads = 0;
+    globalThis.document = { getElementById: () => null, querySelectorAll: () => [] };
+    globalThis.location = { reload() { reloads++; } };
+    initAppContext({
+        veridisExtensionFolderName: directory,
+        veridisExternalId: identity.externalId,
+        readExtensionManifest: async id => {
+            assert.equal(id, identity.externalId);
+            return { version: localVersion };
+        },
+        getSillyTavernContext: () => ({ getRequestHeaders: () => ({}) }),
+    });
+    globalThis.fetch = async (url, options) => {
+        calls.push([url, options?.body && JSON.parse(options.body)]);
+        return { ok: true, json: async () => ({ version: remoteVersion }) };
+    };
+    await api.initializeUpdateStatus({
+        isGlobal: global,
+        readVersionInfo: async () => { calls.push(['version']); return current; },
+    });
+    return { api, calls, setInfo(info) { current = info; }, reloads: () => reloads };
 }
-test('initialization performs no version request and offers an explicit check',()=>{
- const f=fixture();let calls=0;bindUpdateStatusEvents(()=>{calls++;});
- assert.equal(calls,0);assert.equal(f.content.querySelector().textContent,'检查版本');
-});
-test('repeated clicks share a single in-flight check and allow a later check',async()=>{
- const f=fixture();let calls=0,finish;bindUpdateStatusEvents(()=>{calls++;return new Promise(r=>finish=r);});
- const first=f.click();await f.click();assert.equal(calls,1);assert.equal(f.content.querySelector().disabled,true);
- finish();await first;assert.equal(f.content.querySelector().disabled,false);
- const second=f.click();assert.equal(calls,2);finish();await second;
-});
-test('rendering the version result retains a way to check again',async()=>{
- const f=fixture();bindUpdateStatusEvents(()=>{f.content.replaceChildren();});await f.click();
- assert.equal(f.content.querySelector().textContent,'检查版本');assert.equal(f.content.children.length,1);
-});
-test('rebinding does not accumulate check buttons or listeners',async()=>{
- const f=fixture();let oldCalls=0,newCalls=0;bindUpdateStatusEvents(()=>{oldCalls++;});bindUpdateStatusEvents(()=>{newCalls++;});
- await f.click();assert.equal(oldCalls,0);assert.equal(newCalls,1);assert.equal(f.content.children.filter(x=>x.dataset.updateAction==='check').length,1);
+
+test('one background check, verify again before pull, no branch switch or unshallow', async () => {
+    const f = await fixture({ global: true });
+    assert.equal(f.calls.length, 0);
+    await Promise.all([f.api.autoCheckForUpdates(), f.api.autoCheckForUpdates()]);
+    assert.equal(f.reloads(), 0);
+    await Promise.all([f.api.updateAndReload(), f.api.updateAndReload()]);
+    assert.deepEqual(f.calls, [
+        ['version'],
+        ['https://raw.githubusercontent.com/' + repository + '/refs/heads/main/manifest.json', undefined],
+        ['version'],
+        ['/api/extensions/update', { extensionName: directory, global: true }],
+    ]);
+    assert.equal(f.reloads(), 1);
 });
 
-const textOf=node=>[node.textContent,...(node.children||[]).map(textOf)].join(' ');
-const sha='a'.repeat(40),newSha='b'.repeat(40);
-const info={remoteUrl:'https://github.com/qiyuebuyuan1993/Veridis-Rewrite.git',currentBranchName:'fix/luker-api-rewrite-compat',currentCommitHash:sha,remoteCommitHash:newSha};
-test('source follows Git checkout, handles SSH, and never guesses main',()=>{
- assert.deepEqual(resolveUpdateSource(info),{repository:'qiyuebuyuan1993/Veridis-Rewrite',branch:info.currentBranchName});
- assert.deepEqual(resolveUpdateSource({...info,remoteUrl:'git@github.com:The-Veridis-Lion/Veridis-Rewrite.git',currentBranchName:'main'}),{repository:'The-Veridis-Lion/Veridis-Rewrite',branch:'main'});
- for(const value of [{}, {...info,currentBranchName:'HEAD'},{...info,remoteUrl:'https://example.com/a/b'},{...info,currentBranchName:'../main'}]) assert.equal(resolveUpdateSource(value),null);
- assert.equal(compareBuildVersions('3.5.0-fix.36','3.5'),1);
- assert.equal(compareBuildVersions('3.5.0-fix.36','3.5.0-fix.37'),-1);
+test('up-to-date checkout needs no GitHub metadata request and does not reload', async () => {
+    const f = await fixture({ info: { ...installed, isUpToDate: true } });
+    await f.api.autoCheckForUpdates();
+    await f.api.updateAndReload();
+    assert.deepEqual(f.calls, [['version']]);
+    assert.equal(f.reloads(), 0);
 });
-test('local version is visible without a remote request',async()=>{
- const f=fixture();let calls=0;
- initAppContext({readExtensionManifest:async()=>({version:'3.5.0-fix.36'})});
- globalThis.fetch=async()=>{calls++;throw new Error('Unexpected remote request');};
- await loadLocalUpdateVersion();bindUpdateStatusEvents(()=>{});
- assert.match(textOf(f.content),/3\.5\.0-fix\.36/);assert.equal(calls,0);
+
+test('same-version fixes follow the installed fork and branch', async () => {
+    const f = await fixture({ localVersion: manifest.version,
+        info: { ...installed, remoteUrl: 'https://github.com/owner/fork', currentBranchName: 'fix/my-branch' } });
+    assert.equal((await f.api.fetchUpdateState()).kind, 'minor');
+    assert.equal(f.calls[1][0], 'https://raw.githubusercontent.com/owner/fork/refs/heads/fix/my-branch/manifest.json');
 });
-test('check uses installed fork branch and update never switches branch',async()=>{
- const f=fixture(),requests=[];let reloads=0;
- initAppContext({veridisExtensionFolderName:'Veridis-Rewrite',readExtensionManifest:async()=>({version:'3.5.0-fix.36'}),getSillyTavernContext:()=>({getRequestHeaders:()=>({})})});
- globalThis.location={reload(){reloads++;}};
- globalThis.fetch=async(url,options)=>{
-  requests.push({url,body:options?.body&&JSON.parse(options.body)});
-  return{ok:true,json:async()=>url==='/api/extensions/version'?info:{version:'3.5.0-fix.37',update_note:'Update'}};
- };
- bindUpdateStatusEvents(()=>{});await initializeUpdateStatus({versionInfo:info});
- assert.match(requests[0].url,/qiyuebuyuan1993\/Veridis-Rewrite\/fix\/luker-api-rewrite-compat\/manifest.json/);
- assert.match(textOf(f.content),/fix\/luker-api-rewrite-compat/);
- await f.update();assert.equal(reloads,1);
- assert.deepEqual(requests.slice(1).map(r=>r.url),['/api/extensions/version','/api/extensions/update']);
+
+test('unknown installation, missing Git data and older remote never offer a pull', async () => {
+    for (const options of [{ info: null }, { info: {} }, { info: { ...installed, currentCommitHash: '' } },
+        { remoteVersion: '3.5' }, { remoteVersion: 'unknown' }]) {
+        const f = await fixture(options);
+        await assert.rejects(f.api.fetchUpdateState());
+        await f.api.autoCheckForUpdates();
+        await f.api.updateAndReload();
+        assert.equal(f.calls.some(([url]) => url.startsWith('/api/')), false);
+        assert.equal(f.reloads(), 0);
+    }
 });
-test('unknown source, older remote, and changed checkout do not update or switch',async()=>{
- const f=fixture(),requests=[];
- initAppContext({readExtensionManifest:async()=>({version:'3.5.0-fix.36'}),getSillyTavernContext:()=>({getRequestHeaders:()=>({})})});
- globalThis.fetch=async(url)=>{requests.push(url);return {ok:true,json:async()=>({version:'3.5'})};};
- await initializeUpdateStatus({versionInfo:{}});assert.equal(requests.length,0);
- await initializeUpdateStatus({versionInfo:info});assert.match(textOf(f.content),/不进行降级/);
- globalThis.fetch=async(url)=>{requests.push(url);return{ok:true,json:async()=>url==='/api/extensions/version'?{...info,currentBranchName:'main'}:{version:'3.5.0-fix.37'}};};
- bindUpdateStatusEvents(()=>{});await initializeUpdateStatus({versionInfo:info});await f.update();
- assert.equal(requests.includes('/api/extensions/update'),false);assert.equal(requests.includes('/api/extensions/switch'),false);
+
+test('changing repository, branch or revision invalidates a pending update', async () => {
+    for (const change of [{ remoteUrl: 'https://github.com/owner/fork' }, { currentBranchName: 'release-3.5' },
+        { currentCommitHash: 'b'.repeat(40) }, { isUpToDate: true }]) {
+        const f = await fixture();
+        await f.api.autoCheckForUpdates();
+        f.setInfo({ ...installed, ...change });
+        await f.api.updateAndReload();
+        assert.equal(f.calls.some(([url]) => url.startsWith('/api/')), false);
+        assert.equal(f.reloads(), 0);
+    }
 });

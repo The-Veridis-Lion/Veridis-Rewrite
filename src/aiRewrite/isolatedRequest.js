@@ -18,7 +18,7 @@ export function buildAiRewriteProxyBody(requestConfig) {
         type: 'quiet',
         chat_completion_source: 'custom',
         custom_url: String(api.apiurl || '').trim().replace(/\/+$/, ''),
-        custom_include_headers: JSON.stringify({ Authorization: `Bearer ${api.key || ''}` }),
+        custom_include_headers: JSON.stringify({ ...api.custom_include_headers, Authorization: `Bearer ${api.key || ''}` }),
         custom_include_body: JSON.stringify(api.custom_include_body || {}),
         stream: requestConfig.should_stream === true,
         n: 1,

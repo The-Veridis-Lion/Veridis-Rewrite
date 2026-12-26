@@ -1,0 +1,113 @@
+/* 悬浮球：body 直属，令牌作用域由 palette.css / theme.js 注入。 */
+
+#blai-mini-ball {
+    position: fixed;
+    right: var(--blai-space-12);
+    bottom: var(--blai-space-18);
+    z-index: var(--blai-z-panel);
+    width: var(--blai-size-48);
+    height: var(--blai-size-48);
+    display: none;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 0;
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-full);
+    background: var(--bg-surface);
+    color: var(--accent-ink);
+    box-shadow: var(--blai-shadow-md);
+    font-size: var(--blai-fs-title);
+    cursor: grab;
+    touch-action: none;
+    transition: left var(--blai-duration-slow) var(--blai-ease-out), top var(--blai-duration-slow) var(--blai-ease-out), transform var(--blai-duration-fast) var(--blai-ease-out), box-shadow var(--blai-duration-fast) var(--blai-ease-out), background var(--blai-duration-fast) var(--blai-ease-out), opacity var(--blai-duration-fast) var(--blai-ease-out);
+}
+
+/* 球内图标是线性 link-2，墨迹面积小，需要按球的尺寸放大才看得清；
+   加大到 24px（球本身 48px 不动），图标占球一半，视觉撑得住。
+   显式写宽高：button>.blai-ico:only-child 会把图标锁成动作档 16px，光改 font-size 不生效。 */
+#blai-mini-ball > .blai-ico {
+    width: var(--blai-size-24);
+    height: var(--blai-size-24);
+    font-size: var(--blai-size-24);
+}
+
+#blai-mini-ball.is-visible {
+    display: grid;
+}@media (hover: hover) {
+
+
+/* 悬停只换底色，不再放大整球（放大连带球内图标一起变大，视觉跳动）。 */
+#blai-mini-ball:hover {
+    background: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+    transform: none;
+}
+}
+#blai-mini-ball:focus-visible {
+    background: var(--blai-state-selected-bg);
+    color: var(--blai-state-selected-ink);
+    /* 点击 / 键盘激活时不放大，只用底色表达状态。 */
+    transform: none;
+}
+
+/* 按下期间覆盖 hover 的放大，点击全程保持原尺寸。 */
+#blai-mini-ball:active {
+    transform: none;
+}
+
+#blai-mini-ball.is-dragging {
+    cursor: grabbing;
+    box-shadow: var(--blai-shadow-lg, var(--blai-shadow-md));
+    /* 拖动跟手，不再放大图标。 */
+    transform: none;
+    /* 拖动跟手：位置不走缓动，松手吸附时才由基础规则滑过去。 */
+    transition: box-shadow var(--blai-duration-fast) var(--blai-ease-out), background var(--blai-duration-fast) var(--blai-ease-out);
+}
+
+/* 贴边：只留一半在视口内，悬停/聚焦/拖动时整颗弹出并恢复不透明。 */
+#blai-mini-ball.is-edge-snapped {
+    opacity: .55;
+}@media (hover: hover) {
+
+
+/* 贴边悬停只弹出半颗（translateX），不叠加放大，球内图标保持原尺寸。 */
+#blai-mini-ball.is-snap-left.is-edge-snapped:hover {
+    transform: translateX(50%);
+}
+#blai-mini-ball.is-snap-right.is-edge-snapped:hover {
+    transform: translateX(-50%);
+}
+#blai-mini-ball.is-edge-snapped:hover {
+    opacity: 1;
+}
+}
+#blai-mini-ball.is-snap-left.is-edge-snapped:focus-visible {
+    transform: translateX(50%);
+}
+#blai-mini-ball.is-snap-right.is-edge-snapped:focus-visible {
+    transform: translateX(-50%);
+}
+#blai-mini-ball.is-edge-snapped:focus-visible,
+#blai-mini-ball.is-edge-snapped.is-dragging {
+    opacity: 1;
+}
+/* 贴边状态的点击 / 拖动只保留弹出位移，不再叠加放大。 */
+#blai-mini-ball.is-snap-left.is-edge-snapped:focus-visible,
+#blai-mini-ball.is-snap-left.is-edge-snapped:active,
+#blai-mini-ball.is-snap-left.is-edge-snapped.is-dragging {
+    transform: translateX(50%);
+}
+#blai-mini-ball.is-snap-right.is-edge-snapped:focus-visible,
+#blai-mini-ball.is-snap-right.is-edge-snapped:active,
+#blai-mini-ball.is-snap-right.is-edge-snapped.is-dragging {
+    transform: translateX(-50%);
+}
+
+@media (max-width: 600px) {
+    #blai-mini-ball {
+        right: var(--blai-space-10);
+        bottom: var(--blai-space-14);
+        width: var(--blai-size-52);
+        height: var(--blai-size-52);
+    }
+}

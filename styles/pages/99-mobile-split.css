@@ -1,0 +1,359 @@
+/* css-frame-guard: allow .blai-clean-mobile-header */
+/* css-frame-guard: allow .blai-feedback-header-row */
+/* css-frame-guard: allow .blai-feedback-rail-toggle */
+/* css-frame-guard: allow .blai-clean-mobile-tab */
+/* css-frame-guard: allow .blai-home-dataset-actions */
+/* css-frame-guard: allow .blai-home-toolbar-actions */
+/* css-frame-guard: allow .blai-home-topbar-row-secondary */
+/* css-frame-guard: allow .blai-home-batch-panel */
+/* 手机端双页分端布局（本次新增规则的唯一落点）。
+   所有声明都在 @media (max-width: 600px) 内，桌面端不命中任何一条；
+   mobile-layout-guard.mjs 会机械守住这条边界。 */
+
+@media (max-width: 600px) {
+    /* ---------------- 日志页：整页容器色 + 四项标签整行等分 ---------------- */
+    /* 工作区由画布底改容器底：顶栏、正文同色，正文不再外套一张卡。 */
+    #blai-purifier-popup.blai-app-shell .blai-feedback-page .blai-feedback-workspace {
+        background: var(--bg-surface);
+    }
+
+    /* 四个标签（运行日志 / 模型返回 / 清理诊断 / 提交反馈）整行等分。 */
+    #blai-feedback-workspace .blai-feedback-header-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        /* 分隔线只由 .blai-feedback-workspace-header 提供；这里再画一条会叠成双线。 */
+    }
+
+    /* nav 退成透明容器，让三个按钮直接成为四等分网格的前三格。 */
+    #blai-feedback-workspace .blai-feedback-workspace-nav {
+        display: contents;
+    }
+
+    #blai-feedback-workspace .blai-feedback-workspace-nav button {
+        flex: 1 1 0;
+        width: 100%;
+        min-width: 0;
+        justify-content: center;
+        padding: 0 var(--blai-space-2);
+        border-radius: 0;
+        font: inherit;
+        font-size: var(--blai-fs-body);
+        font-weight: var(--blai-weight-normal);
+        letter-spacing: normal;
+        line-height: inherit;
+        text-align: center;
+    }
+
+    /* workspace.css 的 .is-active 另有 font-weight:500，同选择器在此盖回常规字重。 */
+    #blai-feedback-workspace .blai-feedback-workspace-nav button.is-active {
+        font-weight: var(--blai-weight-normal);
+    }
+
+    /* 提交反馈是第 4 个标签：外观、颜色、垂直对齐全部照搬左侧三项标签。
+       align-items:flex-end 让它和左侧一样贴着底边/指示条，不再悬在中间偏上。 */
+    /* 顶栏通用 button 规则比普通标签选择器更具体，会把第 4 个标签染成正文色；
+       用同一层级的完整选择器压回去，未选中与左侧三项同为次级文字色。 */
+    #blai-feedback-workspace .blai-feedback-workspace-header .blai-feedback-rail-toggle {
+        color: var(--text-secondary);
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle {
+        flex: 1 1 0;
+        width: 100%;
+        min-width: 0;
+        min-height: var(--blai-size-34);
+        justify-content: center;
+        align-items: flex-end;
+        padding: 0 var(--blai-space-2);
+        border: 0;
+        /* 宿主的 .text-btn 圆角在移动端仍会抢到这枚按钮；伪标签必须直角。 */
+        border-radius: 0 !important;
+        background: transparent;
+        /* 未选中与左侧一致用次级文字色；不再跟 aria-expanded 变色。 */
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: var(--blai-fs-body);
+        font-weight: var(--blai-weight-normal);
+        letter-spacing: normal;
+        line-height: inherit;
+        box-shadow: none;
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle > i {
+        display: none;
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle > span {
+        display: inline-block;
+        position: relative;
+        /* 与左侧四项标签同一档留白（--blai-head-inner-gap），
+           指示条才能贴住同一条底边，不再比左侧高 3px。 */
+        padding-bottom: var(--blai-head-inner-gap);
+        font-size: inherit;
+        font-weight: inherit;
+        color: inherit;
+        letter-spacing: normal;
+        line-height: inherit;
+    }
+
+    /* 高亮只由第 4 标签选中态驱动，和左侧三项同一套强调色/指示条。 */
+    #blai-feedback-workspace .blai-feedback-workspace-header .blai-feedback-rail-toggle.is-active {
+        color: var(--accent-ink);
+        font-weight: var(--blai-weight-normal);
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle.is-active > span::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        right: 0;
+        bottom: calc(-1 * var(--blai-border-1));
+        height: var(--blai-border-1);
+        background: var(--accent-color);
+    }
+
+    /* 第 4 标签正文：rail 占满整行作为单栏正文，日志 content 让位。
+       表单 DOM 常驻，仅切换显隐，已填内容不丢。 */
+    #blai-feedback-workspace[data-feedback-view="feedback"] .blai-feedback-workspace-content {
+        display: none;
+    }
+
+    #blai-feedback-workspace[data-feedback-view="feedback"] .blai-feedback-rail {
+        display: block;
+        position: static;
+        inset: auto;
+        z-index: auto;
+        width: 100%;
+    }
+
+    #blai-feedback-workspace:not([data-feedback-view="feedback"]) .blai-feedback-rail {
+        display: none;
+    }
+
+    /* ---------------- 净化页：恢复桌面同构的画布底 + 容器色模块 ---------------- */
+    /* 手机端不再用「标签范围 / 净化设置」两个标签二选一，改为与桌面一致：
+       内容区铺画布色，两栏模块顺序堆叠、各自是一张容器色卡片。 */
+    #blai-purifier-popup.blai-app-shell[data-active-page="clean"] .blai-global-header {
+        border-bottom: var(--blai-border-1) solid var(--border-color);
+    }
+
+    /* 标签栏整块移除。 */
+    #blai-purifier-popup .blai-clean-mobile-header {
+        display: none;
+    }
+
+    /* 画布底：覆盖 00-shell.css 手机端 .page-panel 的 --bg-surface。 */
+    #blai-purifier-popup.blai-app-shell .page-panel[data-page="clean"] {
+        background: var(--bg-base);
+    }
+
+    #blai-purifier-popup.blai-app-shell .blai-clean-page {
+        padding: var(--blai-mobile-canvas-inset);
+        box-sizing: border-box;
+    }
+
+    /* 两栏改为单列堆叠，全部显示（不再二选一）。 */
+    #blai-purifier-popup .blai-clean-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #blai-purifier-popup :is(.blai-clean-primary-column, .blai-clean-secondary-column) {
+        display: grid;
+        gap: var(--blai-panel-gap);
+    }
+
+    /* 每个模块一张容器色卡：与桌面端一致，靠明度差分区，不画边框。 */
+    #blai-purifier-popup .blai-clean-page :is(.blai-clean-primary-column, .blai-clean-secondary-column) > .blai-clean-section {
+        display: block;
+        padding: var(--blai-space-14);
+        background: var(--bg-surface);
+        border: 0;
+        border-radius: var(--blai-radius-lg);
+        box-sizing: border-box;
+    }
+
+    /* 主列 section 在桌面用 grid 撑高，这里交回普通块级，按内容高度排布。 */
+    #blai-purifier-popup .blai-clean-primary-column > .blai-clean-section {
+        grid-template-rows: none;
+        align-content: start;
+    }
+
+    /* 首页顶栏：手机端两行制。第一行 = 全局标题栏；
+       第二行 = 预设下拉 + 新建分组 / 批量编辑 / 更多三个动作图标。
+       顶栏整体 sticky 常驻；两个 row 摊平为 contents，让预设与动作落在同一条 flex 线上。 */
+    #blai-purifier-popup .blai-home-page {
+        --blai-home-sticky-row-h: calc(var(--blai-size-28) + var(--blai-space-4) + var(--blai-space-4) + var(--blai-border-1));
+        /* 第一行顶栏按内容撑高：批量编辑第三行出现后顶栏从一行涨到两行，
+           grid 行若仍按顶栏 min-height(37px) 计，溢出的那截会盖住下方规则卡，
+           导致滚到顶也看不到第一个卡片。max-content 让行高跟随顶栏实际高度。 */
+        grid-template-rows: max-content auto;
+    }
+
+    #blai-purifier-popup .blai-home-topbar {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        /* page-panel 是 grid，顶栏作为 item 默认 stretch；批量面板换行后行高被
+           算成 min-content（单行 53px），面板溢出盒子、和吸顶条断成两块。
+           align-self:start 让顶栏按内容撑高，把批量第三行一起包进同一块背景/边框。 */
+        align-self: start;
+        position: sticky;
+        top: 0;
+        z-index: var(--blai-z-inner-raised);
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+        gap: var(--blai-space-4);
+        min-height: var(--blai-home-sticky-row-h);
+        /* 上留白由 01-responsive.css 的 --blai-head-row-gap 单一表达；这里只给左右。 */
+        padding-inline: var(--blai-canvas-pad);
+        background: var(--bg-surface);
+        border-bottom: var(--blai-border-1) solid var(--border-color);
+    }
+
+    /* 首页两行的三个图标与其他页面共用同一套几何：手机 28px 视觉盒、图标间距走全局
+       --blai-topbar-icon-gap，不放大本体、不裁切底色。触摸热区统一由 99-mobile.css 的
+       44px 透明 ::after 提供；两行右边界都贴 --blai-canvas-pad，三列中心仍逐列对齐。 */
+    #blai-purifier-popup.blai-app-shell[data-active-page="overview"] .blai-global-header {
+        /* 两行间距只由页内顶栏的 padding-top(--blai-head-row-gap) 表达，这里归零。 */
+        padding-bottom: var(--blai-space-0);
+    }
+
+    /* 两个 row 摊平：其子元素直接成为顶栏 flex 项，两行视觉上并成一行。 */
+    #blai-purifier-popup .blai-home-topbar-row {
+        display: contents;
+    }
+
+    /* 左侧预设下拉吃满剩余宽度；超长名省略号由 title 兜底（view.js 写入）。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-topbar-main {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        min-width: 0;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-preset-field {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-preset-select-trigger #blai-preset-select-label {
+        max-width: none;
+    }
+
+    /* 明面只留三个动作：新建预设 / 重命名预设 / 搜索 / 排序收进「更多」；分区标题不显示。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions,
+    #blai-purifier-popup .blai-home-topbar .blai-home-topbar-title,
+    #blai-purifier-popup .blai-home-topbar #blai-preset-search,
+    #blai-purifier-popup .blai-home-topbar .blai-home-sort-wrap {
+        display: none;
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions {
+        display: flex;
+        flex: 0 0 auto;
+        margin-left: 0;
+        justify-content: flex-end;
+        /* 图标间距与其他页面同走 --blai-topbar-icon-gap（基础层已设），不再单独压小。 */
+    }
+
+    /* 新建分组 / 批量 / 更多常驻；排序由「更多」菜单承接。 */
+    #blai-purifier-popup .blai-home-topbar #blai-batch-toggle,
+    #blai-purifier-popup .blai-home-topbar .blai-home-more-wrap {
+        display: inline-flex;
+    }
+
+    /* 图标按钮：视觉盒 = 高亮底 = 28px（与第一行全局图标同一基线），文字 span 隐藏，
+       表意靠 title + aria-label。44px 触摸热区由 99-mobile.css 的透明 ::after 提供，
+       与视觉底分离——高亮不会铺满热区，也不再需要透明边框 + padding-box 裁切补丁。 */
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button,
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > button,
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > div > button {
+        width: var(--blai-size-28);
+        min-width: var(--blai-size-28);
+        height: var(--blai-size-28);
+        min-height: var(--blai-size-28);
+        box-sizing: border-box;
+        padding: 0;
+        border: 0;
+        border-radius: var(--blai-highlight-radius);
+        justify-content: center;
+        gap: 0;
+        /* 纯图标按钮内只有图标（1em），字号提到 title 档避免图标只有 12px 偏小。 */
+        font-size: var(--blai-fs-title);
+    }
+
+    /* 高亮底画在 28px 视觉盒上：hover 中性反馈、selected 为持续激活态（批量模式已开启）。
+       active 令牌只用于瞬时按下，不拿来表示批量已开启。二者都走通用状态令牌，
+       不再逐态补 background-clip。 */
+    @media (hover: hover) {
+        #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button:hover,
+        #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > button:hover,
+        #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > div > button:hover {
+            background-color: var(--blai-state-hover-bg);
+            color: var(--blai-state-hover-ink);
+        }
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > button.blai-active,
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > div > button.blai-active {
+        background-color: var(--blai-state-selected-bg);
+        color: var(--blai-state-selected-ink);
+    }
+
+    #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions button > span,
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > button > span,
+    #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > div > button > span {
+        display: none;
+    }
+
+    /* 「更多」收纳被顶栏移出的动作：预设＝新建/重命名/导入/导出/删除，
+       分组＝搜索规则/分组排序/分组反序，两组之间用一条分隔线断开。
+       桌面版 home-toolbar.css 用 blai-more-mobile-only 隐藏这些项；手机端在此恢复。
+       菜单 portal 到 body，选择器不能带面板前缀；批量编辑已上移到明面，菜单里不重复。 */
+    #blai-home-more-menu .blai-more-mobile-only.blai-home-more-item {
+        display: flex;
+    }
+
+    #blai-home-more-menu .blai-more-mobile-only.blai-home-more-separator {
+        display: block;
+    }
+
+    /* 旧版提示若出现，仍独占一行，不挤进上下文条。 */
+    #blai-purifier-popup .blai-home-topbar #blai-legacy-purifier-warning {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    /* 批量面板：并入顶栏成为第三行，背景与底边框交给顶栏统一提供，
+       自身不再画一块独立底栏（否则和吸顶条断成两段）；只保留左右留白与居中。 */
+    #blai-purifier-popup .blai-home-batch-panel {
+        flex: 1 0 100%;
+        width: 100%;
+        padding: 0 var(--blai-canvas-pad);
+        box-sizing: border-box;
+    }
+
+    /* 五个动作整行居中；按钮自身仍保持紧凑热区与字号。 */
+    #blai-purifier-popup .blai-home-batch-actions {
+        justify-content: center;
+    }
+
+    /* 涉及区域：手机端贴底成抽屉，显式完成/取消后才退出，滑动屏幕不再误关。 */
+    #blai-feedback-area-modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    #blai-feedback-area-modal .blai-modal-card {
+        width: 100%;
+        max-width: none;
+        max-height: calc(var(--blai-viewport-h) - var(--blai-space-40));
+        border-radius: var(--blai-radius-lg) var(--blai-radius-lg) 0 0;
+        border-bottom: 0;
+        padding-bottom: max(var(--blai-modal-pad-x), env(safe-area-inset-bottom));
+    }
+}

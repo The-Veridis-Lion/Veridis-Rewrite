@@ -1,0 +1,903 @@
+/* 差异弹窗：对比行、片段、相关规则、消息差异按钮。 */
+/* css-frame-guard: allow .blai-diff-filter-toggle */
+/* css-frame-guard: allow .blai-diff-filter-chip */
+/* 选择模式的 ::before 是复选框视觉，按自定义复选框口径登记。 */
+/* css-frame-guard: allow .blai-diff-change */
+
+/* 普通差异弹窗、片段、相关规则 UI；消息入口样式见 03-diff-entry.css。 */
+
+#blai-diff-modal {
+    --blai-diff-body-line-height: 1.5;
+    --blai-diff-body-paragraph-gap: var(--blai-space-8);
+    /* 两种模式正文的唯一字号来源：片段与全文必须一样大。默认标准档，放大档由 data 属性覆盖。 */
+    --blai-diff-body-font-size: var(--blai-diff-font-small);
+    position: fixed;
+    inset: 0;
+    z-index: var(--blai-z-shell);
+    background: color-mix(in srgb, var(--bg-base) 58%, transparent);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--blai-space-12);
+    box-sizing: border-box;
+}
+
+.blai-diff-modal-card {
+    width: min(var(--blai-size-860), 96vw);
+    max-height: min(82vh, var(--blai-size-900));
+    background: var(--bg-surface);
+    border-radius: var(--blai-radius-lg);
+    border: var(--blai-border-1) solid var(--border-color);
+    box-shadow: var(--blai-dialog-shadow);
+    display: flex;
+    flex-direction: column;
+    /* clip 不能被程序化滚动：scrollIntoView 曾借 overflow:hidden 的滚动能力
+       把卡片顶出视口，连累吸顶标题。clip 保留裁剪、切断这条路径。 */
+    overflow: hidden;
+    overflow: clip;
+}
+
+.blai-diff-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    /* 顶栏组统一给留白，标题行不再自带上下 padding。 */
+    padding: 0;
+    /* 顶栏不再单独画分隔线：与工具行视为一组，线落在工具行下方。 */
+}
+
+.blai-diff-modal-title {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-title);
+    font-weight: var(--blai-weight-medium);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.blai-diff-title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.blai-diff-modal-close {
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-title);
+    cursor: pointer;
+    line-height: 1;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blai-diff-modal-content {
+    /* 顶栏 pad-y 已经给了正文上方留白，这里不能再叠 top padding。 */
+    padding: 0 var(--blai-space-16) var(--blai-space-16);
+    overflow-y: auto;
+    max-height: min(70vh, var(--blai-size-760));
+    color: var(--text-main);
+}
+
+/* 来源图例、逐条定位与筛选开关合并为单行工具行：图例贴左、筛选贴右。
+   控件默认无边框，启用态只靠背景胶囊区分；图例只列手改/程序/AI，原文不列。
+   筛选展开行紧贴其下、右对齐、不画分隔线；点图例只作颜色示意，不筛选。 */
+.blai-diff-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-modal-head-control-gap);
+    /* 顶栏组统一给留白，工具行不再自带上下 padding。 */
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+}
+
+.blai-diff-sources {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+    min-width: 0;
+    overflow-x: auto;
+    flex: 1 1 auto;
+    scrollbar-width: none;
+}
+
+.blai-diff-sources::-webkit-scrollbar {
+    display: none;
+}
+
+.blai-diff-source {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-4);
+    flex: 0 0 auto;
+    padding: var(--blai-space-4) var(--blai-space-8);
+    border: 0;
+    border-radius: var(--blai-radius-full);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.blai-diff-source .blai-diff-stat {
+    color: inherit;
+    font-weight: var(--blai-weight-normal);
+    font-variant-numeric: tabular-nums;
+}
+
+.blai-diff-source[data-blai-diff-source="program"] {
+    color: var(--blai-diff-source-program-color);
+}
+
+.blai-diff-source[data-blai-diff-source="ai"] {
+    color: var(--blai-diff-source-ai-color);
+}
+
+.blai-diff-source-manual {
+    color: var(--blai-diff-source-manual-color);
+}
+
+.blai-diff-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: var(--blai-diff-head-control, var(--blai-size-28));
+    height: var(--blai-diff-head-control, var(--blai-size-28));
+    margin-left: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background-color: transparent;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.blai-diff-filter-toggle i {
+    color: inherit;
+}
+
+/* 启用时用当前主题强调色，未启用保持正文色。 */
+.blai-diff-filter-toggle.is-active,
+.blai-diff-filter-toggle[aria-pressed="true"] {
+    color: var(--accent-ink);
+}@media (hover: hover) {
+
+
+.blai-diff-filter-toggle:hover,
+.blai-diff-filter-chip:hover {
+    background-color: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+
+.blai-diff-filter-toggle.is-active,
+.blai-diff-filter-chip.is-active {
+    background-color: var(--blai-state-selected-bg);
+    color: var(--accent-ink);
+}
+
+/* 筛选展开行：右对齐、无边框无分隔线，随开关整行折叠。 */
+.blai-diff-filter-panel {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--blai-space-4);
+    /* 展开行与工具行之间只留顶栏组的 row-gap。 */
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+}
+
+.blai-diff-filter-panel[hidden] {
+    display: none;
+}
+
+/* 三个来源 chip 统一浅字：无实心圆、不按来源换色，只靠激活态的背景区分。 */
+.blai-diff-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* 清空筛选：与 chip 同档的弱化入口，无选中时禁用，不抢分类的视觉权重。 */
+.blai-diff-filter-clear {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.blai-diff-filter-clear:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.blai-diff-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+.blai-diff-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    padding: 0;
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    cursor: pointer;
+}@media (hover: hover) {
+
+
+.blai-diff-nav-btn:hover:not(:disabled) {
+    background-color: var(--blai-state-hover-bg);
+    color: var(--blai-state-hover-ink);
+}
+}
+
+.blai-diff-nav-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.blai-diff-nav-count {
+    min-width: var(--blai-size-38);
+    text-align: center;
+    color: var(--text-main);
+    font-size: var(--blai-fs-body);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 一处改写 = del + ins 同一个 group。计数定位只给外层 group 铺一个背景块，
+   不再分别给 del / ins 各铺一块底色或各画边框；换行时每行各自收口。 */
+.blai-diff-change-group.blai-diff-nav-current {
+    background-color: color-mix(in srgb, var(--blai-border-highlight) 18%, transparent);
+    border-radius: var(--blai-radius-4);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
+
+/* 撤回所选固定条在 02-diff-search.css 中定义为弹窗底部的常规 flex 项；
+   这里的提示文字只保留基础排版，不参与顶栏行数计算。 */
+.blai-diff-pick-hint {
+    flex: 1 1 var(--blai-size-160);
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+}
+
+.blai-diff-pick-confirm:not(:disabled) {
+    color: var(--accent-ink);
+    border-color: var(--blai-border-highlight);
+}
+
+/* 勾选模式：差异片段变成可点击的复选项。方框与对勾直接读 --blai-checkbox-*
+   全局 token，与深度清理预览的原生 .blai-check-native 完全同源——改主题色只改一处。 */
+.blai-diff-pick-mode .blai-diff-change {
+    cursor: pointer;
+    position: relative;
+}
+
+/* 改写项复选框：框左右各留同一档 4px，左右对称，不再只把文字往右推。
+   垂直中心锚定「首行」行盒中线：改写片段常在句中换行，若用 top:50%，
+   绝对定位的百分比取整个多行盒中点，换两行后复选框就掉到中间行、看着向下偏移。
+   改成固定首行行高的一半（行高倍数 × 正文字号 em），换几行都贴住第一行。 */
+.blai-diff-pick-mode .blai-diff-change:not(.blai-diff-change-paired) {
+    padding-left: calc(var(--blai-rewrite-check-gap) * 2 + var(--blai-checkbox-size));
+}
+
+.blai-diff-pick-mode .blai-diff-change::before {
+    content: '';
+    position: absolute;
+    left: var(--blai-rewrite-check-gap);
+    top: calc(var(--blai-diff-body-line-height) / 2 * 1em);
+    width: var(--blai-checkbox-size);
+    height: var(--blai-checkbox-size);
+    border: var(--blai-checkbox-border-width) solid var(--blai-checkbox-border);
+    border-radius: var(--blai-checkbox-radius);
+    background: var(--blai-checkbox-bg);
+    transform: translateY(-50%);
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+/* 勾选态方框保留 border，只换成 token 的选中底与选中边框；勾号移到 ::after。
+   若把 mask 直接压在 ::before 上，遮罩会把整个伪元素（含 border）裁成勾形，
+   方框边就看不见了——这正是点击复选框后边框消失的根因。 */
+.blai-diff-pick-mode .blai-diff-change-picked::before {
+    border-color: var(--blai-checkbox-checked-border);
+    background-color: var(--blai-checkbox-checked-bg);
+}
+
+/* 勾号尺寸比方框小（ink 11px / box 16px），不能和 ::before 共用同一个 left：
+   那样勾号会贴左，只在右侧留下空白。水平偏移必须由同一组 token 推导，
+   等于「框左边缘 + (框宽 - 勾宽) / 2」，与深度清理原生复选框的 margin:auto 居中同源。
+   垂直方向两者仍是同一个 top:50% + translateY(-50%)，共用行盒中线。 */
+.blai-diff-pick-mode .blai-diff-change-picked::after {
+    content: '';
+    position: absolute;
+    left: calc(
+        var(--blai-rewrite-check-gap)
+        + (var(--blai-checkbox-size) - var(--blai-checkbox-ink-size)) / 2
+    );
+    top: calc(var(--blai-diff-body-line-height) / 2 * 1em);
+    width: var(--blai-checkbox-ink-size);
+    height: var(--blai-checkbox-ink-size);
+    transform: translateY(-50%);
+    color: var(--blai-checkbox-ink);
+    background-color: currentColor;
+    -webkit-mask: var(--blai-ico-check) center / contain no-repeat;
+    mask: var(--blai-ico-check) center / contain no-repeat;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+/* 一处改写只画一个复选框：del/ins 配对后，组内后续节点带 paired 标记，
+   隐藏其方框与勾号（下划线/删除线仍保留），避免一处出现两个勾选框。
+   组首个节点保留框，点击任一节点仍按 revert-item 整组切换。 */
+.blai-diff-pick-mode .blai-diff-change-paired::before,
+.blai-diff-pick-mode .blai-diff-change-paired::after {
+    display: none;
+}
+
+/* 勾选态用下划线标记，不用 outline 包裹：差异片段常在句中换行，
+   outline 按盒模型逐行断开会割裂；下划线随文字逐行连续。
+   这里只用长写法，不用 text-decoration 简写——简写会把下面三行重置掉，
+   导致 del 的下划线退回 1px / 默认色，与 ins 的 2px 强调色不一致。 */
+.blai-diff-pick-mode .blai-diff-change-picked {
+    text-decoration-line: underline;
+    text-decoration-color: var(--blai-diff-stage-color, var(--accent-color));
+    text-decoration-thickness: var(--blai-border-2);
+    text-underline-offset: var(--blai-space-2);
+}
+
+/* del 只追加一条删除线；颜色与粗细沿用上一条，保证 del / ins 下划线统一。 */
+.blai-diff-pick-mode del.blai-diff-change-picked {
+    text-decoration-line: line-through underline;
+}
+
+.blai-diff-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-8);
+    flex: 0 0 auto;
+}
+
+.blai-diff-header-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--blai-space-6);
+    padding: var(--blai-space-6) var(--blai-space-12);
+    min-height: var(--blai-size-34);
+    font-size: var(--blai-fs-body);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.blai-diff-menu-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.blai-diff-menu-toggle {
+    width: var(--blai-size-34);
+    min-width: var(--blai-size-34);
+    padding: 0;
+}
+
+/* body 级浮层（src/ui/popover.js）：定位全部由脚本内联 !important 给出。 */
+.blai-diff-actions-menu {
+    position: fixed;
+    width: var(--blai-size-208);
+    padding: var(--blai-dropdown-pad);
+    display: grid;
+    gap: var(--blai-dropdown-gap);
+    max-height: var(--blai-dropdown-max-height);
+    overflow-y: auto;
+    background: var(--blai-dropdown-bg);
+    border: var(--blai-border-1) solid var(--blai-dropdown-border);
+    border-radius: var(--blai-dropdown-radius);
+    box-shadow: var(--blai-dropdown-shadow);
+    z-index: var(--blai-z-menu);
+}
+
+/* [hidden] 必须显式压回：作者样式的 display:grid 会盖过 UA 的 [hidden]{display:none}，
+   否则弹窗一打开省略号菜单就一直显示，点击弹窗任意处都像“自动展开”。 */
+.blai-diff-actions-menu[hidden] {
+    display: none;
+}
+
+.blai-diff-actions-item {
+    width: 100%;
+    min-height: var(--blai-dropdown-item-height);
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-10);
+    border: none;
+    border-radius: var(--blai-dropdown-item-radius);
+    background: transparent;
+    color: var(--blai-dropdown-ink);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-dropdown-item-weight);
+    text-align: left;
+    padding: 0 var(--blai-dropdown-item-pad-x);
+    cursor: pointer;
+}
+
+.blai-diff-actions-item + .blai-diff-actions-item {
+    border-top: 0;
+}@media (hover: hover) {
+
+
+.blai-diff-actions-item:hover {
+    background: var(--blai-state-hover-bg) !important;
+    color: var(--blai-state-hover-ink) !important;
+}
+}
+
+.blai-diff-actions-item i {
+    flex: 0 0 var(--blai-size-16);
+    width: var(--blai-size-16);
+    text-align: center;
+}
+
+/* 弹窗内的说明性文字（空态、提示、错误）在 01-diff-polish.css 里统一成提示块，
+   与正文改写区分；这里只保留行首图标规则。 */
+.blai-diff-empty > i:first-child {
+    flex: 0 0 auto;
+    color: var(--accent-ink);
+    line-height: inherit;
+}
+
+/* 正文中的图标动作：图标与文字同一 flex 行，间距由父级 gap 控制。 */
+.blai-diff-inline-action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-3);
+}
+
+/* 规则定位只认按命中归并后的整组锚点；组内 del/ins 保留语义配色但不各自响应点击。 */
+.blai-diff-related-mode .blai-diff-change {
+    cursor: inherit;
+}
+
+.blai-diff-related-mode .blai-diff-change-anchor {
+    cursor: crosshair;
+    border-radius: var(--blai-radius-4);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: box-shadow 0.15s ease;
+}
+
+/* 选中与悬停只画一层强调色内描边，与导航定位的底色同步按行收口；
+   不再叠加带 offset 的外扩 outline，避免换行时出现外框套内框的两层错位。 */
+.blai-diff-related-mode .blai-diff-change-anchor.is-anchor-selected {
+    outline: none;
+    box-shadow: var(--blai-ring-inset) var(--blai-border-highlight);
+}
+@media (hover: hover) {
+    .blai-diff-related-mode .blai-diff-change-anchor:hover {
+        outline: none;
+        box-shadow: var(--blai-ring-inset) var(--blai-border-highlight);
+    }
+}
+
+#blai-diff-related-modal {
+    z-index: var(--blai-z-modal);
+}
+
+.blai-diff-related-card {
+    width: min(var(--blai-size-520), 94vw);
+    max-height: min(78vh, var(--blai-size-720));
+    padding: var(--blai-modal-pad-x);
+    border-radius: var(--blai-radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-10);
+}
+
+.blai-diff-related-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-10);
+    flex-shrink: 0;
+}
+
+.blai-diff-related-title {
+    margin: 0;
+    min-width: 0;
+}
+
+.blai-diff-related-body {
+    min-height: var(--blai-size-80);
+    overflow-y: auto;
+    padding-right: var(--blai-space-2);
+}
+
+.blai-diff-related-head, .blai-diff-related-note {
+    font-size: var(--blai-fs-body);
+    line-height: 1.5;
+}
+
+/* 弹窗 header 已有唯一标题，这里只展示被定位的原文片段：
+   小标签 + 等宽原文 chip，用底色把它与说明文字区分开，但不加边框、不加标题字号。 */
+.blai-diff-related-clicked {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-6);
+    min-width: 0;
+}
+
+.blai-diff-related-clicked-label {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+.blai-diff-related-clicked-text, .blai-diff-related-candidate-preview code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: var(--blai-fs-note);
+    line-height: 1.4;
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border-radius: var(--blai-radius-4);
+    background: color-mix(in srgb, var(--text-main) 8%, transparent);
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.blai-diff-related-note {
+    color: var(--text-secondary);
+}
+
+.blai-diff-related-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-8);
+    margin-top: var(--blai-space-10);
+}
+
+.blai-diff-related-candidate {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--blai-space-5);
+    padding: var(--blai-space-10);
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-surface);
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+}@media (hover: hover) {
+
+
+.blai-diff-related-candidate:hover {
+    border-color: var(--blai-border-highlight) !important;
+    background: var(--blai-state-hover-bg) !important;
+}
+}
+
+/* 规则已被删除或修改：置灰且不可点击，明确告知无法定位。 */
+.blai-diff-related-candidate.is-missing {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.blai-diff-rule-missing-tag {
+    color: var(--status-danger);
+}
+
+.blai-diff-related-candidate-main {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-7);
+    min-width: 0;
+}
+
+.blai-diff-related-candidate-main strong, .blai-diff-related-candidate-preview, .blai-diff-related-candidate-reason {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blai-diff-related-candidate-preview {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--blai-space-4);
+    font-size: var(--blai-fs-body);
+    color: var(--text-main);
+}
+
+/* 改写前后用等宽 chip 区分，箭头弱化，读起来是「原文 → 结果」一条链。 */
+.blai-diff-related-arrow {
+    color: var(--text-secondary);
+    flex: 0 0 auto;
+}
+
+.blai-diff-related-candidate-reason {
+    font-size: var(--blai-fs-note);
+    color: var(--text-secondary);
+}
+
+[data-blai-diff-section="program"] {
+    --blai-diff-stage-color: var(--blai-diff-source-program-color);
+    --blai-diff-stage-background: var(--blai-diff-source-program-background);
+}
+
+[data-blai-diff-section="ai"] {
+    --blai-diff-stage-color: var(--blai-diff-source-ai-color);
+    --blai-diff-stage-background: var(--blai-diff-source-ai-background);
+}
+
+[data-blai-diff-section="manual"] {
+    --blai-diff-stage-color: var(--blai-diff-source-manual-color);
+    --blai-diff-stage-background: var(--blai-diff-source-manual-background);
+}
+
+.blai-diff-snippet {
+    display: block;
+    font-size: var(--blai-diff-body-font-size);
+    line-height: var(--blai-diff-body-line-height);
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: var(--blai-space-12) var(--blai-space-14);
+    background: var(--bg-surface);
+    border-radius: var(--blai-radius-8);
+    border-left: var(--blai-border-3) solid var(--border-color);
+}
+
+/* 片段模式的段落间隔：让「段落间距」设置对片段也生效，与全文 flex gap 同一变量。 */
+#blai-diff-modal .blai-diff-divider {
+    height: 0;
+    border: 0;
+    margin: calc(var(--blai-diff-body-paragraph-gap) / 2) 0;
+    background: none;
+}
+
+/* 改写片段的 del/ins 基础态（来源色/底纹/删除线/字重）已收敛到
+   components/12-diff-change.css，与深度清理预览同源。data-blai-diff-section
+   写在 del/ins 自身，由本文件上面的属性选择器注入 stage 变量供公共层消费。 */
+
+/* 全文模式把同一处改动合成内联来源组，供筛选按来源隐藏，不改变排版。 */
+.blai-diff-change-group {
+    display: inline;
+}
+
+.blai-diff-full-text {
+    color: var(--text-main);
+    padding: var(--blai-space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-diff-body-paragraph-gap);
+}
+
+.blai-diff-full-normal {
+    font-size: var(--blai-diff-body-font-size);
+    line-height: var(--blai-diff-body-line-height);
+    white-space: pre-wrap;
+    word-break: break-word;
+    opacity: 0.85;
+}
+
+/* 全文模式的改动段落沿用片段模式的卡片轮廓，便于快速扫到变更位置。 */
+#blai-diff-modal .blai-diff-full-modified {
+    padding: var(--blai-space-12) var(--blai-space-14);
+    background: var(--bg-surface);
+    border-left: var(--blai-border-3) solid var(--border-color);
+    border-radius: var(--blai-radius-8);
+}
+
+.blai-diff-full-modified {
+    font-size: var(--blai-diff-body-font-size);
+    line-height: var(--blai-diff-body-line-height);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+@media screen and (max-width: 600px) {
+#blai-diff-modal, #blai-diff-related-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    height: var(--blai-viewport-h);
+    align-items: center;
+    justify-content: center;
+    padding: max(var(--blai-space-16), env(safe-area-inset-top)) var(--blai-space-16) max(var(--blai-space-16), env(safe-area-inset-bottom));
+    margin: 0;
+    box-sizing: border-box;
+    z-index: var(--blai-z-modal);
+}
+
+#blai-diff-related-modal > .blai-diff-related-card, .blai-diff-modal-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    height: auto;
+    max-height: 85vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.blai-diff-modal-header {
+    flex-shrink: 0;
+    flex-grow: 0;
+    gap: var(--blai-modal-head-control-gap);
+    /* 顶栏组统一给留白，标题行不再自带上下 padding。 */
+    padding: 0;
+}
+
+.blai-diff-modal-content {
+    flex: 1 1 auto;
+    min-height: var(--blai-size-120);
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--blai-space-10) 0;
+}}
+
+@media screen and (min-width: 601px) and (max-width: 1024px) {
+#blai-diff-modal, #blai-diff-related-modal {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    height: var(--blai-viewport-h);
+    align-items: center;
+    justify-content: center;
+    padding: max(var(--blai-space-20), env(safe-area-inset-top)) max(var(--blai-space-20), env(safe-area-inset-right)) max(var(--blai-space-20), env(safe-area-inset-bottom)) max(var(--blai-space-20), env(safe-area-inset-left));
+    box-sizing: border-box;
+}
+
+#blai-diff-related-modal > .blai-diff-related-card, .blai-diff-modal-card {
+    width: min(var(--blai-size-680), 100%);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-48));
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    overflow: clip;
+}}
+
+@media screen and (max-width: 600px) {
+
+
+.blai-diff-modal-title {
+    font-size: var(--blai-fs-title);
+}
+
+.blai-diff-header-actions {
+    gap: var(--blai-space-4);
+}
+
+#blai-diff-modal :is(.blai-diff-header-btn, .blai-diff-modal-close) {
+    width: var(--blai-size-34);
+    min-width: var(--blai-size-34);
+    height: var(--blai-size-34);
+    min-height: var(--blai-size-34);
+    padding: 0;
+    border-radius: var(--blai-radius-sm);
+}
+
+.blai-diff-actions-menu {
+    width: min(var(--blai-size-220), 74vw);
+}
+
+.blai-diff-actions-item {
+    font-size: var(--blai-fs-body);
+    padding: 0 var(--blai-space-10);
+}}
+
+@media screen and (min-width: 601px) and (max-width: 1024px) {#blai-diff-modal .blai-diff-modal-card {
+    width: min(var(--blai-size-860), 100%);
+}}
+
+@media (max-width: 600px) {
+#blai-diff-related-modal > .blai-diff-related-card {
+    width: 100%;
+    max-width: var(--blai-size-420);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    border-radius: var(--blai-radius-lg);
+}
+
+#blai-diff-modal {
+    inset: 0;
+    width: 100vw;
+    height: var(--blai-viewport-h);
+    padding: max(var(--blai-space-20), env(safe-area-inset-top)) max(var(--blai-space-20), env(safe-area-inset-right)) max(var(--blai-space-20), env(safe-area-inset-bottom)) max(var(--blai-space-20), env(safe-area-inset-left));
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--text-main) 38%, transparent);
+    box-sizing: border-box;
+}
+
+#blai-diff-modal > .blai-diff-modal-card {
+    width: 100%;
+    max-width: var(--blai-size-420);
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-40));
+    border: var(--blai-border-1) solid var(--border-color);
+    border-radius: var(--blai-radius-lg);
+    background: var(--bg-surface);
+    box-shadow: var(--blai-shadow-lg);
+    box-sizing: border-box;
+}}
+
+@media (min-width: 601px) {#blai-diff-modal {
+    padding: clamp(var(--blai-space-24), 4vw, var(--blai-space-44));
+    align-items: center;
+    justify-content: center;
+}}
+
+/* 电脑端与「编辑规则」弹窗同一套固定尺寸：宽 560px、高 calc(var(--blai-viewport-h) - 28px)。
+   内容区改为 flex 自适应，统计条 / 图例 / 操作条都固定，只有差异正文滚动。 */
+@media (min-width: 1025px) {
+#blai-diff-modal {
+    padding: var(--blai-space-14);
+}
+
+#blai-diff-modal > .blai-diff-modal-card {
+    width: min(var(--blai-size-560), calc(100vw - var(--blai-size-28)));
+    max-width: var(--blai-size-560);
+    height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    max-height: calc(var(--blai-viewport-h) - var(--blai-size-28));
+    border-radius: var(--blai-radius-lg);
+}
+
+#blai-diff-modal .blai-diff-modal-header {
+    flex-wrap: wrap;
+    row-gap: var(--blai-head-row-gap);
+}
+
+#blai-diff-modal .blai-diff-modal-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+}}

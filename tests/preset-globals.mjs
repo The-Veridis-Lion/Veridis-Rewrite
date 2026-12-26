@@ -13,12 +13,16 @@ function $(selector) {
     let proxy;
     proxy = new Proxy({ length: 0 }, { get(target, name) {
         if (name === 'length') return 0;
+        if (name === 'jquery') return false;
         if (name === 'on') return (event, delegated, fn) => {
+            if (event === 'click touchend' && delegated === 'button') {
+                queueMicrotask(() => fn.call({ result: globalThis.confirm() ? 'ok' : 'cancel' }, { type: 'click' }));
+            }
             if (typeof delegated === 'string') handlers.set(event + ':' + delegated, fn);
             return proxy;
         };
         if (name === 'val') return (...args) => args.length ? (values.set(selector, args[0]), proxy) : values.get(selector);
-        if (name === 'attr') return (...args) => args.length === 1 ? undefined : proxy;
+        if (name === 'attr') return (...args) => args.length === 1 ? selector?.result : proxy;
         if (name === 'hasClass' || name === 'is') return () => false;
         if (name === 'get') return () => [];
         return () => proxy;
@@ -26,7 +30,8 @@ function $(selector) {
     return proxy;
 }
 globalThis.$ = $;
-globalThis.document = { querySelector: () => null };
+globalThis.HTMLElement = class {};
+globalThis.document = { getElementById: () => null, querySelectorAll: () => [], querySelector: () => null };
 globalThis.confirm = () => true;
 globalThis.alert = message => { throw Error(message); };
 
@@ -78,10 +83,10 @@ test('AI-only edits do not falsely mark rule preset dirty; rule edits still do',
     settings.rules[0].subRules[0].aiPromptTemplate += '规则内的修改';
     assert.equal(hasActivePresetUnsavedChanges(), true);
 });
-for (const choice of ['only', 'switch', 'preview']) test(`native import-${choice} click handler preserves global AI configuration`, () => {
+for (const choice of ['only', 'switch', 'preview']) test(`native import-${choice} click handler preserves global AI configuration`, async () => {
     const oldRules = structuredClone(settings.rules);
     const imported = structuredClone(presetsRuntimeState.importPresetDraft.rules);
-    const callback = handlers.get('click:#blai-import-' + choice); assert.equal(typeof callback, 'function'); callback();
+    const callback = handlers.get('click:#blai-import-' + choice); assert.equal(typeof callback, 'function'); await callback();
     assert.deepEqual(settings.aiRewrite, initialAi);
     assert.ok(saves > 0);
     if (choice === 'only') { assert.deepEqual(settings.rules, oldRules); assert.equal(settings.activePreset, '旧'); }
@@ -92,10 +97,10 @@ for (const choice of ['only', 'switch', 'preview']) test(`native import-${choice
         applyPresetByName('导入', { skipRender: true }); assert.deepEqual(settings.aiRewrite, initialAi);
     }
 });
-test('cancelled import leaves live rules, preset and globals untouched', () => {
+test('cancelled import leaves live rules, preset and globals untouched', async () => {
     globalThis.confirm = () => false;
     const before = structuredClone(settings);
-    handlers.get('click:#blai-import-preview')(); assert.deepEqual(settings, before);
+    await handlers.get('click:#blai-import-preview')(); assert.deepEqual(settings, before);
     globalThis.confirm = () => true;
 });
 test('character binding and reload-style reapplication keep saved globals', () => {

@@ -1,0 +1,203 @@
+/* 全局提示词的只读格式说明弹窗与两处入口按钮。 */
+
+/* 问号说明按钮紧贴标题右侧（与生成参数标题行同构），展开按钮仍留在标题行行尾。
+   问号统一用 A 类 .blai-info-trigger：正文色 --text-main、字号 --blai-fs-note、
+   hover/按压/展开态全走 08-info-popover.css 那套 token，与其他问号完全一致。 */
+.blai-ai-prompt-title-row {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+}
+
+.blai-ai-prompt-header-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--blai-topbar-icon-gap);
+}
+
+/* 视觉间距对齐顶栏：按钮盒与顶栏同尺寸，gap 也同值；只改 gap 会被 44px 盒撑大。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-header-actions .blai-ai-icon-button {
+    width: var(--blai-header-button-size);
+    min-width: var(--blai-header-button-size);
+    height: var(--blai-header-button-size);
+    min-height: var(--blai-header-button-size);
+}
+
+#blai-ai-prompt-modal .blai-ai-prompt-modal-head-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--blai-topbar-icon-gap);
+}
+
+#blai-ai-prompt-modal .blai-ai-prompt-modal-head-actions .blai-icon-btn {
+    width: var(--blai-header-button-size);
+    min-width: var(--blai-header-button-size);
+    height: var(--blai-header-button-size);
+    min-height: var(--blai-header-button-size);
+    border-radius: var(--blai-radius-sm);
+    display: inline-grid;
+    place-items: center;
+}
+
+/* 格式说明是按问号展开的对话框，不是全屏大弹窗：卡片走容器色，
+   内部示例代码块退回画布色，仍靠一层明度差表达层级。 */
+#blai-ai-prompt-guide-modal .blai-modal-card {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--blai-space-12);
+    padding: var(--blai-modal-pad-x);
+    background: var(--bg-surface);
+    border: 0;
+    box-shadow: none;
+}
+
+#blai-ai-prompt-guide-modal .blai-ai-prompt-modal-title {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-4);
+}
+
+#blai-ai-prompt-guide-modal .blai-ai-prompt-modal-title h3 {
+    margin: 0;
+}
+
+#blai-ai-prompt-guide-modal .blai-ai-prompt-modal-head {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--blai-space-12);
+}
+
+#blai-ai-prompt-guide-modal .blai-icon-btn {
+    width: var(--blai-size-40);
+    min-width: var(--blai-size-40);
+    height: var(--blai-size-40);
+    min-height: var(--blai-size-40);
+    border-radius: var(--blai-radius-sm);
+    display: inline-grid;
+    place-items: center;
+}
+
+.blai-ai-guide-body {
+    min-height: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--blai-space-16);
+    padding-right: var(--blai-space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.blai-ai-guide-section {
+    display: grid;
+    gap: var(--blai-space-8);
+}
+
+.blai-ai-guide-section h4 {
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-sub);
+    font-weight: var(--blai-weight-medium);
+    line-height: 1.35;
+}
+
+.blai-ai-guide-section p {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+/* 酒馆裸 code 规则会给所有 code 上黑底白字 + 描边；在浅色主题里，深色代码块
+   套在白卡上会变成看不清的黑块。说明弹窗内的 code 全部改读插件语义令牌，
+   保留等宽字形，但不继承宿主的底色、描边和内边距。 */
+.blai-ai-guide-section code {
+    color: var(--accent-ink);
+    font-family: var(--monoFontFamily, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: inherit;
+    line-height: inherit;
+    background: var(--blai-surface-none);
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+}
+
+.blai-ai-guide-code code {
+    color: var(--text-main);
+}
+
+.blai-ai-guide-code {
+    margin: 0;
+    padding: var(--blai-space-10) var(--blai-space-12);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--monoFontFamily, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: var(--blai-fs-note);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.blai-ai-guide-formats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--blai-space-10);
+}
+
+.blai-ai-guide-format {
+    min-width: 0;
+    display: grid;
+    gap: var(--blai-space-6);
+    padding: var(--blai-space-10);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-base);
+}
+
+.blai-ai-guide-format > span {
+    color: var(--accent-ink);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-medium);
+}
+
+.blai-ai-guide-macros {
+    display: grid;
+    gap: var(--blai-space-8);
+}
+
+.blai-ai-guide-macro {
+    display: grid;
+    gap: var(--blai-space-4);
+    padding: var(--blai-space-10);
+    border-radius: var(--blai-radius-8);
+    background: var(--bg-base);
+}
+
+.blai-ai-guide-macro > code {
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-medium);
+}
+
+#blai-ai-prompt-guide-modal .blai-ai-prompt-modal-actions {
+    width: 100%;
+    max-width: none;
+    justify-self: end;
+    justify-content: flex-end;
+}
+
+@media screen and (max-width: 600px) {
+.blai-ai-guide-formats {
+    grid-template-columns: 1fr;
+}
+
+/* 与手机顶栏同尺寸，避免卡片头部图标比全局头更占地方。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-prompt-header-actions .blai-ai-icon-button,
+#blai-ai-prompt-modal .blai-ai-prompt-modal-head-actions .blai-icon-btn {
+    width: var(--blai-size-28);
+    min-width: var(--blai-size-28);
+    height: var(--blai-size-28);
+    min-height: var(--blai-size-28);
+}
+}

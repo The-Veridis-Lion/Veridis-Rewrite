@@ -1,12 +1,7 @@
-// Owns only the local HTTP/JSON primitives shared by Deep Clean Apply writers.
+// 只负责深度净化写入器共用的本地 HTTP/JSON 原语。
+import { cloneJson, isRecord } from '../../utils/lite.js';
 
-export function isRecord(value) {
-    return !!(value && typeof value === 'object' && !Array.isArray(value));
-}
-
-export function cloneJson(value) {
-    return JSON.parse(JSON.stringify(value));
-}
+export { cloneJson, isRecord };
 
 function requestHeaders(context) {
     return typeof context?.getRequestHeaders === 'function'
@@ -21,7 +16,7 @@ export async function postResponse(fetchImpl, context, path, body, label) {
         body: JSON.stringify(body),
         cache: 'no-cache',
     });
-    if (!response?.ok) throw new Error(`${label}: ${response?.status ?? 'request failed'}`);
+    if (!response?.ok) throw new Error(`${label}: ${response?.status ?? '请求失败'}`);
     return response;
 }
 
@@ -30,6 +25,6 @@ export async function postJson(fetchImpl, context, path, body, label) {
     try {
         return await response.json();
     } catch {
-        throw new Error(`${label}: invalid response body`);
+        throw new Error(`${label}: 响应内容无效`);
     }
 }

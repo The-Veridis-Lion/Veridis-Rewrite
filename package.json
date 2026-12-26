@@ -1,9 +1,13 @@
 {
-  "name": "veridis-rewrite-regression-tests",
-  "private": true,
-  "type": "module",
+  "name": "veridis-rewrite",
+  "version": "3.6.3",
+  "description": "SillyTavern 的文本净化与局部 AI 改写扩展。用规则直接替换或删除不想保留的词句；需要时只让 AI 改写被规则命中的句子。附带规则预设、范围保护、净化对比、深度清理、更新检查与匿名反馈。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
   "scripts": {
-    "test": "node --test tests/unchanged-targets.mjs tests/distribution.mjs tests/local-edits.mjs tests/adjacent-continuation.mjs tests/boundary-dialogue.mjs tests/edited-body.mjs tests/font-scale.mjs tests/narration-copies.mjs tests/preset-globals.mjs tests/request-options.mjs tests/request-yaml.mjs tests/update-check.mjs tests/log-time.mjs tests/communication-storage.mjs tests/diff-document.mjs tests/fragment-edit.mjs",
+    "test": "node --test tests/*.test.mjs tests/unchanged-targets.mjs tests/distribution.mjs tests/local-edits.mjs tests/adjacent-continuation.mjs tests/boundary-dialogue.mjs tests/edited-body.mjs tests/font-scale.mjs tests/narration-copies.mjs tests/preset-globals.mjs tests/request-options.mjs tests/request-yaml.mjs tests/update-check.mjs tests/log-time.mjs tests/communication-storage.mjs tests/diff-document.mjs tests/fragment-edit.mjs",
     "test:integration": "node --test tests/router-compatibility.mjs tests/streaming.mjs",
     "test:ui": "node tests/ui-column.mjs",
     "test:myriad": "node tests/luker-myriad-smoke.mjs",
@@ -11,11 +15,21 @@
     "test:tauri": "node --test tests/tauri-route.mjs",
     "test:log-ui": "node tests/log-records-ui.mjs"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/The-Veridis-Lion/Veridis-Rewrite.git"
+  },
+  "keywords": [],
+  "author": "Veridis",
+  "license": "SEE LICENSE IN LICENSE",
+  "bugs": {
+    "url": "https://github.com/The-Veridis-Lion/Veridis-Rewrite/issues"
+  },
+  "homepage": "https://github.com/The-Veridis-Lion/Veridis-Rewrite#readme",
   "devDependencies": {
-    "playwright": "1.62.1",
+    "lucide-static": "^1.91.0",
     "yaml": "2.8.3"
   },
-  "engines": {
-    "node": ">=22"
-  }
+  "type": "module",
+  "private": true
 }

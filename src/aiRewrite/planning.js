@@ -1,5 +1,5 @@
-import { defaultAiRewriteSettings } from '../settings/defaults.js';
-import { mergeScopeTagsWithBuiltins } from '../scope/model.js';
+import { normalizeAiNumericSetting } from '../settings/defaults.js';
+import { getEffectiveEnabledScopeTags, findNextScopeTagMatch, normalizeScopeTagMode, SCOPE_TAG_MODES } from '../scope/model.js';
 import { collectXmlCommentRanges, maskXmlCommentRanges } from './commentProtection.js';
 import { recordAiRewriteDebug } from './debug.js';
 import { collectVariableUpdateRanges } from '../text/variableUpdates.js';
@@ -12,26 +12,21 @@ export function normalizeLimit(value, fallback, min, max) {
     return Math.min(Math.max(Math.round(parsed), min), max);
 }
 
-function normalizePositiveInteger(value, fallback) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.max(Math.round(parsed), 1) : fallback;
-}
-
 function getEnabledScopeTags(settings) {
-    const scopeTags = mergeScopeTagsWithBuiltins(settings.scopeTags, settings.scopeTagBuiltinDismissed);
-    return scopeTags.filter((tag) => tag?.enabled !== false);
+    return getEffectiveEnabledScopeTags(settings);
 }
 
-function findNextScopeTagMatch(text, fromIndex, scopeTags) {
-    let nextMatch = null;
-    for (const scopeTag of scopeTags) {
-        const startIndex = text.indexOf(scopeTag.startTag, fromIndex);
-        if (startIndex < 0) continue;
-        if (!nextMatch || startIndex < nextMatch.index || (startIndex === nextMatch.index && scopeTag.startTag.length > nextMatch.scopeTag.startTag.length)) {
-            nextMatch = { index: startIndex, scopeTag };
-        }
-    }
-    return nextMatch;
+/** 作用域扫描前的统一预处理：排除变量块与（可选）注释、html 代码块，保持坐标不变。 */
+export function buildScopeScanText(source, aiSettings) {
+    const variableRanges = collectVariableUpdateRanges(source);
+    const commentRanges = aiSettings?.protectXmlComments === true ? collectXmlCommentRanges(source) : [];
+    const excludedRanges = [...variableRanges, ...commentRanges].sort((a, b) => a.start - b.start);
+    return {
+        scanText: maskXmlCommentRanges(source, excludedRanges),
+        excludedRanges,
+        variableRanges,
+        commentRanges,
+    };
 }
 
 export function collectScopeRanges(text, settings) {
@@ -47,8 +42,17 @@ export function collectScopeRanges(text, settings) {
         const bodyStart = index + scopeTag.startTag.length;
         const endIndex = text.indexOf(scopeTag.endTag, bodyStart);
         if (endIndex < 0) {
-            cursor = bodyStart;
-            continue;
+            // 未闭合标签统一按「从起始标签起到文末都受保护」处理：正文不再当成可改写区间，
+            // 避免规则引擎与 AI 匹配器各自猜一套策略。
+            ranges.push({
+                start: index,
+                bodyStart,
+                bodyEnd: bodyStart,
+                end: text.length,
+                startTag: scopeTag.startTag,
+                unclosed: true,
+            });
+            break;
         }
         ranges.push({
             start: index,
@@ -63,7 +67,7 @@ export function collectScopeRanges(text, settings) {
 }
 
 function getContextWindow(text, items, maxContextChars) {
-    const limit = normalizeLimit(maxContextChars, 12000, 1000, 60000);
+    const limit = normalizeAiNumericSetting('maxContextChars', maxContextChars);
     if (text.length <= limit) return { start: 0, end: text.length };
     if (!items.length) return { start: 0, end: limit };
 
@@ -106,10 +110,19 @@ function getItemRewriteInstructions(item) {
         .filter(Boolean))];
 }
 
+export function normalizeStringList(values) {
+    return [...new Set((Array.isArray(values) ? values : [])
+        .map((value) => String(value || '').trim())
+        .filter(Boolean))];
+}
+
 function buildCompactPromptPayload(items) {
     const rewriteRules = {};
     const ruleIdByInstruction = new Map();
     const ruleIdsByItem = new Map();
+    const localFallbackCandidates = {};
+    const candidateIdByValues = new Map();
+    const candidateIdByItem = new Map();
 
     items.forEach((item) => {
         const ruleIds = getItemRewriteInstructions(item).map((instruction) => {
@@ -122,26 +135,39 @@ function buildCompactPromptPayload(items) {
             return ruleId;
         });
         ruleIdsByItem.set(item.id, ruleIds);
+
+        // 查找替换「替换」输入框的候选值，去重写成 c1/c2… 组，供模型按 candidates 引用参考。
+        const candidates = normalizeStringList(item.localFallbackCandidates);
+        if (candidates.length > 0) {
+            const candidateKey = JSON.stringify(candidates);
+            let candidateId = candidateIdByValues.get(candidateKey);
+            if (!candidateId) {
+                candidateId = `c${candidateIdByValues.size + 1}`;
+                candidateIdByValues.set(candidateKey, candidateId);
+                localFallbackCandidates[candidateId] = candidates;
+            }
+            candidateIdByItem.set(item.id, candidateId);
+        }
     });
 
     return {
         rewriteRulesJson: JSON.stringify(rewriteRules),
+        localFallbackCandidatesJson: JSON.stringify(localFallbackCandidates),
         ruleIdsByItem,
+        candidateIdByItem,
         ruleCount: ruleIdByInstruction.size,
+        candidateSetCount: candidateIdByValues.size,
     };
 }
 
-function buildAnnotatedSource(originalText, items, settings, maxContextChars, ruleIdsByItem, aiSettings, completeSource = false) {
+function buildAnnotatedSource(originalText, items, settings, maxContextChars, ruleIdsByItem, candidateIdByItem, aiSettings, completeSource = false) {
     const source = String(originalText || '');
     const sortedItems = [...items].sort((a, b) => a.start - b.start || a.end - b.end);
     const window = completeSource
         ? { start: 0, end: source.length }
         : getContextWindow(source, sortedItems, maxContextChars);
-    const variableRanges = collectVariableUpdateRanges(source);
-    const commentRanges = aiSettings?.protectXmlComments === true ? collectXmlCommentRanges(source) : [];
-    const excludedRanges = [...variableRanges, ...commentRanges].sort((a, b) => a.start - b.start);
-    const scopeScanText = maskXmlCommentRanges(source, excludedRanges);
-    const scopeRanges = settings.scopeTagMode === 'cleanse-inside' ? [] : collectScopeRanges(scopeScanText, settings);
+    const { scanText: scopeScanText, excludedRanges, variableRanges, commentRanges } = buildScopeScanText(source, aiSettings);
+    const scopeRanges = normalizeScopeTagMode(settings.scopeTagMode) === SCOPE_TAG_MODES.CLEANSE_INSIDE ? [] : collectScopeRanges(scopeScanText, settings);
     const protectedRanges = [
         ...variableRanges.map(range => ({ bodyStart: range.start, bodyEnd: range.end, omit: true })),
         ...scopeRanges,
@@ -160,7 +186,9 @@ function buildAnnotatedSource(originalText, items, settings, maxContextChars, ru
         rendered += `<locked_context>${redactSourceRange(source, cursor, item.start, protectedRanges)}</locked_context>`;
         const ruleIds = ruleIdsByItem.get(item.id) || [];
         const rulesAttribute = ruleIds.length > 0 ? ` rules="${ruleIds.join(',')}"` : '';
-        rendered += `<rewrite_target id="${item.id}"${rulesAttribute}>${source.slice(item.start, item.end)}</rewrite_target>`;
+        const candidateId = candidateIdByItem.get(item.id) || '';
+        const candidatesAttribute = candidateId ? ` candidates="${candidateId}"` : '';
+        rendered += `<rewrite_target id="${item.id}"${rulesAttribute}${candidatesAttribute}>${source.slice(item.start, item.end)}</rewrite_target>`;
         cursor = item.end;
     });
 
@@ -170,7 +198,7 @@ function buildAnnotatedSource(originalText, items, settings, maxContextChars, ru
 }
 
 export function groupRewriteItemsByPrompt(items, aiSettings) {
-    const batchSize = normalizePositiveInteger(aiSettings.maxItemsPerRequest, defaultAiRewriteSettings.maxItemsPerRequest);
+    const batchSize = normalizeAiNumericSetting('maxItemsPerRequest', aiSettings.maxItemsPerRequest);
     const groups = [];
     for (let start = 0; start < items.length; start += batchSize) {
         groups.push({
@@ -185,21 +213,26 @@ export function groupRewriteItemsByPrompt(items, aiSettings) {
 function finishPromptRender(items, annotatedSource, promptTemplate, payload) {
     const template = String(promptTemplate || '');
     const hasRulesPlaceholder = template.includes('{{rewriteRulesJson}}');
+    const hasCandidatesPlaceholder = template.includes('{{localFallbackCandidatesJson}}');
     const hasSourcePlaceholder = template.includes('{{annotatedSource}}');
     let rendered = template
         .replaceAll('{{rewriteRulesJson}}', payload.rewriteRulesJson)
+        .replaceAll('{{localFallbackCandidatesJson}}', payload.localFallbackCandidatesJson)
         .replaceAll('{{annotatedSource}}', annotatedSource);
     if (!hasRulesPlaceholder) rendered += `\n\n<rewrite_rules>${payload.rewriteRulesJson}</rewrite_rules>`;
+    if (!hasCandidatesPlaceholder) rendered += `\n\n<local_fallback_candidates>${payload.localFallbackCandidatesJson}</local_fallback_candidates>`;
     if (!hasSourcePlaceholder) rendered += `\n\n<source>${annotatedSource}</source>`;
-    const expectedIds = items.map((item) => item.id);
+    const expectedIds = items.map(item => item.id);
     return {
         prompt: `${rendered}\n\n${responseGuard}\n本次 id：${JSON.stringify(expectedIds)}。`,
         metrics: {
             templateLength: template.length,
             annotatedSourceLength: annotatedSource.length,
             rewriteRulesLength: payload.rewriteRulesJson.length,
+            localFallbackCandidatesLength: payload.localFallbackCandidatesJson.length,
             itemCount: items.length,
             ruleCount: payload.ruleCount,
+            candidateSetCount: payload.candidateSetCount,
         },
     };
 }
@@ -212,6 +245,7 @@ function buildSingleSourcePromptRender(originalText, items, settings, aiSettings
         settings,
         aiSettings.maxContextChars,
         payload.ruleIdsByItem,
+        payload.candidateIdByItem,
         aiSettings
     );
     return finishPromptRender(items, annotatedSource, promptTemplate, payload);
@@ -234,6 +268,7 @@ export function renderMultiItemPromptPure(requestItems, settings, aiSettings, pr
             settings,
             0,
             payload.ruleIdsByItem,
+            payload.candidateIdByItem,
             aiSettings,
             true,
         );

@@ -1,16 +1,17 @@
 /**
- * Owns Chinese dictionary installation/modal DOM projection only. It does not own dictionary download/storage semantics.
+ * 只负责中文字典的安装/弹窗 DOM 投影。它不负责字典下载/存储语义。
  */
 import { zhRuntimeState } from './state.js';
+import { getFadeDuration } from '../ui/motion.js';
 
 function showProgressOverlay({ title, statusText, cancelText = '停止', onCancel = null }) {
     const themeMode = String($('#blai-purifier-popup').attr('data-theme') || 'auto');
     $('#blai-loading-overlay').remove();
     $('body').append(`
-        <div id="blai-loading-overlay" class="blai-loading-overlay" data-theme="${themeMode}" data-tt-mobile-surface="backdrop">
+        <div id="blai-loading-overlay" class="blai-loading-overlay blai-scope" data-theme="${themeMode}" data-tt-mobile-surface="backdrop">
             <div class="blai-loading-panel" data-tt-mobile-surface="fullscreen-window" role="dialog" aria-modal="true" aria-labelledby="blai-loading-title">
                 <div class="blai-loading-head">
-                    <h2 id="blai-loading-title" class="blai-loading-title"><i class="fas fa-spinner fa-spin"></i> ${title}</h2>
+                    <h2 id="blai-loading-title" class="blai-loading-title"><i class="blai-ico blai-ico-loader-circle blai-ico-spin"></i> ${title}</h2>
                     <button id="blai-loading-cancel" type="button" class="blai-loading-cancel" title="${cancelText}">${cancelText}</button>
                 </div>
                 <p id="blai-loading-status">${statusText}</p>
@@ -64,7 +65,7 @@ export function openZhDictionaryModal(stats = {}, options = {}) {
 }
 
 export function closeZhDictionaryModal() {
-    $('#blai-zh-dictionary-modal').fadeOut(120);
+    $('#blai-zh-dictionary-modal').fadeOut(getFadeDuration('out'));
 }
 
 function updateProgressOverlay(progressRatio, statusText) {

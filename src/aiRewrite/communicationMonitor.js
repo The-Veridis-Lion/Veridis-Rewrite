@@ -1,6 +1,5 @@
 import { extensionName } from '../settings/defaults.js';
 import { formatLocalLogTime } from './logTime.js';
-import { renderLogRecords } from '../feedback/logRecords.js';
 
 const maxAiCommunicationRecords = 10;
 const redactedCredentialValue = '[REDACTED]';
@@ -137,7 +136,7 @@ export function getAiCommunicationDisplayGroups() {
 
 export function renderAiCommunicationMonitor(documentRef = globalThis.document) {
     const output = documentRef?.getElementById?.('blai-ai-monitor-output');
-    if (output) renderLogRecords(output, getAiCommunicationDisplayGroups(), '暂无通信记录。');
+    if (output) output.textContent = formatAiCommunicationRecords();
 }
 
 export function clearAiCommunicationRecords() {
@@ -147,8 +146,5 @@ export function clearAiCommunicationRecords() {
 }
 
 export function isAiCommunicationMonitorMounted(documentRef = globalThis.document) {
-    const workspace = documentRef?.getElementById?.('blai-feedback-workspace');
-    return workspace?.getAttribute?.('aria-hidden') === 'false'
-        && workspace?.dataset?.feedbackView === 'ai-context'
-        && Boolean(documentRef.getElementById('blai-ai-monitor-output'));
+    return Boolean(documentRef?.getElementById?.('blai-ai-monitor-output'));
 }

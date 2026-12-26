@@ -47,7 +47,7 @@ test('runtime separators keep unidentified events separate and preserve raw reco
     recordAiRewriteDebug('separator-unassigned', { reason: 'dry-run' });
     recordAiRewriteDebug('separator-second', { generationId: 'generation-fixture-b' });
     const before = getAiRewriteDebugLogText();
-    const display = getAiRewriteDebugDisplayText();
+    const display = groupDebugDisplayEvents(JSON.parse(before)).map(group => group.title + group.text).join("\n");
     assert.ok(display.includes('改写记录 · generation-fixture-a'));
     assert.ok(display.includes('历史记录缺少归属信息'));
     assert.ok(display.indexOf('separator-second') < display.indexOf('separator-unassigned'));

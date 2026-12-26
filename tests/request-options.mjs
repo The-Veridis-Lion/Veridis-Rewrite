@@ -88,7 +88,7 @@ test('Deep Clean forwards its frozen connection options to the isolated transpor
     try {
         const run = { input: { preset: { aiRewrite: {} }, aiConnection: { ...connection,
             excludedParameters: 'top_k', additionalParameters: '{"reasoning_effort":"none"}' }, processingSemantics: {} },
-            contentItems: [], programProposedResults: [], aiRequestPlan: { requests: [{ requestItems: [] }] } };
+            contentItems: [], programProposedResults: [], aiRequestPlan: { requests: [{ requestItems: [{ itemIndex: 0, requestSource: "示例", rewriteItems: [{ id: "item-0-hit-1", text: "示例", start: 0, end: 2, matches: [] }] }] }] } };
         await executeDeepCleanAiRequests(run);
         assert.deepEqual(JSON.parse(body.custom_exclude_body), ['top_k']);
         assert.equal(JSON.parse(body.custom_include_body).reasoning_effort, 'none');

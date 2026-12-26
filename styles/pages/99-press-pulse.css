@@ -1,0 +1,105 @@
+/* 手机端一次性按压脉冲（本文件排在 ORDER.json 最后）。
+   设计结论见 docs/decisions-interaction-states.md：瞬时反馈只用中性色，
+   强调色只留给选中 / 当前页 / 焦点等持续态；手机端按下瞬间给最深中性色，
+   随后 200ms 缓动淡回控件常态底色，按住不松手也不持续高亮。
+   桌面端（hover: hover）完全走原有 hover + 持续按压，不受本文件影响。
+
+   实现要点：原有 :active 规则多处带 !important，而 !important 优先级高于动画
+   对 background-color 的声明。这里用 @property 注册颜色自定义属性，动画同步改
+   --blai-pulse-color 与 background-color；带 !important 的旧规则统一读
+   --blai-active-bg（桌面端未定义，回退原值），手机端把它指向脉冲变量，
+   因此零新增 !important，也不必逐条改写全部按压规则。
+   全程只有背景色深浅变化，无缩放、无位移、无新边框。 */
+
+@property --blai-pulse-color {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: transparent;
+}
+
+@keyframes blai-press-pulse {
+    from {
+        --blai-pulse-color: var(--blai-pulse-from, var(--blai-state-active-bg));
+        background-color: var(--blai-pulse-from, var(--blai-state-active-bg));
+    }
+    to {
+        --blai-pulse-color: var(--blai-pulse-to, transparent);
+        background-color: var(--blai-pulse-to, transparent);
+    }
+}
+
+@media (hover: none) {
+    /* 统一脉冲入口：排除清单与 11-feedback-states.css 对齐——
+       纯标题入口、下拉触发器、开关、分段滑块、标签导航这类靠自身状态表达的控件不铺底。 */
+    :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal, #blai-tour-layer,
+        .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace,
+        .blai-feedback-area-options, .blai-ai-toast, .blai-loading-overlay)
+        :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not([data-feedback-mobile-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
+        --blai-pulse-from: var(--blai-state-active-bg);
+        --blai-pulse-to: transparent;
+        --blai-active-bg: var(--blai-pulse-color);
+        animation: blai-press-pulse var(--blai-duration-pulse) var(--blai-ease-out) forwards;
+        /* 按下瞬间直接到最深色，淡出完全交给动画，避免基础态 transition 拖慢进场。 */
+        transition: background-color 0s;
+    }
+
+    /* 下列控件有常态底色或持续态，脉冲终点要回到自身底色，避免中途闪一下透明。 */
+    #blai-purifier-popup :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not([data-feedback-view]):not([data-feedback-mobile-view]):not(:disabled):active,
+    .blai-modal-shell :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(:disabled):active,
+    #blai-diff-modal :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(:disabled):active {
+        --blai-pulse-from: var(--blai-state-selected-active-bg);
+        --blai-pulse-to: var(--blai-state-selected-bg);
+    }
+
+    :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal)
+        :is(.blai-primary-btn, .blai-tools-primary-button, .blai-feedback-primary):not(.blai-danger-btn):not(:disabled):active {
+        --blai-pulse-from: var(--blai-state-primary-active-bg);
+        --blai-pulse-to: var(--accent-color);
+    }
+
+    :is(#blai-purifier-popup, .blai-modal-shell)
+        :is(.blai-home-danger-action, .blai-danger-btn, .blai-clean-danger-button, .is-danger):not(:disabled):active {
+        --blai-pulse-from: var(--blai-state-danger-solid-active-bg);
+        --blai-pulse-to: var(--blai-state-danger-solid-bg);
+    }
+
+    #blai-purifier-popup :is(.blai-ai-compound-control .blai-ai-icon-button, .blai-ai-key-control .blai-ai-embedded-button):not(.blai-ai-connection-icon):not(:disabled):active {
+        --blai-pulse-from: var(--blai-state-selected-bg);
+        --blai-pulse-to: transparent;
+    }
+
+    #blai-purifier-popup.blai-app-shell #blai-ai-settings .blai-ai-connection-icon:not(:disabled):active {
+        --blai-pulse-to: var(--blai-field-bg);
+    }
+
+    #blai-tour-layer .blai-tour-primary:not(:disabled):active {
+        --blai-pulse-from: var(--blai-state-primary-active-bg);
+        --blai-pulse-to: var(--accent-color);
+    }
+
+    #blai-mini-ball:not(:disabled):not([class*="switch"]):active {
+        --blai-pulse-to: var(--bg-surface);
+    }
+
+    .blai-loading-cancel:not(:disabled):not([class*="switch"]):active {
+        --blai-pulse-to: color-mix(in srgb, var(--text-main) 6%, var(--bg-base));
+    }
+
+    .blai-ai-toast-stop:not(:disabled):not([class*="switch"]):active {
+        --blai-pulse-to: color-mix(in srgb, currentColor 14%, transparent);
+    }
+
+    /* 系统减少动效：关闭淡出动画，按下即时给最深中性色、松手即刻恢复，不做过渡。
+       选择器与入口同 specificity，靠后序覆盖变量与 animation。 */
+    @media (prefers-reduced-motion: reduce) {
+        :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal, #blai-tour-layer,
+            .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace,
+            .blai-feedback-area-options, .blai-ai-toast, .blai-loading-overlay)
+            :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not([data-feedback-mobile-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
+            animation: none;
+            --blai-pulse-color: var(--blai-pulse-from, var(--blai-state-active-bg));
+            --blai-active-bg: var(--blai-pulse-from, var(--blai-state-active-bg));
+            background-color: var(--blai-pulse-from, var(--blai-state-active-bg));
+        }
+    }
+}

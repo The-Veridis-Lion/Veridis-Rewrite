@@ -1,13 +1,13 @@
-/** Owns each branch's replaceable stage record and text-free revert protection after eviction. */
-import { getMessageDiffBranchKey, commitCurrentMessageText, clearMessageDisplayText, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
+/** 负责每个分支可替换的阶段记录，以及文本被清除后的无文本撤回保护。 */
+import { getMessageDiffBranchKey, commitCurrentMessageText, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
 import { extensionName } from '../settings/defaults.js';
+import { clearMessageRuleHitTrace, shiftRuleHitTraceAfterSwipeDelete } from './ruleHitTrace.js';
+import { clearMessageManualEditSessions, shiftManualEditSessionsAfterSwipeDelete } from './manualEditSessions.js';
+import { clearDiffRenderCache } from './renderCache.js';
+import { isRecord as isObject } from '../utils/lite.js';
 
 const branchMetaKey = '__blai_diff_branch_meta';
 const messageProtectionKey = 'message';
-
-function isObject(value) {
-    return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 
 function isProtectionOnly(entry) {
     return isObject(entry) && entry.reverted === true && Object.keys(entry).length === 1;
@@ -39,16 +39,29 @@ function writeBranchMeta(msg, branchKey, next) {
     if (!isCanonical(next)) throw new TypeError('Difference requires canonical stage texts and revert state');
     const previous = getMessageDiffMeta(msg, branchKey);
     const clearsMessageProtection = !next.reverted && isProtectionOnly(msg[branchMetaKey]?.[messageProtectionKey]);
-    if (!clearsMessageProtection && previous && JSON.stringify(previous) === JSON.stringify(next)) return false;
+    if (!clearsMessageProtection && previous && Object.keys(previous).length === Object.keys(next).length && Object.keys(next).every(key => previous[key] === next[key])) return false;
     if (!isObject(msg[branchMetaKey])) msg[branchMetaKey] = {};
     msg[branchMetaKey][branchKey] = next;
-    // Explicit recleanse releases the legacy message-wide choice after a successful commit.
+    // 显式重新净化在提交成功后释放旧的整条消息级选择。
     if (clearsMessageProtection) delete msg[branchMetaKey][messageProtectionKey];
     return true;
 }
 
 export function writeMessageDiffProgram(msg, branchKey, originalMes, programMes) {
     return writeBranchMeta(msg, branchKey, { originalMes, aiMes: null, programMes, reverted: false });
+}
+
+/** 显式重新净化默认只刷新程序结果，保留原文基线；clearAiStage 用于本轮没有 AI 阶段时清掉旧记录。 */
+export function setMessageDiffProgramMes(msg, programMes, branchKey = getMessageDiffBranchKey(msg), { clearAiStage = false } = {}) {
+    const entry = getMessageDiffMeta(msg, branchKey);
+    if (!entry) return false;
+    return writeBranchMeta(msg, branchKey, {
+        originalMes: entry.originalMes,
+        ...(!clearAiStage && entry.aiUnchanged ? { aiUnchanged: entry.aiUnchanged } : {}),
+        aiMes: clearAiStage ? null : entry.aiMes,
+        programMes: String(programMes ?? ''),
+        reverted: false,
+    });
 }
 
 export function writeMessageDiffAiStage(msg, branchKey, originalMes, aiMes, programMes, aiUnchanged = []) {
@@ -67,7 +80,7 @@ export function isMessageDiffReverted(msg) {
         || container?.[getMessageDiffBranchKey(msg)]?.reverted === true;
 }
 
-/** Evict stage texts outside the window, retaining only explicit revert protection. */
+/** 清除窗口外的阶段文本，只保留显式的撤回保护。 */
 export function pruneChatDiffMetadata(chat, retainedIndices) {
     if (!Array.isArray(chat)) return -1;
     const retained = new Set(retainedIndices);
@@ -76,14 +89,21 @@ export function pruneChatDiffMetadata(chat, retainedIndices) {
         const msg = chat[index];
         const container = msg?.[branchMetaKey];
         if (retained.has(index) || msg?.is_user === true || !isObject(container)) continue;
+        let messageChanged = false;
         for (const [key, entry] of Object.entries(container)) {
             if (isProtectionOnly(entry)) continue;
             if (entry?.reverted === true) container[key] = { reverted: true };
             else delete container[key];
-            if (firstChanged < 0) firstChanged = index;
+            messageChanged = true;
         }
         if (Object.keys(container).length === 0) {
             delete msg[branchMetaKey];
+            messageChanged = true;
+        }
+        if (clearMessageRuleHitTrace(msg)) messageChanged = true;
+        if (clearMessageManualEditSessions(msg)) messageChanged = true;
+        if (messageChanged) {
+            clearDiffRenderCache(msg);
             if (firstChanged < 0) firstChanged = index;
         }
     }
@@ -95,10 +115,11 @@ export function clearMessageDiffMeta(msg, branchKey = getMessageDiffBranchKey(ms
     if (!isObject(container) || !Object.hasOwn(container, branchKey)) return false;
     delete container[branchKey];
     if (Object.keys(container).length === 0) delete msg[branchMetaKey];
+    clearDiffRenderCache(msg);
     return true;
 }
 
-// Called by the existing host deletion listener after the host splices its Swipe arrays.
+// 在宿主拼接其 Swipe 数组之后，由现有的宿主删除监听器调用。
 export function deleteMessageDiffSwipe(msg, deletedIndex) {
     const container = msg?.[branchMetaKey];
     if (!isObject(container) || !Number.isInteger(deletedIndex) || deletedIndex < 0) return false;
@@ -114,10 +135,13 @@ export function deleteMessageDiffSwipe(msg, deletedIndex) {
         changed = true;
     }
     if (Object.keys(container).length === 0) delete msg[branchMetaKey];
+    if (shiftRuleHitTraceAfterSwipeDelete(msg, deletedIndex)) changed = true;
+    if (shiftManualEditSessionsAfterSwipeDelete(msg, deletedIndex)) changed = true;
+    if (changed) clearDiffRenderCache(msg);
     return changed;
 }
 
-/** Destructive one-time conversion at chat load; readers accept only canonical records. */
+/** 聊天加载时的一次性破坏性转换；读取方只接受规范记录。 */
 export function migrateChatDiffMetadata(chat, chatMetadata) {
     let changed = false;
     for (const msg of Array.isArray(chat) ? chat : []) {
@@ -146,8 +170,8 @@ export function migrateChatDiffMetadata(chat, chatMetadata) {
                 changed = true;
             }
         }
-        // The legacy gate applied to the message, across all Swipes, until recleanse.
-        // Transfer that scope without requiring or reconstructing comparison texts.
+        // 旧版闸门作用于整条消息（跨所有 Swipe），直到重新净化为止。
+        // 转移该范围时无需要求或重建比较文本。
         if (msg.__blai_is_reverted === true) {
             if (!isObject(msg[branchMetaKey])) msg[branchMetaKey] = {};
             msg[branchMetaKey][messageProtectionKey] = { reverted: true };
@@ -177,7 +201,6 @@ export function restoreMessageDiffResult(msg) {
     const meta = getMessageDiffMeta(msg, branchKey);
     if (!meta || !isMessageDiffReverted(msg) || msg.mes !== meta.originalMes) return false;
     if (!commitCurrentMessageText(msg, meta.programMes, branchKey).ok) return false;
-    clearMessageDisplayText(msg);
     syncCurrentSwipeExtra(msg);
     setMessageDiffReverted(msg, false, branchKey);
     return true;

@@ -1,4 +1,4 @@
-/** Pure sentence boundaries shared by AI target selection and Difference presentation. */
+/** AI 目标选择与差异呈现共用的纯句子边界。 */
 const sentenceTerminators = new Set(['。', '！', '？', '!', '?']);
 const sentenceContinuationPunctuation = new Set(['。', '！', '？', '!', '?', '…']);
 
@@ -19,7 +19,7 @@ export function splitTextRangeIntoSentences(text, range) {
             sentenceStart = cursor;
             continue;
         }
-        // A single sentence-final period is distinct from an ellipsis or a decimal.
+        // 单个句末句点与省略号或小数点不同。
         const isPeriodTerminator = char === '.'
             && text[cursor - 1] !== '.'
             && text[cursor + 1] !== '.'

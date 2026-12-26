@@ -4,7 +4,7 @@ import { logger } from '../log.js';
 import { recordAiRewriteDebug } from './debug.js';
 import { recordAiCommunicationFailure, recordAiCommunicationSuccess, snapshotAiCommunicationRequest } from './communicationMonitor.js';
 import { aiRewriteProxyEndpoint, buildAiRewriteProxyBody, hasRuleRouter, requestAiRewriteViaProxy } from './isolatedRequest.js';
-import { parseAiRequestOptions } from './requestOptions.js';
+import { buildAdditionalApiParams } from './additionalParameters.js';
 import { isTauriTavernHost } from '../integrations/tauriTavern.js';
 
 export function getAiRewriteTransport() {
@@ -31,7 +31,12 @@ export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generat
     };
 
     if (sampling.repetitionPenalty !== 1) customIncludeBody.repetition_penalty = sampling.repetitionPenalty;
-    const { additional, excluded } = parseAiRequestOptions(aiSettings);
+    const {
+        custom_include_body: additional = {},
+        custom_exclude_body: excluded = [],
+        custom_include_headers: headers,
+    } = buildAdditionalApiParams(aiSettings);
+    if (headers) customApi.custom_include_headers = headers;
     Object.assign(customIncludeBody, additional);
     for (const field of excluded) delete customIncludeBody[field];
     if (excluded.length) customApi.custom_exclude_body = excluded;
@@ -64,6 +69,16 @@ export async function callTavernHelperGenerateRaw(requestConfig, signal, transpo
     const tavernHelper = getTavernHelperGenerationApi();
     if (!tavernHelper) throw new Error('TavernHelper.generateRaw 不可用');
     return tavernHelper.generateRaw(requestConfig);
+}
+
+export function stopTavernHelperGeneration(generationId) {
+    const tavernHelper = getTavernHelperGenerationApi();
+    if (!tavernHelper || typeof tavernHelper.stopGenerationById !== 'function' || !generationId) return;
+    try {
+        tavernHelper.stopGenerationById(generationId);
+    } catch (error) {
+        logger.warn(`停止酒馆助手自定义 API 改写请求失败：${generationId}`, error);
+    }
 }
 
 export class AiRewriteRequestFormatError extends Error {

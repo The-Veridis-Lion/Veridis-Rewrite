@@ -1,0 +1,118 @@
+        <div id="blai-diff-modal" style="display:none;" class="blai-scope">
+            <div class="blai-diff-modal-card">
+                <!-- 顶栏、工具行与操作条作为一组吸顶：正文滚动时它们不会被推出可视区。 -->
+                <div class="blai-diff-sticky-head">
+                <div class="blai-diff-modal-header">
+                    <h3 class="blai-diff-modal-title"><span class="blai-diff-title-text">净化对比</span></h3>
+                    <button id="blai-diff-rewrite-info" type="button" class="blai-icon-btn blai-diff-header-btn" data-blai-info-trigger="blai-diff-rewrite-info-panel" aria-label="查看改写说明" aria-controls="blai-diff-rewrite-info-panel" aria-expanded="false" title="查看改写说明"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>
+                    <span id="blai-diff-rewrite-info-panel" class="blai-info-popover" role="tooltip" hidden></span>
+                    <div class="blai-diff-header-actions">
+                        <div class="blai-diff-header-primary">
+                        <button id="blai-diff-pick-toggle" type="button" class="blai-icon-btn blai-diff-header-btn" title="勾选改写项后逐条撤回">
+                            <i id="blai-diff-pick-icon" class="blai-ico blai-ico-list-check"></i>
+                        </button>
+                        <button id="blai-diff-revert-toggle" type="button" class="blai-icon-btn blai-diff-header-btn" title="撤回净化并保护原文">
+                            <i id="blai-diff-revert-icon" class="blai-ico blai-ico-rotate-ccw"></i>
+                        </button>
+                        </div>
+                        <div class="blai-diff-header-trailing">
+                        <div class="blai-diff-menu-wrap">
+                            <button id="blai-diff-menu-toggle" type="button" class="blai-icon-btn blai-diff-header-btn blai-diff-menu-toggle" title="更多操作" aria-label="更多操作" aria-haspopup="true" aria-expanded="false">
+                                <i class="blai-ico blai-ico-ellipsis-vertical"></i>
+                            </button>
+                            <div id="blai-diff-actions-menu" class="blai-diff-actions-menu" hidden>
+                                <button id="blai-diff-mode-toggle" type="button" class="blai-diff-actions-item" title="切换为全文" aria-label="切换为全文">
+                                    <i id="blai-diff-mode-icon" class="blai-ico blai-ico-list" aria-hidden="true"></i>
+                                    <span id="blai-diff-mode-text">显示范围: 片段</span>
+                                </button>
+                                <button type="button" class="blai-diff-actions-item blai-diff-menu-action" data-blai-header-action="blai-diff-pick-toggle">
+                                    <i class="blai-ico blai-ico-list-check"></i>
+                                    <span>撤回所选</span>
+                                </button>
+                                <button type="button" class="blai-diff-actions-item blai-diff-menu-action" data-blai-header-action="blai-diff-revert-toggle">
+                                    <i class="blai-ico blai-ico-rotate-ccw"></i>
+                                    <span>撤回净化</span>
+                                </button>
+                                <div class="blai-diff-menu-divider" aria-hidden="true"></div>
+                                <button id="blai-diff-related-mode-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="diffRelatedRuleEnabled" title="点击改写项查看命中的规则">
+                                    <i id="blai-diff-related-mode-icon" class="blai-ico blai-ico-crosshair"></i>
+                                    <span id="blai-diff-related-mode-text">规则定位: 关闭</span>
+                                </button>
+                                <button id="blai-diff-menu-pos-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="diffButtonInExtraMenu" title="将顶部按钮收纳进菜单">
+                                    <i id="blai-diff-menu-pos-icon" class="blai-ico blai-ico-ellipsis-vertical"></i>
+                                    <span id="blai-diff-menu-pos-text">顶部按钮: 显示</span>
+                                </button>
+                                <button id="blai-diff-menu-bottom-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="showBottomDiffButton" title="隐藏消息尾部按钮">
+                                    <i id="blai-diff-menu-bottom-icon" class="blai-ico blai-ico-eye-off"></i>
+                                    <span id="blai-diff-menu-bottom-text">尾部按钮: 显示</span>
+                                </button>
+                                <div class="blai-diff-menu-typography-divider" aria-hidden="true"></div>
+                                <button id="blai-diff-font-size-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="diffFontSize" title="切换正文字号（片段与全文通用）">
+                                    <i class="blai-ico blai-ico-type" aria-hidden="true"></i>
+                                    <span id="blai-diff-font-size-text">字号大小: 标准</span>
+                                </button>
+                                <button id="blai-diff-line-height-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="diffLineHeight" title="切换正文行距（片段与全文通用）">
+                                    <i class="blai-ico blai-ico-text-select"></i>
+                                    <span id="blai-diff-line-height-text">行高距离: 1.5</span>
+                                </button>
+                                <button id="blai-diff-paragraph-gap-toggle" type="button" class="blai-diff-actions-item" data-blai-pref="diffParagraphGap" title="切换段落间距（片段与全文通用）">
+                                    <i class="blai-ico blai-ico-grip-horizontal"></i>
+                                    <span id="blai-diff-paragraph-gap-text">段落间距: 标准</span>
+                                </button>
+                            </div>
+                        </div>
+                        <button id="blai-diff-modal-close" type="button" class="blai-diff-modal-close" aria-label="关闭"><i class="blai-ico blai-ico-x" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 第二行常态控件不随搜索态换槽：来源图例、改写项计数与搜索入口始终原位，
+                     筛选开关留在槽外常驻。搜索命中计数与前后箭头放进第三行搜索框。 -->
+                <div id="blai-diff-toolbar" class="blai-diff-toolbar" data-blai-diff-mode="normal" aria-label="改写来源、逐条定位、搜索与筛选">
+                    <div class="blai-diff-toolbar-slot blai-diff-toolbar-normal">
+                        <div id="blai-diff-sources" class="blai-diff-sources" role="group" aria-label="改写来源颜色与数量"></div>
+                        <div class="blai-diff-nav" role="group" aria-label="逐条定位改写项">
+                            <button type="button" id="blai-diff-nav-prev" class="blai-diff-nav-btn" title="上一个改写项" aria-label="上一个改写项"><i class="blai-ico blai-ico-chevron-up" aria-hidden="true"></i></button>
+                            <span id="blai-diff-nav-count" class="blai-diff-nav-count" aria-live="polite">0 / 0</span>
+                            <button type="button" id="blai-diff-nav-next" class="blai-diff-nav-btn" title="下一个改写项" aria-label="下一个改写项"><i class="blai-ico blai-ico-chevron-down" aria-hidden="true"></i></button>
+                        </div>
+                        <button type="button" id="blai-diff-search-toggle" class="blai-diff-filter-toggle" title="在正文中搜索" aria-label="在正文中搜索" aria-expanded="false" aria-controls="blai-diff-search-input"><i class="blai-ico blai-ico-search" aria-hidden="true"></i></button>
+                    </div>
+                    <button type="button" id="blai-diff-filter-toggle" class="blai-diff-filter-toggle" title="展开来源筛选，可多选" aria-label="展开来源筛选，可多选" aria-pressed="false" aria-expanded="false" aria-controls="blai-diff-filter-panel"><i class="blai-ico blai-ico-filter" aria-hidden="true"></i></button>
+                </div>
+                <!-- 第三行只放搜索框本体；撤回所选沉到弹窗底部，两者互不抢位。
+                     搜索行随吸顶组固定在正文上方，不盖正文；顶栏最多三行。 -->
+                <div id="blai-diff-third-row" class="blai-diff-third-row" hidden>
+                    <div id="blai-diff-search-popover" class="blai-diff-search-row" role="group" aria-label="正文搜索" hidden>
+                        <button type="button" id="blai-diff-search-back" class="blai-diff-nav-btn blai-diff-search-back" title="退出搜索" aria-label="退出搜索"><i class="blai-ico blai-ico-arrow-left" aria-hidden="true"></i></button>
+                        <div class="blai-diff-search-field">
+                            <input id="blai-diff-search-input" class="blai-diff-search-input" type="search" placeholder="搜索正文内容" aria-label="搜索正文内容" autocomplete="off">
+                            <button type="button" id="blai-diff-search-clear" class="blai-diff-search-clear" title="清除搜索" aria-label="清除搜索"><i class="blai-ico blai-ico-circle-x" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="blai-diff-search-nav" role="group" aria-label="逐条定位搜索命中">
+                            <button type="button" id="blai-diff-search-prev" class="blai-diff-nav-btn" title="上一个命中" aria-label="上一个命中"><i class="blai-ico blai-ico-chevron-up" aria-hidden="true"></i></button>
+                            <span id="blai-diff-search-count" class="blai-diff-nav-count" aria-live="polite">0 / 0</span>
+                            <button type="button" id="blai-diff-search-next" class="blai-diff-nav-btn" title="下一个命中" aria-label="下一个命中"><i class="blai-ico blai-ico-chevron-down" aria-hidden="true"></i></button>
+                        </div>
+                        <label class="blai-diff-only-matches" title="关闭后保留全部正文，只高亮命中处">
+                            <input type="checkbox" id="blai-diff-only-matches" class="blai-check-native" checked><span class="blai-diff-only-matches-text">仅匹配</span>
+                        </label>
+                    </div>
+                </div>
+                <div id="blai-diff-filter-panel" class="blai-diff-filter-panel" role="group" aria-label="按改写来源筛选，可多选" hidden>
+                    <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="program" aria-pressed="false" title="只看程序改写">程序</button>
+                    <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="ai" aria-pressed="false" title="只看 AI 改写">AI</button>
+                    <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="manual" aria-pressed="false" title="只看插件改写后你在正文里的改动">手改</button>
+                    <button type="button" id="blai-diff-filter-clear" class="blai-diff-filter-clear" title="清空全部筛选分类">清空</button>
+                </div>
+                </div>
+                <div id="blai-diff-modal-content" class="blai-diff-modal-content"></div>
+                <!-- 撤回所选固定条：只在勾选态出现，位于正文下方；与搜索、筛选、顶栏行数完全解耦。 -->
+                <div id="blai-diff-pick-bar" class="blai-diff-pick-footer" aria-label="撤回所选">
+                    <span id="blai-diff-pick-hint" class="blai-diff-pick-hint">点击改写项勾选要撤回的内容</span>
+                    <button id="blai-diff-pick-confirm" type="button" class="blai-icon-btn blai-diff-pick-confirm" disabled>
+                        <i class="blai-ico blai-ico-rotate-ccw"></i> <span class="blai-diff-pick-confirm-text">确认撤回</span>
+                    </button>
+                    <button id="blai-diff-pick-cancel" type="button" class="blai-icon-btn">取消</button>
+                </div>
+            </div>
+        </div>

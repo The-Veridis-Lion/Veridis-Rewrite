@@ -9,8 +9,8 @@ test('full preview omits an unchanged second stage without mutating recorded tex
     assert.equal(renderDiffDocument(pairs,'full').length,1);
     assert.deepEqual(pairs,before);
 });
-test('full preview retains both changed stages and a standalone unchanged record', () => {
+test('full preview composes both changed stages into one block and hides a fully unchanged record', () => {
     assert.equal(renderDiffDocument([{section:'ai',oldText:'甲。',newText:'乙。'},
-        {section:'program',oldText:'乙。',newText:'丙。'}],'full').length,2);
-    assert.equal(renderDiffDocument([{section:'program',oldText:'甲。',newText:'甲。'}],'full').length,1);
+        {section:'program',oldText:'乙。',newText:'丙。'}],'full').length,1);
+    assert.equal(renderDiffDocument([{section:'program',oldText:'甲。',newText:'甲。'}],'full').length,0);
 });

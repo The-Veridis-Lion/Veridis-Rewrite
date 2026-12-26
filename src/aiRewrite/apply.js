@@ -1,27 +1,25 @@
 import { getAppContext } from '../host/appContext.js';
-import { refreshMessageDisplay } from '../chat/display.js';
+import { rangesOverlap } from '../text/ranges.js';
+import { settleMessageRerender } from '../chat/display.js';
 import { queueIncrementalChatSave } from '../chat/persistence.js';
-import { clearMessageDisplayText, commitCurrentMessageText, getMessageDiffBranchKey, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
+import { commitCurrentMessageText, getMessageDiffBranchKey, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
 import { applyScopedCompiledReplacements } from '../rules/engine.js';
 import { refreshDiffViewer } from '../diff/state.js';
 import { maintainDiffRetention } from '../diff/retention.js';
 import { getMessageDiffMeta, writeMessageDiffAiStage, writeMessageDiffProgram } from '../diff/messageMeta.js';
-import { beginAtomicMessageDisplaySwap } from '../dom/message.js';
+import { recordRuleHitTrace } from '../diff/ruleHitTrace.js';
 import { markHostChatDirtyFromIndex } from '../integrations/tauriTavern.js';
 import { collectXmlCommentRanges } from './commentProtection.js';
 import { getOccurrenceProgramFallbackText, resolveRewriteTrackedRanges } from './matching.js';
-import { getTaskFreshnessIssue, resolveManualProgramTail } from './task.js';
-import { recordAiRewriteDebug } from './debug.js';
-import { generationLifecycle } from '../host/generationLifecycle.js';
 import { trimCopiedBoundaryDialogue } from './boundaryDialogue.js';
 import { trimAddedNarrationCopies } from './narrationCopies.js';
 
-// Owns Original-based AI/fallback composition, the final normal Program pass,
-// manual tail preservation, and the atomic message/Swipe + branch-provenance commit.
+import { getTaskFreshnessIssue, resolveManualProgramTail } from './task.js';
+import { recordAiRewriteDebug } from './debug.js';
+import { generationLifecycle } from '../host/generationLifecycle.js';
 
-function rangesOverlap(left, right) {
-    return left.start < right.end && right.start < left.end;
-}
+// 负责基于 Original 的 AI/回退组合、最后一次普通 Program 处理、
+// 手动尾部保留，以及消息/Swipe 与分支归属的原子提交。
 
 function applyResolvedReplacements(text, replacements) {
     let output = String(text ?? '');
@@ -64,6 +62,10 @@ function commitRewriteText(taskLike, prepared, mode) {
     const programText = String(prepared.programText ?? '');
     const finalText = String(prepared.finalText ?? '');
     const aiText = mode === 'ai' ? String(prepared.aiText ?? '') : null;
+    // 程序段命中痕迹：透视弹窗据此把字符级 diff 折叠成整词改写（删「身躯」写「身体」，
+    // 不共享公共字）。必须在刷新差异视图之前落盘，否则弹窗读到旧痕迹退回字符级显示。
+    const programHits = prepared.programHits ?? [];
+    const programSourceText = mode === 'ai' ? aiText : originalText;
     const branchKey = String(taskLike.branchKey || getMessageDiffBranchKey(msg));
     if (msg.mes !== currentText) return { committed: false, reason: 'message-text-changed' };
     if (getMessageDiffBranchKey(msg) !== branchKey) return { committed: false, reason: 'message-branch-changed' };
@@ -74,43 +76,38 @@ function commitRewriteText(taskLike, prepared, mode) {
     }
 
     const textChanged = finalText !== currentText;
-    const atomicSwap = textChanged ? beginAtomicMessageDisplaySwap(index) : null;
-    try {
-        const textCommit = commitCurrentMessageText(msg, finalText, branchKey);
-        if (!textCommit.ok) {
-            atomicSwap?.release();
-            return { committed: false, reason: textCommit.reason };
-        }
-        clearMessageDisplayText(msg);
-        syncCurrentSwipeExtra(msg);
-
-        const metadataChanged = mode === 'ai'
-            ? writeMessageDiffAiStage(msg, branchKey, originalText, aiText, programText, prepared.aiUnchanged)
-            : writeMessageDiffProgram(msg, branchKey, originalText, programText);
-        maintainDiffRetention();
-        refreshDiffViewer(index);
-
-        if (textChanged || metadataChanged) {
-            markHostChatDirtyFromIndex(index);
-            queueIncrementalChatSave();
-        }
-        if (textChanged) {
-            refreshMessageDisplay(index, { atomic: true, atomicSwap, emitRenderedEvent: 'auto' });
-        } else {
-            atomicSwap?.release();
-        }
-        recordAiRewriteDebug('atomic-commit', {
-            generationId: taskLike.generationId || '',
-            index,
-            beforeLength: currentText.length,
-            afterLength: finalText.length,
-            mode,
-        });
-        return { committed: true, reason: '' };
-    } catch (error) {
-        atomicSwap?.release();
-        throw error;
+    const textCommit = commitCurrentMessageText(msg, finalText, branchKey);
+    if (!textCommit.ok) {
+        return { committed: false, reason: textCommit.reason };
     }
+    // display_text 可能由宿主正则状态栏写入，插件不清理第三方显示稿。
+    syncCurrentSwipeExtra(msg);
+
+    const metadataChanged = mode === 'ai'
+        ? writeMessageDiffAiStage(msg, branchKey, originalText, aiText, programText, prepared.aiUnchanged)
+        : writeMessageDiffProgram(msg, branchKey, originalText, programText);
+    // 坐标锚在程序段的输入文本（AI 模式为 aiText，程序模式为 originalText），
+    // 与 getDiffComparisonForMessage 的 program.oldText 保持一致。
+    const traceChanged = recordRuleHitTrace(msg, programSourceText, programHits);
+    maintainDiffRetention();
+    refreshDiffViewer(index);
+
+    if (textChanged || metadataChanged || traceChanged) {
+        markHostChatDirtyFromIndex(index);
+        queueIncrementalChatSave();
+    }
+    if (textChanged) {
+        // 快照、补渲染事件与按钮重定位统一交给收尾函数，避免正则状态栏画在隐藏节点上。
+        void settleMessageRerender(index);
+    }
+    recordAiRewriteDebug('atomic-commit', {
+        generationId: taskLike.generationId || '',
+        index,
+        beforeLength: currentText.length,
+        afterLength: finalText.length,
+        mode,
+    });
+    return { committed: true, reason: '' };
 }
 
 function applyRewritePlan(task, selectedReplacements, mode) {
@@ -130,21 +127,21 @@ function applyRewritePlan(task, selectedReplacements, mode) {
     const msg = chat[task.index];
     const currentText = String(msg?.mes ?? '');
     const previous = getMessageDiffMeta(msg, task.branchKey);
-    // Final provenance already owns this automatic branch. Only an explicit
-    // manual request may start another rewrite from its retained Original.
+    // 最终归属已占用该自动分支。只有显式
+    // 手动请求才可以基于其保留的 Original 再发起一次改写。
     if (task.automatic === true && previous) {
         return { appliedCount: 0, reason: 'no-text-change' };
     }
     if (task.automatic !== true && !messageStagesEqual(previous, task.claimedMeta || null)) {
         return { appliedCount: 0, reason: 'message-stage-changed' };
     }
-    // Edited manual sources are frozen at request creation; history changes only on commit.
+    // 自动组合读取实时文本；手动组合使用保留的 Original。
     const originalText = task.automatic === true ? currentText : task.originalText;
     const rebaseFromCurrentText = task.automatic !== true && task.rebaseFromCurrentText === true;
     if (rebaseFromCurrentText && (originalText !== currentText || task.claimedMessageText !== currentText)) {
         return { appliedCount: 0, reason: 'manual-source-changed' };
     }
-    const tailState = task.automatic !== true && !rebaseFromCurrentText
+    const tailState = task.automatic !== true && !task.recleanse && !rebaseFromCurrentText
         ? resolveManualProgramTail(currentText, previous)
         : { tail: '', trimProgramEnd: false };
     if (!tailState) return { appliedCount: 0, reason: 'message-program-stage-changed' };
@@ -194,7 +191,9 @@ function applyRewritePlan(task, selectedReplacements, mode) {
         item.strategy !== 'boundary-dialogue-rejected'
         && item.rewritten === originalText.slice(item.start, item.end)).length : 0;
     const composition = applyResolvedReplacements(originalText, guarded.replacements);
-    // Run only normal Program rules on the composition, never temporary streaming replacements.
+    // 组合上只运行普通 Program 规则，绝不使用临时流式替换。
+    // 同时收集真实命中痕迹：透视弹窗据此折叠整词，显示口径与不开 AI 的净化路径一致。
+    const programHits = [];
     const programText = applyScopedCompiledReplacements(
         composition.text,
         task.programProcessors,
@@ -203,6 +202,7 @@ function applyRewritePlan(task, selectedReplacements, mode) {
             protectedRanges: task.aiSettings?.protectXmlComments === true
                 ? collectXmlCommentRanges(composition.text)
                 : [],
+            onRuleHit: (hit) => programHits.push(hit),
         },
     );
     const desiredStage = {
@@ -212,12 +212,12 @@ function applyRewritePlan(task, selectedReplacements, mode) {
         reverted: false,
         ...(aiUnchanged.length ? { aiUnchanged } : {}),
     };
-    // External tail text belongs only to the live message, never to the stage chain.
+    // 外部尾部文本只属于实时消息，绝不属于阶段链。
     const finalText = (trimProgramEnd ? programText.trimEnd() : programText) + preservedTail;
     if (finalText === currentText && messageStagesEqual(previous, desiredStage)) {
         if (task.automatic === true) generationLifecycle.clearStreamingProgram(task.generationId);
         recordAiRewriteDebug('apply-skip', { reason: 'no-text-change', generationId: task.generationId || '' }, 'warn');
-        return { appliedCount: 0, rejectedCount: rejectedCopies.length, unchangedCount, reason: 'no-text-change' };
+        return { appliedCount: 0, reason: 'no-text-change' };
     }
     const commitResult = commitRewriteText(task, {
         currentText,
@@ -226,6 +226,7 @@ function applyRewritePlan(task, selectedReplacements, mode) {
         programText,
         finalText,
         previousMeta: previous,
+        programHits,
         aiUnchanged,
     }, mode);
     if (!commitResult.committed) {

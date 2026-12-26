@@ -1,0 +1,24 @@
+/* 改写标记 del/ins 的公共基础态：净化对比与深度清理共用。
+   两边都由 diff/compare.js 的 renderDiffChangeTag 生成，带 .blai-diff-change
+   与 data-blai-diff-section，故来源色/底纹/删除线收敛到这里一处管理；
+   各页面只保留自己作用域内的微调，不再重复整段基础声明。
+   来源色由 [data-blai-diff-section] 注入 stage 变量，本文件只消费不定义。 */
+
+.blai-diff-change {
+    color: var(--blai-diff-stage-color, var(--text-main));
+    font-weight: var(--blai-weight-normal);
+}
+
+.blai-diff-change[data-blai-diff-type="delete"] {
+    background: transparent;
+    text-decoration: line-through;
+    text-decoration-color: var(--blai-diff-stage-color, var(--status-danger));
+    text-decoration-thickness: var(--blai-border-2);
+    text-decoration-skip-ink: none;
+}
+
+.blai-diff-change[data-blai-diff-type="insert"] {
+    /* 改写文本自身不铺底色，只靠来源色区分；定位高亮由外层 group 单独承担。 */
+    background: transparent;
+    text-decoration: none;
+}

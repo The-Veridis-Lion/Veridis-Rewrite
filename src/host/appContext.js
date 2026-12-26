@@ -1,4 +1,4 @@
-// Owns host-injected application references configured once by the extension entry point.
+// 负责由扩展入口点一次性配置的宿主注入应用引用。
 const appContext = {
     parseYaml: null,
     createEventSourceStream: null,
@@ -13,6 +13,7 @@ const appContext = {
     applyStreamFadeIn: null,
     markWindowedChatDirtyFromIndex: null,
     getWorldInfoState: null,
+    getWorldInfoNames: null,
     setWorldInfoCache: null,
     getCurrentPersonaIdentity: null,
     veridisExternalId: '',

@@ -1,3 +1,35 @@
+# 临时与验证产物（不进版本库）
+dist/
+tmp/
+temp/
+test/tmp/
+dev/
+screenshots/
+shots/
+_archive/
+
+# 协作过程文件（本地待办与开发文档，不进版本库）
+qa/
+todo.md
+AGENTS.md
+DESIGN.md
+DEVELOPMENT.md
+
+# 一次性/备份文件
+*.bak
+*.orig
+*.tmp
+*.zip
+final*.js
+
+# 本地构建依赖（图标 CSS 已生成进 styles/，安装包不需要 node_modules）
 node_modules/
+
+# 构建生成的 source map（style.css / index.js 本身纳入）
+*.map
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
 test-results/
 playwright-report/

@@ -18,7 +18,7 @@ const oldOriginal = '他极其认真地检查桌面——随后停下。';
 const oldProgram = '他极其认真地检查桌面，随后停下。';
 const edited = '他极其认真地检查柜子——随后离开。\n“保留对白。”他拿起两个杯子。';
 const rewritten = '他认真地检查柜子，随后离开。';
-globalThis.document = { getElementById: () => null, querySelector: () => null,
+globalThis.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
     documentElement: { setAttribute() {} } };
 globalThis.CultivationRuleRouter = {};
 
@@ -412,7 +412,7 @@ for (const mode of ['cancel', 'stale', 'invalid-json']) test(`single request res
     };
     await runAiRewriteForMessageNow(1,{manual:true});
     assert.equal(requests,1);
-    assert.equal(h.msg.mes,mode==='stale'?'用户新写的正文。':(mode==='invalid-json'?target.replace('极其',''):target)+tail);
+    assert.equal(h.msg.mes,mode==='stale'?'用户新写的正文。':target+tail);
     h.assertUntouched();
 });
 
@@ -509,13 +509,13 @@ test('paraphrased protected mode is corrected without discarding the requested c
  assert.equal(h.meta().originalMes,target+tail);h.assertUntouched();
 });
 
-for (const streamingEnabled of [false,true]) test(`recorded quoted completions retain cleanup with one request: stream=${streamingEnabled}`,async()=>{
+for (const streamingEnabled of [false,true]) test(`recorded quoted completions retain cleanup with one request: stream=${streamingEnabled}`,{skip:streamingEnabled && !process.env.VERIDIS_SSE_SOURCE},async()=>{
  const {readFileSync}=await import('node:fs');
  const fixtures=process.env.VERIDIS_PRIVATE_BOUNDARY_CASES
   ? JSON.parse(readFileSync(process.env.VERIDIS_PRIVATE_BOUNDARY_CASES,'utf8'))
   : [{id:'hit-1',target:'这句话，彻底打破了他建立起来的那套',tail:'“效率”的逻辑。它绕过了所有关于“职责”的思考。',bad:'这句话，打破了他建立起来的那套逻辑。它绕过了关于职责的思考。',expected:'这句话，打破了他建立起来的那套'}];
- const sse=readFileSync(process.env.VERIDIS_SSE_SOURCE || new URL('../../compat-reference/sse-stream.js',import.meta.url),'utf8');
- const EventSourceStream=new Function(sse.slice(sse.indexOf('class EventSourceStream'),sse.indexOf('function getDelay'))+';return EventSourceStream;')();
+ const sse=streamingEnabled ? readFileSync(process.env.VERIDIS_SSE_SOURCE,'utf8') : '';
+ const EventSourceStream=streamingEnabled && new Function(sse.slice(sse.indexOf('class EventSourceStream'),sse.indexOf('function getDelay'))+';return EventSourceStream;')();
  for(const f of fixtures){
   const h=harness('string',f.target+f.tail);
   h.settings.rules[0].subRules[0].targets=[f.target];

@@ -1,4 +1,4 @@
-/** Applies the configured message window at data changes, never during DOM projection. */
+/** 在数据变更时应用配置的消息窗口，绝不在 DOM 投影期间应用。 */
 import { getAppContext } from '../host/appContext.js';
 import { getLatestAssistantMessageIndices } from './tracking.js';
 import { pruneChatDiffMetadata } from './messageMeta.js';

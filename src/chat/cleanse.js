@@ -1,51 +1,25 @@
 /**
- * Owns finalized Program cleansing of current chat messages, including message/Swipe
- * mutation and Diff metadata coordination; host DOM rendering is delegated to display.js.
+ * 负责当前聊天消息的最终 Program 净化，包括消息/Swipe 改写
+ * 与 Diff 元数据协同；宿主 DOM 渲染委托给 display.js。
  */
-import { extensionName } from '../settings/defaults.js';
 import { getAppContext, getCurrentChatMetadata } from '../host/appContext.js';
 import { logger } from '../log.js';
 import { isAssistantMessage } from '../diff/tracking.js';
 import { refreshDiffViewer } from '../diff/state.js';
 import { ensureMessageDiffButton, injectDiffButtons } from '../diff/view.js';
 import { getMessageDomNode } from '../dom/message.js';
-import { commitCurrentMessageText, getMessageDiffBranchKey } from './messageBranch.js';
-import { getMessageDiffMeta, isMessageDiffReverted, migrateChatDiffMetadata, writeMessageDiffProgram } from '../diff/messageMeta.js';
+import { commitCurrentMessageText, getMessageDiffBranchKey, getMessageIndexFromEvent, syncCurrentSwipeExtra } from './messageBranch.js';
+import { getMessageDiffMeta, isMessageDiffReverted, migrateChatDiffMetadata, setMessageDiffProgramMes, writeMessageDiffProgram } from '../diff/messageMeta.js';
 import { maintainDiffRetention } from '../diff/retention.js';
 import { markHostChatDirtyFromIndex } from '../integrations/tauriTavern.js';
 import { applyScopedReplacements, buildProcessors } from '../rules/engine.js';
 import { queueIncrementalChatSave } from './persistence.js';
-import { markLatestMessageShujukuRewritePending } from '../shujuku/realtime.js';
+import { markLatestMessageShujukuRewritePending } from '../storage/realtime.js';
 import { recordAiRewriteDebug } from '../aiRewrite/debug.js';
 import { refreshMessageDisplay } from './display.js';
+import { recordRuleHitTrace } from '../diff/ruleHitTrace.js';
 
-/**
- * 从事件负载中解析消息索引。
- * @param {number|object} payload 事件载荷或直接索引。
- * @returns {number} 解析出的索引，失败返回 -1。
- */
-export function getMessageIndexFromEvent(payload) {
-    const direct = typeof payload === 'number'
-        ? payload
-        : (typeof payload === 'string' && payload.trim() !== '' ? Number(payload) : NaN);
-    if (Number.isInteger(direct)) return direct;
-    if (!payload || typeof payload !== 'object') return -1;
-    const candidates = [payload.messageId, payload.message_id, payload.mesid, payload.index, payload.id];
-    for (const value of candidates) {
-        const n = Number(value);
-        if (Number.isInteger(n) && n >= 0) return n;
-    }
-    return -1;
-}
-
-/**
- * 获取当前聊天中的最后一条消息索引。
- * @returns {number} 最新消息索引，不存在则为 -1。
- */
-export function getLatestMessageIndex() {
-    const { chat } = getAppContext();
-    return Array.isArray(chat) && chat.length > 0 ? chat.length - 1 : -1;
-}
+export { getMessageIndexFromEvent } from './messageBranch.js';
 
 /**
  * 解析“可追踪非 user 消息”的最新索引。
@@ -108,10 +82,13 @@ export function cleanseMessageDataAtIndex(index, options = {}) {
         && options.streamingFrame?.originalText === sourceMes
         ? options.streamingFrame
         : null;
-    // The final streamed Program is already a completed stage, including an unchanged result.
+    // 最终的流式 Program 已是完成阶段，即使结果没有变化。
+    // 正文替换这一次顺便收集命中：弹窗痕迹直接复用，保证显示的替换词就是
+    // 这次真正写进正文的词（随机替换只抽一次，不再单独重算一遍）。
+    const programHits = [];
     const cleanedText = streamingFrame
         ? streamingFrame.programText
-        : applyScopedReplacements(sourceMes);
+        : applyScopedReplacements(sourceMes, { onRuleHit: (hit) => programHits.push(hit) });
 
     if (typeof msg.mes === 'string') {
         const currentSwipeIndex = Array.isArray(msg.swipes) ? Number(msg.swipe_id) : -1;
@@ -132,9 +109,25 @@ export function cleanseMessageDataAtIndex(index, options = {}) {
         }
     }
 
-    const { metadataChanged } = syncMessageDiffMetadata(msg, sourceMes, msg.mes);
+    // 显式重新净化同步当前 swipe；display_text 交给宿主正则重写，插件不删第三方显示稿。
+    if (options.explicitRecleanse === true) syncCurrentSwipeExtra(msg);
+
+    // 显式重新净化默认只更新 programMes，保留最初的原文基线。
+    // 如果当前正文已被手动编辑，就用手改后的当前正文建立本次对比基线，
+    // 否则透视弹窗无法展示这次真正发生的文本变化。
+    const explicit = options.explicitRecleanse === true;
+    const previousMeta = explicit ? getMessageDiffMeta(msg) : null;
+    const manualEditBaseline = explicit && previousMeta && currentMes !== previousMeta.originalMes;
+    const metadataChanged = manualEditBaseline
+        ? writeMessageDiffProgram(msg, getMessageDiffBranchKey(msg), currentMes, msg.mes)
+        : explicit
+            ? (setMessageDiffProgramMes(msg, msg.mes, getMessageDiffBranchKey(msg), { clearAiStage: options.clearAiStage === true })
+                || syncMessageDiffMetadata(msg, sourceMes, msg.mes).metadataChanged)
+            : syncMessageDiffMetadata(msg, sourceMes, msg.mes).metadataChanged;
+    // 流式帧路径没有本地命中（替换发生在流式模块里），传 null 让痕迹层回退重算。
+    const traceChanged = recordRuleHitTrace(msg, sourceMes, streamingFrame ? null : programHits);
     maintainDiffRetention();
-    if (metadataChanged) changed = true;
+    if (metadataChanged || traceChanged) changed = true;
     refreshDiffViewer(index);
 
     if (changed) markHostChatDirtyFromIndex(index);

@@ -1,10 +1,11 @@
 {
-    "display_name": "屏蔽词净化助手 AI 改写版",
+    "display_name": "词汇映射",
     "loading_order": 110,
     "js": "index.js",
     "css": "style.css",
     "author": "Veridis",
-    "version": "3.5.0-fix.37",
+    "homePage": "https://github.com/The-Veridis-Lion/Veridis-Rewrite",
+    "version": "3.6.3",
     "description": "在关键词净化基础上增加可选 OpenAI 兼容局部改写。",
-    "update_note": "修复37：前文透视按正文顺序以琥珀色标记 AI 未修改片段；补充引用后动作移位与解释回抄检查。无新增模型重试。"
+    "update_note": "3.6.3：沿用原安装仓库和当前分支更新；已撤回改写弹窗改为两行卡片直接显示原文，查看片段就地展开不跳转，新增取消撤回；浅色主题重新配色；净化对比与深度清理新增逐句显示范围。"
 }

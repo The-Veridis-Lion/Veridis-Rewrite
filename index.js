@@ -1,36 +1,31 @@
 import * as extensionsModule from "../../../extensions.js";
-import * as scriptModule from "../../../../script.js";
 import * as hostLibraries from "../../../../lib.js";
+import * as scriptModule from "../../../../script.js";
 import { saveSettingsDebounced, eventSource, event_types, chat } from "../../../../script.js";
 import { user_avatar } from "../../../personas.js";
-import { world_info, worldInfoCache } from "../../../world-info.js";
+import { world_info, worldInfoCache, world_names, showWorldEditor } from "../../../world-info.js";
 import { applyStreamFadeIn } from "../../../util/stream-fadein.js";
 
-import { aiRewritePromptProtocolVersion, defaultAiRewriteSettings, defaultSettings, extensionName, modifiedExtensionName, legacyExtensionName, normalizeAiSamplingSettings, normalizeDiffTrackedMessageLimit } from './src/settings/defaults.js';
+import { extensionName } from './src/settings/defaults.js';
 import { initAppContext } from './src/host/appContext.js';
-import { markRulesDataDirty } from './src/rules/state.js';
 import { logger } from './src/log.js';
 import { bindEvents } from './src/events.js';
 import { initRealtimeInterceptor } from './src/host/lifecycleEvents.js';
 import { setupUI } from './src/ui/shell.js';
 import { updateToolbarUI } from './src/presets/view.js';
-import { applyCharacterPresetBinding } from './src/presets/application.js';
+import { applyCharacterPresetBinding, syncActivePresetSnapshot } from './src/presets/application.js';
+import { setActivePresetSyncHook } from './src/rules/state.js';
 import { showRiskConfirmModal } from './src/ui/notifications.js';
-import { cleanupInvalidPresetBindings } from './src/presets/bindings.js';
 import { performGlobalChatMaintenance } from './src/chat/cleanse.js';
-import { buildPresetEntry, getCurrentPresetAiRewriteSettings, getPresetAiRewriteSettings, getPresetRules } from './src/presets/model.js';
-import { normalizeRuleActivationSafety } from './src/rules/model.js';
-import { mergeScopeTagsWithBuiltins, normalizeOptionalXmlTagNameInput, normalizeScopeTagBuiltinDismissedList, normalizeScopeTagCollapsedGroupList, normalizeScopeTagGroupList } from './src/scope/model.js';
 import { isTauriTavernHost, waitForTauriTavernReady } from './src/integrations/tauriTavern.js';
 import { isBaiBaiToolkitInstalled } from './src/integrations/baiBai.js';
 import { isLoreFrameInstalled } from './src/integrations/loreFrame.js';
-import { normalizeZhVariantSettings, restoreZhDictionaryPackageFromCache } from './src/zh/dictionary.js';
-import { createDefaultSettings, ensureSettingsShape, maybeCopyLegacySettings, maybeImportModifiedSettingsIntoSharedNamespace, migrateOldData, needsCustomGlobalPromptMigrationConfirmation, resolveCustomGlobalPromptMigration } from './src/settings/migration.js';
+import { createDefaultSettings, ensureSettingsShape, maybeCopyLegacySettings, maybeImportModifiedSettingsIntoSharedNamespace, migrateOldData, needsPromptMigrationConfirm, resolveCustomGlobalPromptMigration } from './src/settings/migration.js';
 import { syncComposerButtonScript } from './src/aiRewrite/composerButton.js';
 import { readExtensionManifest } from './src/host/extensionManifest.js';
 import { resolveExtensionIdentity } from './src/host/extensionIdentity.js';
 import { collectInstalledEnabledExtensions, getEnabledExtensionExternalIds } from './src/feedback/payload.js';
-import { bindUpdateStatusEvents, initializeUpdateStatus, loadLocalUpdateVersion } from './src/update/status.js';
+import { autoCheckForUpdates, bindUpdateStatusEvents, initializeUpdateStatus } from './src/update/status.js';
 
 const { extension_settings, getContext: getSillyTavernContext } = extensionsModule;
 const { externalId: veridisExternalId, folderName: veridisExtensionFolderName, templateDirectory } = resolveExtensionIdentity(import.meta.url);
@@ -57,12 +52,12 @@ async function captureVeridisCommit() {
     try {
         const response = await fetch('/api/extensions/version', {
             method: 'POST',
-            signal: controller.signal,
             headers: getRequestHeaders(),
             body: JSON.stringify({
                 extensionName: veridisExtensionFolderName,
                 global: extensionsModule.extensionTypes[veridisExternalId] === 'global',
             }),
+            signal: controller.signal,
         });
         if (!response.ok) return null;
 
@@ -71,7 +66,7 @@ async function captureVeridisCommit() {
         if (currentCommitHash.length >= 7) veridisCommit = currentCommitHash.slice(0, 7);
         return versionInfo;
     } catch {
-        // Feedback reports an unavailable commit without affecting the running extension.
+        // 反馈上报在提交不可用时不会影响正在运行的扩展。
         return null;
     } finally {
         clearTimeout(timeout);
@@ -79,6 +74,35 @@ async function captureVeridisCommit() {
 }
 
 const readHostExtensionManifest = (externalId) => readExtensionManifest(externalId, extensionsModule.getExtensionManifest);
+
+/**
+ * 深度清理写回世界书后，酒馆世界书编辑器仍持有应用前的旧对象。
+ * 仅替换 worldInfoCache 的引用会让「编辑器画面」与「缓存/扫描」分家，
+ * 导致用户基于旧画面修改时深度清理扫不到最新内容。
+ * 这里就地同步旧对象与已渲染的文本框，保持引用不变，三方内容一致。
+ */
+function setWorldInfoCacheAndSyncEditor(name, data) {
+    const previous = Map.prototype.get.call(worldInfoCache, name);
+    worldInfoCache.set(name, data);
+    if (!previous || previous === data || !previous.entries || !data?.entries) return;
+    let changed = false;
+    for (const [entryKey, entry] of Object.entries(data.entries)) {
+        const live = previous.entries[entryKey];
+        if (!live || live.content === entry?.content) continue;
+        changed = true;
+        const before = live.content;
+        live.content = entry.content;
+        const textarea = document.querySelector(`#world_entry_content_${entryKey}`);
+        if (textarea && textarea.value === before) textarea.value = entry.content;
+    }
+    // 兜底：编辑器正打开时，用酒馆官方入口重绘，确保画面与缓存一致
+    if (changed) {
+        const popup = document.querySelector('#WorldInfo');
+        if (popup && (popup.offsetWidth || popup.offsetHeight)) {
+            Promise.resolve(showWorldEditor(name)).catch(() => {});
+        }
+    }
+}
 
 initAppContext({
     createEventSourceStream: async () => {
@@ -98,7 +122,8 @@ initAppContext({
     applyStreamFadeIn,
     markWindowedChatDirtyFromIndex: scriptModule.markWindowedChatDirtyFromIndex,
     getWorldInfoState: () => world_info,
-    setWorldInfoCache: (name, data) => worldInfoCache.set(name, data),
+    getWorldInfoNames: () => (Array.isArray(world_names) ? [...world_names] : []),
+    setWorldInfoCache: setWorldInfoCacheAndSyncEditor,
     getCurrentPersonaIdentity: () => user_avatar,
     veridisExternalId,
     veridisExtensionFolderName,
@@ -139,6 +164,9 @@ initAppContext({
     },
 });
 
+// 规则/AI 改动落盘即写回当前预设快照，切换/关闭预设不再弹「未保存」确认。
+setActivePresetSyncHook(syncActivePresetSnapshot);
+
 jQuery(() => {
     if (isBooted) return;
     extension_settings[extensionName] = extension_settings[extensionName] || createDefaultSettings();
@@ -152,34 +180,32 @@ jQuery(() => {
         if (isBooted) return;
         isBooted = true;
         await waitForTauriTavernReady();
-        logger.info('[屏蔽词净化助手] 启动初始化开始...');
-        if (isTauriTavernHost()) logger.info('[屏蔽词净化助手] 已启用 TauriTavern 兼容层');
-        if (isBaiBaiToolkitInstalled()) logger.info('[屏蔽词净化助手] 已启用柏宝箱兼容层');
-        if (isLoreFrameInstalled()) logger.info('[屏蔽词净化助手] 已启用 LoreFrame 兼容层');
+        logger.info('[词汇映射] 启动初始化开始...');
+        if (isTauriTavernHost()) logger.info('[词汇映射] 已启用 TauriTavern 兼容层');
+        if (isBaiBaiToolkitInstalled()) logger.info('[词汇映射] 已启用柏宝箱兼容层');
+        if (isLoreFrameInstalled()) logger.info('[词汇映射] 已启用 LoreFrame 兼容层');
         await setupUI(extensionsModule.renderExtensionTemplateAsync, templateDirectory);
         const aiRewrite = extension_settings[extensionName].aiRewrite;
-        if (needsCustomGlobalPromptMigrationConfirmation(aiRewrite)) {
-            const accepted = await showRiskConfirmModal('【屏蔽词净化助手 AI 改写版】的全局提示词写法已经更新。检测到你当前使用的是自定义提示词，是否应用新版默认全局提示词？');
+        if (needsPromptMigrationConfirm(aiRewrite)) {
+            const accepted = await showRiskConfirmModal('【词汇映射】的全局提示词写法已经更新。检测到你当前使用的是自定义提示词，是否应用新版默认全局提示词？');
             resolveCustomGlobalPromptMigration(aiRewrite, accepted);
             saveSettingsDebounced();
         }
         bindEvents();
-        await loadLocalUpdateVersion();
-        bindUpdateStatusEvents(async () => {
-            const versionInfo = await captureVeridisCommit();
-            await initializeUpdateStatus({
-                versionInfo,
-                isGlobal: extensionsModule.extensionTypes[veridisExternalId] === 'global',
-            });
-        });
+        bindUpdateStatusEvents();
         syncComposerButtonScript(extension_settings[extensionName].showComposerAiRewriteButton);
         initRealtimeInterceptor();
         updateToolbarUI();
         applyCharacterPresetBinding(true);
         performGlobalChatMaintenance();
-        logger.info('[屏蔽词净化助手] 启动初始化完成');
-        // The host already checks extension updates. Do not occupy another same-origin
-        // connection with a potentially slow Git lookup while chat/memory is loading.
+        logger.info('[词汇映射] 启动初始化完成');
+        // 版本检查与反馈共用酒馆返回的安装信息。
+        // 初始化完成后立刻做一次自动检查：酒馆启动即检查，不依赖打开工具页或刷新网页。
+        // 工具页入口仍保留调用，但 autoCheckForUpdates 按会话去重，不会重复请求。
+        void initializeUpdateStatus({
+            readVersionInfo: captureVeridisCommit,
+            isGlobal: extensionsModule.extensionTypes[veridisExternalId] === 'global',
+        }).then(() => autoCheckForUpdates());
     };
 
     if (typeof eventSource !== 'undefined' && event_types.APP_READY) {

@@ -1,5 +1,5 @@
 import { getMessageDiffMeta, isMessageDiffReverted, writeMessageDiffAiStage } from './messageMeta.js';
-import { getMessageDiffBranchKey, commitCurrentMessageText, clearMessageDisplayText, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
+import { getMessageDiffBranchKey, commitCurrentMessageText, syncCurrentSwipeExtra } from '../chat/messageBranch.js';
 
 export function captureFragmentEdit(chat, msg, section, change) {
     const meta = getMessageDiffMeta(msg);
@@ -25,7 +25,6 @@ export function applyFragmentEdit(chat, draft, value) {
     if (!commitCurrentMessageText(msg, next, branch).ok) return false;
     // Keep original and AI provenance; user edits become the final stage.
     writeMessageDiffAiStage(msg, branch, meta.originalMes, meta.aiMes, next, meta.aiUnchanged);
-    clearMessageDisplayText(msg);
     syncCurrentSwipeExtra(msg);
     return true;
 }

@@ -1,9 +1,9 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { getMessageDomNode, resolveMessageIndexFromDomNode, isTrackableMessageDomNode } from '../dom/message.js';
-import { isAssistantMessage, getLatestTrackableDiffIndices } from './tracking.js';
+import { isAssistantMessage, getLatestTrackableDiffIndices, shouldShowDiffEntry } from './tracking.js';
+import { ensureDiffIcon, placeBottomDiffButton } from './bottomEntryPlacement.js';
 
-// Owns only live Diff-button DOM projection; visibility comes from tracking and settings.
 export function ensureMessageDiffButton(index, messageNode) {
     if (!messageNode || !Number.isInteger(index) || index < 0) return;
     const { chat } = getAppContext();
@@ -21,10 +21,9 @@ export function ensureMessageDiffButton(index, messageNode) {
     }
 
     const { extension_settings } = getAppContext();
-    const isEnabled = extension_settings[extensionName]?.enableVisualDiff !== false;
     const isTopInExtra = extension_settings[extensionName]?.diffButtonInExtraMenu === true;
     const showBottomButton = extension_settings[extensionName]?.showBottomDiffButton !== false;
-    const shouldShow = isEnabled && getLatestTrackableDiffIndices().includes(index);
+    const shouldShow = shouldShowDiffEntry(index);
 
     const buttonArea = messageNode.querySelector('.mes_buttons');
     if (buttonArea) {
@@ -41,8 +40,9 @@ export function ensureMessageDiffButton(index, messageNode) {
             if (existing) existing.remove();
         } else if (!existing) {
             const button = document.createElement('div');
-            button.className = 'mes_button blai-diff-btn blai-diff-btn-top fa-solid fa-clock-rotate-left interactable';
-            button.title = '溯源净化前文';
+            button.className = 'mes_button blai-diff-btn blai-diff-btn-top interactable';
+            ensureDiffIcon(button);
+            button.title = '查看净化对比';
             button.setAttribute('data-index', String(index));
             button.setAttribute('tabindex', '0');
             button.setAttribute('role', 'button');
@@ -60,24 +60,24 @@ export function ensureMessageDiffButton(index, messageNode) {
     }
 
     const swipeBlock = messageNode.querySelector('.swipeRightBlock');
-    if (swipeBlock) {
-        const parent = swipeBlock.parentNode;
-        const existingBottom = parent?.querySelector('.blai-diff-btn-bottom');
+    if (!swipeBlock) return;
 
-        if (!shouldShow || !showBottomButton) {
-            if (existingBottom) existingBottom.remove();
-        } else if (!existingBottom && parent) {
-            const btnBottom = document.createElement('div');
-            btnBottom.className = 'blai-diff-btn blai-diff-btn-bottom fa-solid fa-clock-rotate-left interactable';
-            btnBottom.title = '溯源净化前文 (尾部触发)';
-            btnBottom.setAttribute('data-index', String(index));
-            btnBottom.setAttribute('tabindex', '0');
-            btnBottom.setAttribute('role', 'button');
-            parent.insertBefore(btnBottom, swipeBlock);
-        } else if (existingBottom) {
-            existingBottom.setAttribute('data-index', String(index));
-        }
-    }
+    const contentBlock = messageNode.querySelector('.mes_block') || messageNode;
+    const row = contentBlock.querySelector(':scope > .blai-diff-bottom-row');
+    const existingBottom = row?.querySelector('.blai-diff-btn-bottom')
+        || messageNode.querySelector('.blai-diff-btn-bottom');
+
+    // 同排 / 独立行 / 移除三态与绝对偏移统一由定位模块维护。
+    placeBottomDiffButton({
+        messageNode,
+        contentBlock,
+        swipeBlock,
+        index,
+        shouldShow,
+        showBottomButton,
+        existingBottom,
+        row,
+    });
 }
 
 function cleanupStrayDiffButtons(trackedSet) {
@@ -86,6 +86,9 @@ function cleanupStrayDiffButtons(trackedSet) {
         const mesNode = button.closest('.mes');
         const nodeIndex = resolveMessageIndexFromDomNode(mesNode);
         if (!trackedSet.has(index) || nodeIndex !== index || !isTrackableMessageDomNode(mesNode)) button.remove();
+    });
+    document.querySelectorAll('.blai-diff-bottom-row').forEach((row) => {
+        if (!row.querySelector('.blai-diff-btn-bottom')) row.remove();
     });
 }
 

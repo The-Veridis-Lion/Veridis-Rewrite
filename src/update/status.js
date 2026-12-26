@@ -1,13 +1,29 @@
-// Owns Veridis update-status derivation and its Tools/Feedback projections.
+// 负责 Veridis 版本检查、更新对话框与更新入口；启动即自动检查一次，用户也可在工具页手动检查。
 import { getAppContext } from '../host/appContext.js';
 import { logger } from '../log.js';
-
-let localManifest = null;
-let installedSource = null;
+import { showConfirmModal, showToast } from '../ui/notifications.js';
 
 let updateState = null;
-let updateInFlight = false;
+let localVersion = '';
+let updateContext = {};
 let checkInFlight = false;
+let updateInFlight = false;
+let statusMessage = '';
+let updateError = '';
+// 自动检查本次页面会话只做一次：成功、失败、手动检查过都算做过，不重复、不重试。
+let autoCheckDone = false;
+
+export function compareBuildVersions(left, right) {
+    const parse = value => String(value).match(/^(\d+)\.(\d+)(?:\.(\d+))?(?:-fix\.(\d+))?$/);
+    const a = parse(left);
+    const b = parse(right);
+    if (!a || !b) return null;
+    for (let i = 1; i <= 4; i++) {
+        const difference = Number(a[i] || 0) - Number(b[i] || 0);
+        if (difference) return Math.sign(difference);
+    }
+    return 0;
+}
 
 function makeElement(tagName, className, text = '') {
     const element = document.createElement(tagName);
@@ -24,7 +40,7 @@ function appendStatusRow(container, version, status, statusClass = '') {
     const row = makeElement('div', 'blai-tools-version-status-row');
     const current = makeElement('div', 'blai-tools-version-current');
     current.append(makeElement('span', 'blai-tools-version-label', '当前版本'));
-    current.append(makeElement('strong', 'blai-tools-version-value', `v${version}`));
+    current.append(makeElement('strong', 'blai-tools-version-value', version ? `v${version}` : '—'));
     row.append(current);
     row.append(makeElement('p', `blai-tools-version-status ${statusClass}`.trim(), status));
     container.append(row);
@@ -42,64 +58,87 @@ function appendReleaseNotes(container, note) {
     appendReleaseItems(container, releaseNoteItems(note));
 }
 
-function appendUpdateAction(container) {
-    const action = makeElement('button', 'blai-tools-version-update-action', '更新并刷新');
-    action.type = 'button';
-    action.dataset.updateAction = 'update';
-    container.append(action);
-    const error = makeElement('p', 'blai-tools-version-error');
-    error.id = 'blai-tools-version-error';
-    error.hidden = true;
-    container.append(error);
+function resolveStatus() {
+    if (updateInFlight) return '正在更新…';
+    if (checkInFlight) return '正在检查更新…';
+    if (statusMessage) return statusMessage;
+    if (updateState?.kind === 'latest') return '已是最新版本';
+    if (updateState?.kind === 'formal') return `检测到新版本 v${updateState.remoteVersion}`;
+    if (updateState) return '检测到修复更新';
+    return '点击检查更新获取版本信息';
 }
 
-function projectToolsVersion(message = '正在检查版本信息…') {
+function appendCheckAction(container) {
+    const action = makeElement('button', 'blai-tools-version-check-action', checkInFlight ? '检查中…' : updateInFlight ? '更新中…' : '检查更新');
+    action.type = 'button';
+    action.dataset.updateAction = 'check';
+    action.disabled = checkInFlight || updateInFlight;
+    container.append(action);
+}
+
+function projectToolsVersion() {
     const content = document.getElementById('blai-tools-version-content');
     if (!content) return;
     content.replaceChildren();
 
-    if (!updateState) {
-        if (localManifest?.version) appendStatusRow(content, localManifest.version, message);
-        else content.append(makeElement('p', 'blai-tools-version-status', message));
-        if (installedSource) content.append(makeElement('p', 'blai-tools-version-status', `更新来源：${installedSource.repository} · ${installedSource.branch}`));
-        return;
-    }
-
     const details = makeElement('div', 'blai-tools-version-details');
     const body = makeElement('div', 'blai-tools-version-body');
-    if (updateState.kind === 'latest') {
-        appendStatusRow(details, updateState.localVersion, '已是最新版本', 'is-latest');
+    const statusClass = updateState?.kind === 'latest' ? 'is-latest' : updateState ? 'is-update' : '';
+    appendStatusRow(details, localVersion, resolveStatus(), statusClass);
+    if (updateState) {
+        const { repository, branch } = updateState.source;
+        details.append(makeElement('p', 'blai-tools-version-status', `更新来源：${repository} · ${branch}`));
         appendReleaseNotes(body, updateState.updateNote);
-    } else {
-        if (updateState.kind === 'formal') {
-            appendStatusRow(details, updateState.localVersion, `检测到新版本 v${updateState.remoteVersion}`, 'is-update');
-            appendReleaseNotes(body, updateState.updateNote);
-        } else {
-            appendStatusRow(details, updateState.localVersion, '检测到小型修复更新', 'is-update');
-            appendReleaseNotes(body, updateState.updateNote);
-        }
-        appendUpdateAction(body);
     }
-
-    if (installedSource) details.append(makeElement('p', 'blai-tools-version-status', `更新来源：${installedSource.repository} · ${installedSource.branch}`));
+    appendCheckAction(body);
     details.append(body);
     content.append(details);
+
+    const error = makeElement('p', 'blai-tools-version-error', updateError);
+    error.id = 'blai-tools-version-error';
+    error.hidden = !updateError;
+    content.append(error);
 }
 
 export function projectFeedbackUpdateWarning() {
     const form = document.getElementById('blai-feedback-form');
-    if (!form) return;
-    form.querySelector('.blai-feedback-update-warning')?.remove();
+    // 表单常驻右侧栏，提示块跟着表单走；不再往日志内容区插入。
+    const content = form?.parentElement;
+    if (!form || !content) return;
+    content.querySelector('.blai-feedback-update-warning')?.remove();
     if (!updateState || updateState.kind === 'latest') return;
 
-    const warning = makeElement('p', 'blai-feedback-update-warning', '当前版本不是最新版本哦。建议先更新到最新版，如果问题仍然存在，再来反馈哦～');
+    const warning = makeElement('p', 'blai-feedback-update-warning', '请先更新插件，再提交反馈。');
     warning.setAttribute('role', 'note');
-    form.prepend(warning);
+    content.insertBefore(warning, form);
+}
+
+function projectNewBadge() {
+    const hasUpdate = Boolean(updateState && updateState.kind !== 'latest');
+    const title = document.getElementById('blai-tools-version-title');
+    if (title) {
+        let badge = title.querySelector('.blai-tools-version-new');
+        if (!badge) {
+            badge = makeElement('span', 'blai-tools-version-new', 'New!');
+            title.append(badge);
+        }
+        badge.hidden = !hasUpdate;
+    }
+    document.querySelectorAll('#blai-purifier-popup [data-page-target="tools"]').forEach((button) => {
+        let dot = button.querySelector('.blai-tools-update-dot');
+        if (!dot) {
+            dot = makeElement('span', 'blai-tools-update-dot');
+            dot.setAttribute('aria-hidden', 'true');
+            button.append(dot);
+        }
+        dot.hidden = !hasUpdate;
+    });
 }
 
 function projectUpdateSurfaces() {
     projectToolsVersion();
     projectFeedbackUpdateWarning();
+    projectNewBadge();
 }
 
 async function readRemoteJson(url, options = {}) {
@@ -116,100 +155,146 @@ async function readRemoteJson(url, options = {}) {
 
 export function resolveUpdateSource(versionInfo) {
     const remote = String(versionInfo?.remoteUrl || '').trim();
-    const match = remote.match(/^(?:https:\/\/github\.com\/|git@github\.com:)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
+    const match = remote.match(/^(?:https:\/\/(?:[\w.-]+@)?github\.com\/|git@github\.com:)([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i);
     const branch = String(versionInfo?.currentBranchName || '').replace(/^refs\/heads\//, '').trim();
-    if (!match || !branch || branch === 'HEAD' || /[\s~^:?*\[\]\\]/.test(branch) || branch.includes('..')) return null;
+    if (!match || !branch || branch.startsWith('/') || branch.endsWith('/') || branch.includes('//') || branch === 'HEAD' || /[\s~^:?*\[\]\\]/.test(branch) || branch.includes('..')) return null;
     return { repository: `${match[1]}/${match[2]}`, branch };
 }
 
-export async function loadLocalUpdateVersion() {
-    const app = getAppContext();
-    if (typeof app.readExtensionManifest !== 'function') return;
-    try { localManifest = await app.readExtensionManifest(app.veridisExternalId); }
-    catch (error) { logger.warn('[Veridis Update] Local manifest unavailable.', error); }
-}
-
-// Local fix builds may be newer than their Git checkout. Do not offer a downgrade.
-export function compareBuildVersions(left, right) {
-    const parse = value => String(value).match(/^(\d+)\.(\d+)(?:\.(\d+))?(?:-fix\.(\d+))?$/);
-    const a = parse(left), b = parse(right);
-    if (!a || !b) return null;
-    for (let i=1;i<=4;i++) {
-        const difference=Number(a[i] || 0)-Number(b[i] || 0);
-        if(difference) return Math.sign(difference);
-    }
-    return 0;
-}
-
-export async function initializeUpdateStatus({ versionInfo, isGlobal } = {}) {
+export async function initializeUpdateStatus({ readVersionInfo, isGlobal } = {}) {
     updateState = null;
-    projectFeedbackUpdateWarning();
-    installedSource = resolveUpdateSource(versionInfo);
-    await loadLocalUpdateVersion();
-    const localVersion = String(localManifest?.version || '').trim();
-    if (!localVersion || !installedSource) {
-        projectToolsVersion('无法确认安装仓库或分支；请在宿主扩展管理中检查，不自动切换来源。');
-        projectFeedbackUpdateWarning();
-        return;
-    }
-    projectToolsVersion('正在检查当前安装分支…');
+    autoCheckDone = false;
+    updateContext = { readVersionInfo, isGlobal: isGlobal === true };
+    checkInFlight = false;
+    updateInFlight = false;
+    statusMessage = '';
+    updateError = '';
+    localVersion = '';
+
+    // 先无条件投影：检查更新按钮不依赖清单读取或任何网络请求。
+    // 即使本地清单读取失败/挂起，版本区也能立刻用，不会停在模板占位文字。
+    projectUpdateSurfaces();
+
+    const appContext = getAppContext();
     try {
-        const {repository,branch}=installedSource;
-        const ref=branch.split('/').map(encodeURIComponent).join('/');
-        const remoteManifest=await readRemoteJson(`https://raw.githubusercontent.com/${repository}/${ref}/manifest.json`);
-        const remoteVersion=String(remoteManifest?.version || '').trim();
-        const comparison=compareBuildVersions(localVersion,remoteVersion);
-        if (!remoteVersion || (comparison === null && localVersion !== remoteVersion)) {
-            projectToolsVersion('已读取分支信息，但版本号无法可靠比较；不自动更新。');return;
-        }
-        if (comparison > 0) {
-            projectToolsVersion(`本地修复版本高于分支版本 v${remoteVersion}，不进行降级。`);return;
-        }
-        const current=String(versionInfo?.currentCommitHash || '');
-        let remote=String(versionInfo?.remoteCommitHash || '');
-        if (!/^[0-9a-f]{40}$/i.test(remote)) {
-            const result=await readRemoteJson(`https://api.github.com/repos/${repository}/git/ref/heads/${ref}`,{headers:{Accept:'application/vnd.github+json'}});
-            remote=String(result.object?.sha || '');
-        }
-        if (!/^[0-9a-f]{40}$/i.test(current) || !/^[0-9a-f]{40}$/i.test(remote)) {
-            projectToolsVersion('已读取分支版本，但无法确认安装提交；不自动更新。');return;
-        }
-        updateState={kind:comparison<0?'formal':current===remote?'latest':'minor',localVersion,remoteVersion,
-            updateNote:String(remoteManifest.update_note || ''),isGlobal:isGlobal===true,
-            source:{...installedSource}};
+        const manifest = await appContext.readExtensionManifest(appContext.veridisExternalId);
+        localVersion = String(manifest?.version || '').trim();
+    } catch (error) {
+        statusMessage = '无法读取本地版本信息。';
+        logger.error('[Veridis Update] Failed to read the local manifest.', error);
+    }
+    projectUpdateSurfaces();
+}
+
+// 酒馆用 Git 判断当前分支是否落后。仅在有更新时读取同一来源的发布说明。
+export async function fetchUpdateState() {
+    const app = getAppContext();
+    const manifest = await app.readExtensionManifest(app.veridisExternalId);
+    const local = String(manifest?.version || '').trim();
+    const info = await updateContext.readVersionInfo();
+    const source = resolveUpdateSource(info);
+    const current = String(info?.currentCommitHash || '');
+    if (!local || !source || !current || typeof info.isUpToDate !== 'boolean') {
+        throw new Error('无法确认安装来源或分支，请在酒馆的扩展管理中检查更新。');
+    }
+    const state = { localVersion: local, source, current, isGlobal: updateContext.isGlobal };
+    if (info.isUpToDate) return { ...state, kind: 'latest', updateNote: manifest.update_note };
+
+    const ref = source.branch.split('/').map(encodeURIComponent).join('/');
+    const url = `https://raw.githubusercontent.com/${source.repository}/refs/heads/${ref}/manifest.json`;
+    const remoteManifest = await readRemoteJson(url);
+    const remote = String(remoteManifest?.version || '').trim();
+    const comparison = compareBuildVersions(local, remote);
+    if (comparison === null) throw new Error('无法比较版本，请在酒馆的扩展管理中检查更新。');
+    if (comparison > 0) throw new Error(`本地版本高于分支版本 v${remote}，不进行降级。`);
+    return { ...state, kind: comparison < 0 ? 'formal' : 'minor',
+        remoteVersion: remote, updateNote: String(remoteManifest.update_note || '').trim() };
+}
+
+export async function autoCheckForUpdates() {
+    if (autoCheckDone || checkInFlight || updateInFlight) return;
+    autoCheckDone = true;
+    try {
+        const result = await fetchUpdateState();
+        // 用户在后台请求期间发起的手动检查优先。
+        if (checkInFlight || updateState || statusMessage) return;
+        localVersion = result.localVersion;
+        updateState = result;
         projectUpdateSurfaces();
-    } catch(error) {
-        logger.warn('[Veridis Update] Current branch check failed.',error);
-        projectToolsVersion('当前分支检查失败，请稍后重试。');
+    } catch {
+        // 未联网或通过 ZIP 安装时，保留手动检查入口，不阻塞启动。
     }
 }
 
-async function updateAndReload() {
+async function checkForUpdates() {
+    if (checkInFlight || updateInFlight) return;
+    autoCheckDone = true;
+    checkInFlight = true;
+    updateState = null;
+    statusMessage = '';
+    updateError = '';
+    projectToolsVersion();
+
+    try {
+        const result = await fetchUpdateState();
+        localVersion = result.localVersion;
+        updateState = result;
+        projectUpdateSurfaces();
+        if (result.kind === 'latest') {
+            showToast('已是最新版本', undefined, 'success');
+            return;
+        }
+
+        const note = result.updateNote;
+        const lines = [
+            `当前版本 v${result.localVersion}`,
+            result.kind === 'formal' ? `最新版本 v${result.remoteVersion}` : '远端有新的修复提交',
+        ];
+        if (note) lines.push('', '更新说明', note);
+        const confirmed = await showConfirmModal(lines.join('\n'), {
+            title: result.kind === 'formal' ? `发现新版本 v${result.remoteVersion}` : '发现修复更新',
+            okText: '更新并刷新',
+            cancelText: '稍后',
+        });
+        if (confirmed) await updateAndReload();
+    } catch (error) {
+        logger.error('[Veridis Update] Failed to check for updates.', error);
+        statusMessage = error.message?.startsWith('无法') || error.message?.startsWith('本地版本')
+            ? error.message : '暂时无法连接更新源，请稍后重试。';
+        projectUpdateSurfaces();
+        showToast(statusMessage, undefined, 'error');
+    } finally {
+        checkInFlight = false;
+        projectToolsVersion();
+    }
+}
+
+export async function updateAndReload() {
     if (updateInFlight || !updateState || updateState.kind === 'latest') return;
     const context = getAppContext().getSillyTavernContext?.();
     const extensionFolderName = getAppContext().veridisExtensionFolderName;
     const getRequestHeaders = context?.getRequestHeaders;
-    const $button = $('#blai-tools-version-section [data-update-action="update"]');
     if (typeof getRequestHeaders !== 'function') {
-        const error = new Error('SillyTavern request headers are unavailable.');
-        logger.error('[Veridis Update] Extension update failed.', error);
-        $('#blai-tools-version-error').text(error.message).prop('hidden', false);
+        updateError = '无法获取酒馆请求凭据，请稍后重试。';
+        projectToolsVersion();
         return;
     }
 
     updateInFlight = true;
-    $button.prop('disabled', true).text('正在更新…');
+    updateError = '';
+    projectToolsVersion();
     try {
-        // Verify the source again in case the host switched branches since the check.
-        const versionResponse=await fetch('/api/extensions/version', {
-            method:'POST',headers:getRequestHeaders(),
-            body:JSON.stringify({extensionName:extensionFolderName,global:updateState.isGlobal}),
-        });
-        if(!versionResponse.ok) throw new Error('无法确认当前安装分支，未执行更新。');
-        const currentSource=resolveUpdateSource(await versionResponse.json());
-        if(!currentSource || currentSource.repository!==updateState.source.repository || currentSource.branch!==updateState.source.branch)
-            throw new Error('安装来源已变化，请重新检查版本。');
-        // The host updates the existing checkout. Never switch to another branch.
+        const info = await updateContext.readVersionInfo();
+        const current = resolveUpdateSource(info);
+        const { source } = updateState;
+        if (!current || current.repository !== source.repository || current.branch !== source.branch
+            || info.currentCommitHash !== updateState.current || info.isUpToDate !== false) {
+            updateError = '安装来源或版本已变化，请重新检查更新。';
+            updateState = null;
+            projectUpdateSurfaces();
+            return;
+        }
+        // 只拉取当前安装分支，保持原有远程地址和浅克隆。
         const response = await fetch('/api/extensions/update', {
             method: 'POST',
             headers: getRequestHeaders(),
@@ -220,39 +305,13 @@ async function updateAndReload() {
         globalThis.location.reload();
     } catch (error) {
         logger.error('[Veridis Update] Extension update failed.', error);
-        $('#blai-tools-version-error').text(error instanceof Error ? error.message : String(error)).prop('hidden', false);
-        $button.prop('disabled', false).text('更新并刷新');
+        updateError = '更新失败，请在酒馆的扩展管理中检查网络、权限和本地改动。';
+    } finally {
         updateInFlight = false;
+        projectToolsVersion();
     }
 }
 
-export function bindUpdateStatusEvents(checkForUpdates) {
-    const appendCheckButton = () => {
-        const content = document.getElementById('blai-tools-version-content');
-        if (!content || content.querySelector('[data-update-action="check"]')) return;
-        const button = makeElement('button', 'blai-tools-version-update-action', '检查版本');
-        button.type = 'button';
-        button.dataset.updateAction = 'check';
-        content.append(button);
-    };
-    projectToolsVersion('需要时点击检查版本。');
-    appendCheckButton();
-    $(document).off('click', '#blai-tools-version-section [data-update-action="check"]').on('click', '#blai-tools-version-section [data-update-action="check"]', async function () {
-        if (checkInFlight || updateInFlight || typeof checkForUpdates !== 'function') return;
-        checkInFlight = true;
-        this.disabled = true;
-        this.textContent = '正在检查…';
-        try {
-            await checkForUpdates();
-        } catch (error) {
-            logger.warn('[Veridis Update] Version check failed.', error);
-            projectToolsVersion('暂时无法确认版本状态。');
-        } finally {
-            checkInFlight = false;
-            this.disabled = false;
-            this.textContent = '检查版本';
-            appendCheckButton();
-        }
-    });
-    $(document).off('click', '#blai-tools-version-section [data-update-action="update"]').on('click', '#blai-tools-version-section [data-update-action="update"]', updateAndReload);
+export function bindUpdateStatusEvents() {
+    $(document).off('click', '#blai-tools-version-section [data-update-action="check"]').on('click', '#blai-tools-version-section [data-update-action="check"]', checkForUpdates);
 }

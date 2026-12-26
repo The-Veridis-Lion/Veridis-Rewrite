@@ -132,6 +132,6 @@ test('helper streaming abort still stops only this rewrite generation', async ()
 test('Deep Clean forwards its frozen streaming option to the same proxy path', async () => {
     respond(chunk('{}') + finish);
     const run = { input: { preset: { aiRewrite: {} }, aiConnection: settings, processingSemantics: {} },
-        contentItems: [], programProposedResults: [], aiRequestPlan: { requests: [{ requestItems: [] }] } };
+        contentItems: [], programProposedResults: [], aiRequestPlan: { requests: [{ requestItems: [{ itemIndex: 0, requestSource: "示例", rewriteItems: [{ id: "item-0-hit-1", text: "示例", start: 0, end: 2, matches: [] }] }] }] } };
     await executeDeepCleanAiRequests(run); assert.equal(body.stream, true); assert.equal(parserLoads, 1);
 });
