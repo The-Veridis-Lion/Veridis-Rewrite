@@ -2,8 +2,8 @@
 // It does not use a browser, host source fixtures, or chat writes.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
 import { installGlobals } from './helpers/globals.mjs';
+import { readStyle } from './helpers/markup.mjs';
 import { bindHostLifecycleEvents } from '../src/host/lifecycleEvents.js';
 import { initDomObserver } from '../src/dom/observer.js';
 import { isAllowedChatInputElement } from '../src/dom/protection.js';
@@ -372,6 +372,35 @@ test('a 1 → 3 → 1 Diff window keeps standalone rows inside older replies and
     assert.equal(latest.querySelector('.blai-diff-btn-bottom'), anchored);
 });
 
+test('mobile replies reserve space below the text only while the clock sits beside Swipe', t => {
+    const { fixture, settings } = installLiveChat(t);
+    const { messageNode, contentBlock, arrow, counter } = fixture;
+    const mobile = readStyle('diff').split(/@media\s*\(max-width:\s*1000px\)/u)[1]?.split('@media')[0] ?? '';
+    const selector = '.mes:has(> .blai-diff-btn-bottom) > .mes_block::after';
+    const reserve = mobile.split(selector)[1]?.split('}')[0] ?? '';
+    assert.match(reserve, /content:\s*""/u);
+    assert.match(reserve, /display:\s*block/u);
+    const height = reserve.match(/height:\s*calc\(([^;]+)\)/u)?.[1] ?? '';
+    assert.ok(height.includes('var(--swipeCounterHeight, 15px)'));
+    assert.ok(height.includes('var(--swipeCounterMargin, 5px)'));
+    assert.ok(height.includes('max(32px, 2em)'));
+
+    const hasAnchoredClock = () => messageNode.querySelector(':scope > .blai-diff-btn-bottom') !== null;
+    injectDiffButtons();
+    assert.equal(hasAnchoredClock(), true);
+    arrow.hidden = counter.hidden = true;
+    injectDiffButtons();
+    assert.equal(hasAnchoredClock(), false);
+    assert.ok(contentBlock.querySelector('.blai-diff-bottom-row'));
+    arrow.hidden = counter.hidden = false;
+    injectDiffButtons();
+    assert.equal(hasAnchoredClock(), true);
+    settings.showBottomDiffButton = false;
+    injectDiffButtons();
+    assert.equal(hasAnchoredClock(), false);
+    assert.equal(messageNode.querySelector('.blai-diff-bottom-row'), null);
+});
+
 test('bottom projection repairs misplaced rows and never inserts a flex row without a content column', t => {
     const { fixture } = installLiveChat(t);
     const { messageNode, contentBlock, arrow, counter } = fixture;
@@ -627,7 +656,7 @@ test('Difference buttons are native keyboard-operable controls with accessible n
 });
 
 test('Difference message buttons reset native button chrome to match host icon buttons', () => {
-    const css = readFileSync(new URL('../styles/diff.css', import.meta.url), 'utf8');
+    const css = readStyle('diff');
     const rule = css.match(/\.blai-diff-btn\s*\{(?<body>[^}]*)\}/u)?.groups.body || '';
     assert.match(rule, /-webkit-appearance:\s*none/u);
     assert.match(rule, /appearance:\s*none/u);

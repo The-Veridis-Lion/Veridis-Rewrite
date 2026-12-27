@@ -137,7 +137,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | [display-notification-identity.mjs](../tests/display-notification-identity.mjs) | 延迟显示通知复核聊天、消息、Swipe、正文及生成身份，分两次回调验证通知和快照释放，释放后再挂载 Diff 按钮，异步失败后只释放一次 |
 | [composer-button.mjs](../tests/composer-button.mjs) | 双宿主原生按钮、表单延迟挂载与外层容器重建、重复节点与卸载、最近助手消息选择、助手延迟就绪后的手动改写与单次保存、挂载失败保护、旧脚本清理后刷新与切换开关 |
 | [legacy-maintenance.mjs](../tests/legacy-maintenance.mjs) | 确认与取消、历史模板与停用副本、嵌套文件夹、同 ID 修改保护、并发编辑、写后重读、部分失败与无法核实、设置页绑定 |
-| [diff-button-live.mjs](../tests/diff-button-live.mjs) | 输入法、光标与 DOM 重建，空占位和多 Swipe 入口、布局后定位、多层独立行归属与清理、生成收尾、键盘访问、只读渲染与编辑失效 |
+| [diff-button-live.mjs](../tests/diff-button-live.mjs) | 输入法、光标与 DOM 重建，空占位和多 Swipe 入口、布局后定位、多层独立行归属与清理、手机时钟避让、生成收尾、键盘访问、只读渲染与编辑失效 |
 | [presets.mjs](../tests/presets.mjs) | 规则集与 API 参数隔离、旧参数移除与提示词继承、Gemini 温度迁移、自动绑定时具名保存与临时草稿保护、确认失效 |
 | [preset-save-state.mjs](../tests/preset-save-state.mjs) | 导出保留规则与提示词，排除嵌套 API 字段且不改原设置。保存提示、计数与草稿、独立解绑和回退、恢复推荐时分开备份 |
 | [builtin-preset.mjs](../tests/builtin-preset.mjs) | 内置数据与摘要、随包导入、原厂升级和自定义保护、新装补建与禁删改名。例句匹配、语境与 XML 保护、可选规则幂等。匹配不代表模型改写准确率 |
@@ -207,6 +207,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | 改动明细入口与布局 | 重建工具栏、聊天区、人设抽屉和 Theater 后控件不重不漏。最新空回复或占位不挤掉前轮入口，Swipe 显隐不遮挡计数，生成结束或停止后重投。桌面和手机切换自动、明、暗主题，160% 字号下检查操作区、来源区和正文 |
 | 净化结果楼层数（P-25） | 在测试聊天中准备三条完整助手回复，仅最新层显示 Swipe。打开尾部按钮，把楼层数从 1 调到 3，确认前两层工具栏、卡片和正文保持原宽，三个入口各自打开对应楼层。切换 Swipe 显隐，检查按钮不重复、不遮挡。调回 1 后前两层无残留按钮或空行 |
 | 手机端改动明细（P-26） | 在 Luker 和 SillyTavern 中分别从最新层和旧层打开长明细，检查遮罩覆盖全屏，标题、关闭按钮和工具栏可见。滚动正文、旋转屏幕、展开搜索再收起键盘，检查弹窗仍在安全区内，能正常关闭并返回原楼层 |
+| 手机端尾部时钟（P-27） | 保留三层，在末两行接近满宽的回复上检查时钟不遮字，Swipe 箭头和计数可点击。切换全部楼层的 Swipe、关闭尾部按钮再恢复，确认独立行下不重复留白，正文宽度不变 |
 | 来源与搜索 | 程序、AI、手改按替换计数，核对空筛选、恢复全部和新消息重置。用 `İx` 搜 `x` 只高亮末字。标题不匹配，定位跳过隐藏块。检查逐条定位、仅匹配、空查询和关闭清理。切来源或模式清空搜索，切模式保留来源。正文与 `del/ins` 坐标不变，不保存聊天 |
 
 ### 深度清理与 Shujuku

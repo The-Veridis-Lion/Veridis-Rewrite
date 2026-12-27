@@ -350,6 +350,17 @@
 }
 .blai-diff-btn-bottom:hover { opacity: 1 !important; color: var(--accent-color) !important; }
 
+/* Both hosts switch to mobile layout at 1000px. Only the anchored clock sits
+   outside the content column. Standalone buttons already have their own row. */
+@media (max-width: 1000px) {
+    .mes:has(> .blai-diff-btn-bottom) > .mes_block::after {
+        content: "";
+        display: block;
+        height: calc(var(--swipeCounterHeight, 15px) + var(--swipeCounterMargin, 5px) + max(32px, 2em));
+        pointer-events: none;
+    }
+}
+
 @media (max-width: 760px) {
     #blai-diff-modal { --blai-diff-gutter: 16px; }
     .blai-diff-modal-card { max-height: 900px; }
