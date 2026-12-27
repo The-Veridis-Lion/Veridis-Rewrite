@@ -1,7 +1,7 @@
 // Public Deep Clean view entry and initial resource selection. Lifecycle and writes stay outside the views.
 import { normalizeAiGenerationSettings } from '../settings/defaults.js';
 import { formatAiSamplingPreview } from '../aiRewrite/samplingPreview.js';
-import { balancedBatch, resolveDeepCleanAiBatchMode, stableBatch } from './aiPlanning.js';
+import { deepCleanAiBatchLimits, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
 import { offerDeepCleanTourFirstUse } from '../ui/tour.js';
 import { deepCleanSafeHtml, deepCleanWideLayout, setDeepCleanClosableHeader } from './workspaceView.js';
 
@@ -153,17 +153,37 @@ export function updateDeepCleanSelectionProjection(selection, { kind = deepClean
     }
 }
 
+const batchOptions = {
+    conservative: { label: '保守', advice: '适合经常截断或漏改的情况。' },
+    stable: { label: '稳定（推荐）', advice: '适合日常清理。' },
+    balanced: { label: '均衡', advice: '适合能稳定生成长回复的模型。' },
+    preset: { label: '跟随 AI 配置' },
+};
+
+export function formatDeepCleanBatchHint(selection, aiSettings) {
+    const mode = resolveDeepCleanAiBatchMode(selection);
+    const batch = deepCleanAiBatchLimits[mode];
+    if (!batch) {
+        const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
+        return `使用「AI → 请求设置 → 单次条目」，当前为 ${maxItemsPerRequest} 个改写目标，内容条数不另设上限。`;
+    }
+    return `${batchOptions[mode].advice}每次最多合并 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标。`;
+}
+
 function renderAiBatchOption(selection, aiSettings) {
-    const mode = resolveDeepCleanAiBatchMode({ aiBatchMode: selection.aiBatchMode, aiConnection: aiSettings });
+    const mode = resolveDeepCleanAiBatchMode(selection);
     const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
     return `
         <label class="blai-deep-clean-option">
-            <span>AI 请求批量</span>
-            <select class="blai-deep-clean-select" data-deep-clean-option="aiBatchMode" aria-label="AI 请求批量">
-                <option value="stable" ${mode === 'stable' ? 'selected' : ''}>稳定（${stableBatch.maxItems} 条 / ${stableBatch.maxTargets} 个目标）</option>
-                <option value="balanced" ${mode === 'balanced' ? 'selected' : ''}>均衡（${balancedBatch.maxItems} 条 / ${balancedBatch.maxTargets} 个目标）</option>
-                <option value="preset" ${mode === 'preset' ? 'selected' : ''}>按 AI 设置（${maxItemsPerRequest} 个目标）</option>
+            <span>单次 AI 请求规模</span>
+            <select class="blai-deep-clean-select" data-deep-clean-option="aiBatchMode" aria-label="单次 AI 请求规模" aria-describedby="blai-deep-clean-batch-hint blai-deep-clean-batch-help">
+                ${Object.entries(deepCleanAiBatchLimits).map(([id, batch]) => {
+                    const size = batch ? `${batch.maxItems} 条 / ${batch.maxTargets} 个目标` : `${maxItemsPerRequest} 个目标`;
+                    return `<option value="${id}"${mode === id ? ' selected' : ''}>${batchOptions[id].label} · ${size}</option>`;
+                }).join('')}
             </select>
+            <small id="blai-deep-clean-batch-hint" aria-live="polite">${deepCleanSafeHtml(formatDeepCleanBatchHint(selection, aiSettings))}</small>
+            <small id="blai-deep-clean-batch-help">一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，截断或出错风险越高。插件会根据文本长度和输出上限提前分组。</small>
             <small id="blai-deep-clean-sampling-preview">${deepCleanSafeHtml(formatAiSamplingPreview(aiSettings))}</small>
         </label>`;
 }

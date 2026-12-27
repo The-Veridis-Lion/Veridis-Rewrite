@@ -904,6 +904,11 @@
     appearance: auto;
 }
 
+/* The adjacent hint repeats the full limits when a large font shortens the native select. */
+#blai-deep-clean-workspace [data-deep-clean-option="aiBatchMode"] {
+    text-overflow: ellipsis;
+}
+
 #blai-deep-clean-workspace .blai-deep-clean-option small {
     display: block;
     margin-top: 6px;

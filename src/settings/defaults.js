@@ -409,7 +409,6 @@ export const defaultAiRewriteSettings = {
     vertexRegion: "global",
     thinkingMode: "default",
     jsonMode: "json_object",
-    preferStableBatch: false,
     baseUrl: "",
     apiKey: "",
     model: "",

@@ -96,10 +96,10 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 |---|---|
 | [deep-clean-inventory.mjs](../tests/deep-clean-inventory.mjs) | 角色与聊天去重、实时补录、人设读取、缺键拒绝冻结、目录并发和乱序、失败或取消时中止同批请求 |
 | [deep-clean-selection.mjs](../tests/deep-clean-selection.mjs) | 选择与保护、冻结前预检、过期任务隔离。模拟 Luker 世界书从扫描、审核编辑和保留原文到条件写入、重读与汇总 |
-| [deep-clean-planning.mjs](../tests/deep-clean-planning.mjs) | 审核与直接应用分批、V1 同归属不跨批、三种合批上限、DeepSeek 默认值、示例 ID、提示词与输出预算、自定义上限字段切换与省略、超长回退 |
+| [deep-clean-planning.mjs](../tests/deep-clean-planning.mjs) | 审核与直接应用分批、V1 同归属不跨批、四档请求规模、跨供应商默认稳定、旧连接兼容、示例 ID、提示词与输出预算、自定义上限字段切换与省略、超长回退 |
 | [deep-clean-execution.mjs](../tests/deep-clean-execution.mjs) | 冻结参数、响应分类与通信记录、部分恢复与跨批预算、截断二分、拒答和仅推理不重试、401/403 拦截、429 退避、超时与停止、稀疏审核 |
 | [deep-clean-summary.mjs](../tests/deep-clean-summary.mjs) | 空目录与取消、审核替换、EJS、跨批汇总、AI 改动与写入分计、恢复次数、旧诊断兼容及隐私 |
-| [deep-clean-view.mjs](../tests/deep-clean-view.mjs) | 单栏大字号默认收起、资源选择与搜索、人设保护、批次预览和冻结 |
+| [deep-clean-view.mjs](../tests/deep-clean-view.mjs) | 单栏大字号默认收起、资源选择与搜索、人设保护、请求规模提示联动、切换规则集与冻结 |
 | [deep-clean-review-view.mjs](../tests/deep-clean-review-view.mjs) | 审查编辑、比较任务取消、切换与应用前刷新、锁定、停止时的待写入状态和已有回执 |
 | [deep-clean-progress-view.mjs](../tests/deep-clean-progress-view.mjs) | 扫描检查点、分组和长标题转义、直接应用的成功与失败播报、进度节点复用、预取和跨批次隔离 |
 | [deep-clean-result-view.mjs](../tests/deep-clean-result-view.mjs) | 完成和停止后的写入回执、零命中与部分失败、AI 回退与思考耗尽提示、诊断和失败导出 |
@@ -219,7 +219,8 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | 深度清理进度与审核布局 | 860px 下分别用 100% 和 160% 字号。运行设置和批次摘要双栏展开、单栏收起。检查长名称、按钮、限流时间与组数、分支顺序和 Swipe。切换四种视图，本批与下一批分开显示 |
 | 深度清理审查与聊天 | 连续编辑立即切换或应用，保留末次输入，应用中禁止编辑。对象 Swipe 和 `swipes: null` 保留格式与扩展字段。保存中编辑或切分支，核对正文、显示缓存与复核提示 |
 | 深度清理内容保护 | 分别启用人设保护、跳过用户消息，选择角色和聊天分支。核对排除项和写回位置，冻结后沿用扫描设置 |
-| 深度清理 AI | 切换规则集保留批次档位与生成参数。条目数只影响「按 AI 设置」。核对「稳定」「均衡」上限。分别调低两个输出上限，检查分组、单条独占与失败范围。模拟 429 等待和停止，失败组不重发 |
+| 深度清理 AI 请求规模 | 用新旧 DeepSeek 和自定义连接打开「程序 + AI」，每次新建运行默认「稳定（推荐）」。按[四档上限](../README.md#单次-ai-请求规模)核对内容条数与目标数。改「单次条目」仅影响「跟随 AI 配置」，核对提示路径和实际数值。切换档位时保留搜索与勾选，切换规则集保留档位与生成参数。核对诊断记录的实际档位 |
+| 深度清理 AI 请求限制 | 分别调低两个输出上限，检查分组、单条独占与失败范围。模拟 429 等待和停止，失败组不重发 |
 | 深度清理预检 | 普通 SillyTavern 无规则路由时，模拟助手缺少生成或取消能力。“程序 + AI”保留已加载的目录与选择，不读所选正文，可改用“仅程序”。Luker 和规则路由走代理，不依赖助手 |
 | 深度清理条件写入 | 在 Luker 最后一次重读后并发修改目标条目、重排角色开场白和内嵌条目或切换人设，确认冲突后无整份保存。核对世界书缓存保留其他条目的新编辑，回执异常时提示复核。普通 SillyTavern 仍使用原接口 |
 | 世界书写后编辑器同步 | 分别在两宿主打开另一同 uid 世界书、重绘中切书、修改已选和未选条目，检查不会串书或覆盖草稿。正常写入核对缓存、旧对象和 textarea，有缓存草稿时不得整本替换。延迟或拒绝重绘，确认不提前成功，失败提示部分写入且不重复应用 |

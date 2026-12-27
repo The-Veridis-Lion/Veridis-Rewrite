@@ -272,7 +272,7 @@
                                         <div class="blai-ai-parameter-grid">
                                             <label class="blai-ai-control" title="普通改写遇到临时错误时，填 2 表示最多再试 2 次。填 0 时，深度清理也不自动恢复。"><span class="blai-ai-control-label">失败重试</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-retries" min="0" max="5" step="1"><span>次</span></span></label>
                                             <label class="blai-ai-control" title="每次请求最多等待的秒数。模型回复较慢时可调高。"><span class="blai-ai-control-label">超时时间</span><span class="blai-ai-number"><input type="number" id="blai-ai-timeout" min="1" max="120" step="1"><span>秒</span></span></label>
-                                            <label class="blai-ai-control" title="一次请求最多处理的改写目标数。一条消息可有多个目标。深度清理仅在选择「按 AI 设置」时使用此值。"><span class="blai-ai-control-label">单次条目</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-items" min="1" step="1"><span>条</span></span></label>
+                                            <label class="blai-ai-control" title="一次请求最多处理的改写目标数。一条消息可有多个目标。深度清理仅在选择「跟随 AI 配置」时使用此值。"><span class="blai-ai-control-label">单次条目</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-items" min="1" step="1"><span>条</span></span></label>
                                             <label class="blai-ai-control" title="普通改写按字符数截取目标附近的原文。数值越大，模型能看到的前后文越多。深度清理不受此项限制。"><span class="blai-ai-control-label">上下文上限</span><input type="number" id="blai-ai-max-context" min="1000" max="60000" step="500"></label>
                                         </div>
                                         <details id="blai-ai-request-options" class="blai-ai-request-options">

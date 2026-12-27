@@ -109,7 +109,7 @@ test('all generation and request fields explain their effect on hover and focus'
     assert.deepEqual(new Set(hints.keys()), new Set(generationFields));
     assert.match(hints.get('max-tokens'), /0.*默认/u);
     assert.match(hints.get('max-retries'), /0.*深度清理.*不自动恢复/u);
-    assert.match(hints.get('max-items'), /目标.*按 AI 设置/u);
+    assert.match(hints.get('max-items'), /目标.*跟随 AI 配置/u);
     assert.match(hints.get('max-context'), /普通改写.*字符/u);
     assert.match(aiCss, /\.blai-ai-control\[title\]:focus-within::after\s*\{[^}]*content:\s*attr\(title\)/u);
 });

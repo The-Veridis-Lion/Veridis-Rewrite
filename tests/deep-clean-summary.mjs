@@ -287,7 +287,12 @@ test('diagnostics retain effective AI batch mode and reject unsafe timestamps, m
             aiConnection: { model: 'https://private.invalid/?key=private' },
         },
     });
-    assert.equal(record.mode.aiBatchMode, 'preset');
+    assert.equal(record.mode.aiBatchMode, 'stable');
+    for (const aiBatchMode of ['conservative', 'stable', 'balanced', 'preset', 'unknown', 'constructor', ['stable']]) {
+        const projected = projectDeepCleanSafeDiagnostic({ ...record, mode: { ...record.mode, aiBatchMode } });
+        const allowed = ['conservative', 'stable', 'balanced', 'preset'].includes(aiBatchMode);
+        assert.equal(projected.mode.aiBatchMode, allowed ? aiBatchMode : undefined);
+    }
     assert.doesNotMatch(JSON.stringify(record), /private/);
     const old = { ...record, startedAt: 'private', endedAt: ['private'], mode: { model: 'fixture/model-1:free' } };
     const storage = { getItem: () => JSON.stringify({

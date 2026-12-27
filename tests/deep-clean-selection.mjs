@@ -105,11 +105,14 @@ test('Luker scans a frozen ruleset, flushes review edits and patches only the ac
     assert.deepEqual(cache.mock.calls.map(call => call.arguments.slice(0, 2)), [['book', verified]]);
 });
 
-test('a new DeepSeek connection selects stable batching without exposing credentials and freezes manual overrides', async t => {
+test('a new run resets the batch mode and freezes only the manual choice for this run', async t => {
     const settings = makeSettings({ presets: { a: { rules: [] }, b: { rules: [] } } });
-    Object.assign(settings.aiRewrite, { providerId: 'deepseek', preferStableBatch: true, apiKey: 'private-key' });
+    Object.assign(settings.aiRewrite, { providerId: 'custom', maxItemsPerRequest: 7, apiKey: 'private-key' });
     selectionHost(t, settings);
     globalThis.Luker = { getContext() {} };
+    await startDeepCleanRun();
+    setDeepCleanLocalOption('aiBatchMode', 'balanced');
+    cancelDeepCleanInitialSelection();
     const selection = await startDeepCleanRun();
     setDeepCleanLocalOption('processingMode', 'program-ai');
     assert.equal(selection.aiBatchMode, 'stable');
@@ -117,10 +120,12 @@ test('a new DeepSeek connection selects stable batching without exposing credent
     setDeepCleanLocalOption('aiBatchMode', 'preset');
     setDeepCleanLocalOption('presetName', 'b');
     assert.equal(selection.aiBatchMode, 'preset');
-    setDeepCleanLocalOption('aiBatchMode', 'balanced');
+    setDeepCleanLocalOption('aiBatchMode', 'conservative');
+    setDeepCleanLocalOption('aiBatchMode', '__proto__');
     const { input } = await runDeepCleanScan();
-    assert.equal(input.aiBatchMode, 'balanced');
-    assert.equal(settings.aiRewrite.preferStableBatch, true);
+    assert.equal(input.aiBatchMode, 'conservative');
+    assert.equal(settings.aiRewrite.maxItemsPerRequest, 7);
+    assert.equal(Object.hasOwn(settings.aiRewrite, 'aiBatchMode'), false);
 });
 
 test('protected personas cannot be selected from the resource list', async t => {

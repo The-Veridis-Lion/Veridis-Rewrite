@@ -327,9 +327,9 @@ index.js（唯一直接导入宿主模块的组合根）
 
 `selection.js` 冻结规则集与提示词。两条改写路径均用 `normalizeAiGenerationSettings` 取当前 AI 参数。深度清理将参数与连接冻结在 `aiConnection` 中，后续不重读表单。多条请求保留每项完整来源。
 
-`aiPlanning.js` 按序扩组，超长时二分查找可容纳的最长前缀，串行请求。界面、规划和诊断共用 `resolveDeepCleanAiBatchMode`。`aiBatchMode` 仅本次有效，切换规则集保留选择。
+`aiPlanning.js` 按序扩组，超长时二分查找可容纳的最长前缀，串行请求。界面、规划和诊断共用 `deepCleanAiBatchLimits` 和 `resolveDeepCleanAiBatchMode`。所有供应商每次新建运行均默认「稳定」，切换规则集保留本次 `aiBatchMode`。旧连接及 API 预设中的 `preferStableBatch` 在设置规范化时移除。旧诊断缺失或含未知档位时保持缺省，不补写默认值。
 
-- **合批**　新 DeepSeek 连接以 `preferStableBatch` 默认选“稳定”，上限 10 条内容、20 个目标。“均衡”上限 20 条、40 个目标。其余默认“按 AI 设置”（`preset`），目标限 `maxItemsPerRequest`。按投影后的 `rewriteItems` 计数，同目标多次命中只算一次。
+- **合批**　「保守」上限 5 条内容、10 个目标，「稳定」上限 10 条、20 个目标，「均衡」上限 20 条、40 个目标。仅「跟随 AI 配置」沿用 `preset` 标识并读取冻结的 `aiConnection.maxItemsPerRequest`，不另限内容条数。按投影后的 `rewriteItems` 计数，同目标多次命中只算一次。档位不改变审核和保存分批。
 - **长度**　按字符串 `length` 计，合批来源限 40,000，`renderMultiItemPromptPure` 完整提示词限 50,000。单条超合批限制独占请求，提示词超限则保留投影并直接回退。
 - **输出估算**　按目标 ID 和原文的紧凑 JSON 计入转义和分隔符，每 UTF-16 码元估 1 token。合批、预览与诊断共用 `buildAiRequestParameters` 和 `getAiRequestLimits`。从过滤后的 `max_tokens`、`max_completion_tokens` 取最小正数，两者均无有效值时不按输出限制合批。参数解析失败留到执行阶段回退。
 - **请求诊断**　`diagnostics/fields.js` 取 `configuredMaxTokens`、`requestMaxTokens`、可选 `requestMaxCompletionTokens` 和 `thinkingMode`。上下文及近期失败逐次记录，`summary.aiRequestSettings` 取末次。`unset` 和 `default` 分别表示未指定 `max_tokens` 和思考模式，不能推断服务端实际限制。

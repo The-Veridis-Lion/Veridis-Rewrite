@@ -259,7 +259,6 @@ export function snapshotAiConnection(settings = {}) {
         ...vertexSettings(settings),
         customProfile: customProfileId(settings),
         ...getAiProviderModes(settings, { forStorage: true }),
-        preferStableBatch: settings.providerId === 'deepseek' && settings.preferStableBatch === true,
         model: normalizeAiModelId(settings.providerId, settings.model),
         excludedParameters: String(settings.excludedParameters || ''),
         additionalParameters: String(settings.additionalParameters || ''),

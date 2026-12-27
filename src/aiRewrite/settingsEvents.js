@@ -328,7 +328,6 @@ export function bindAiSettingsEvents() {
         Object.assign(aiSettings, snapshotAiConnection({
             ...connection,
             streamingEnabled: next.id !== 'deepseek' && aiSettings.streamingEnabled,
-            preferStableBatch: next.id === 'deepseek',
         }), { activeApiPreset: '', modelOptions: [] });
         syncConnectionUI(aiSettings);
         syncAiApiPresetSelect(aiSettings);

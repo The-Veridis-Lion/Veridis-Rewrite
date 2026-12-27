@@ -249,7 +249,7 @@ test('provider changes require approval to clear connection inputs and leave bot
     assert.match(url.value, /^https:\/\/api\.deepseek\.com(\/v1)?$/u);
     assert.deepEqual(settings.aiRewrite, {
         ...original, activeApiPreset: '', providerId: 'deepseek', baseUrl: url.value, apiKey: '', model: '', modelOptions: [],
-        excludedParameters: '', additionalParameters: '', thinkingMode: 'off', jsonMode: 'json_object', preferStableBatch: true,
+        excludedParameters: '', additionalParameters: '', thinkingMode: 'off', jsonMode: 'json_object',
     });
     assert.equal(apiSelect.value, '');
     assert.equal(ui.field('#blai-ai-api-preset-state').text, '未选择');

@@ -282,6 +282,7 @@ test('Deep Clean records actual proxy calls independently and keeps only safe fa
     clearAiCommunicationRecords('deep-clean');
     t.after(() => clearAiCommunicationRecords('deep-clean'));
     const run = planningRun(['A', 'B']);
+    run.input.aiBatchMode = 'preset';
     run.input.aiConnection = aiConnection({ apiKey: 'privateKey', maxRetries: 0, maxItemsPerRequest: 1 });
     run.aiRequestPlan = planDeepCleanAiRequests(run);
     const prompts = run.aiRequestPlan.requests.map(request => renderDeepCleanAiRequest(run, request).prompt);
@@ -478,6 +479,7 @@ test('output grouping honors frozen provider overrides and exclusions without ch
 test('an indivisible item above the target limit runs alone and its failure stays in that request', async t => {
     installFakeHost({ t });
     const run = planningRun(['A', 'BC', 'D']);
+    run.input.aiBatchMode = 'preset';
     run.input.aiConnection = aiConnection({ maxRetries: 0, maxItemsPerRequest: 1 });
     const { rewriteItems } = run.programProposedResults[1];
     rewriteItems[0].matches.push({ projectedStart: 0, projectedEnd: 1, programFallbackText: 'F' });
@@ -550,6 +552,7 @@ for (const status of [401, 403]) {
     test('HTTP ' + status + ' stops later AI calls across batches of the same run only', async t => {
         installFakeHost({ t });
         const run = planningRun(['A', 'B']);
+        run.input.aiBatchMode = 'preset';
         run.input.aiConnection = aiConnection({ maxItemsPerRequest: 1 });
         run.programProposedResults[1].rewriteItems[0].matches.push({ projectedStart: 0, projectedEnd: 1, programFallbackText: 'F' });
         run.aiRequestPlan = planDeepCleanAiRequests(run);
@@ -577,6 +580,7 @@ test('helper 429 backoff doubles up to 8 seconds and resets after a different re
     installFakeHost({ t });
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
     const run = planningRun(Array(9).fill('A'));
+    run.input.aiBatchMode = 'preset';
     run.input.aiConnection = aiConnection({ maxRetries: 0, maxItemsPerRequest: 1 });
     run.aiRequestPlan = planDeepCleanAiRequests(run);
     const times = [];

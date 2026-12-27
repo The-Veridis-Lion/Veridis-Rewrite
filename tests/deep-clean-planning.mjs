@@ -99,6 +99,7 @@ test('body scope projects the program candidate and skips protected or ineligibl
 
 test('requests count projected rewrite targets, not matches or source items, in the selected order', () => {
     const run = planningRun(['A', 'BC', 'D', 'EF', 'G']);
+    run.input.aiBatchMode = 'preset';
     run.input.aiConnection.maxItemsPerRequest = 3;
     for (const index of [1, 3]) {
         const { rewriteItems, programCandidate } = run.programProposedResults[index];
@@ -110,10 +111,21 @@ test('requests count projected rewrite targets, not matches or source items, in 
     assert.deepEqual(plan.oversizedItemIndexes, []);
 });
 
-test('short items use the default target limit when the API settings omit it', () => {
+test('following AI settings falls back to the default target count without a fixed source count', () => {
     const run = planningRun(Array(41).fill('A'));
+    run.input.aiBatchMode = 'preset';
     const plan = planDeepCleanAiRequests(run);
     assert.deepEqual(plan.requests.map(request => request.itemIndexes.length), [20, 20, 1]);
+});
+
+test('conservative groups at most five sources or ten targets and isolates a dense source', () => {
+    const run = builtinPlanningRun([1, 1, 1, 1, 1, 1, 6, 3, 1, 11, 1, 1]);
+    run.input.aiBatchMode = 'conservative';
+    run.input.aiConnection.maxItemsPerRequest = 1;
+    const groups = () => planDeepCleanAiRequests(run).requests.map(request => request.itemIndexes);
+    assert.deepEqual(groups(), [[0, 1, 2, 3, 4], [5, 6, 7], [8], [9], [10, 11]]);
+    run.input.aiConnection.maxTokens = 1;
+    assert.deepEqual(groups(), run.contentItems.map((_, index) => [index]));
 });
 
 test('balanced grouping limits sparse items, keeps dense items intact and respects smaller output budgets', () => {
@@ -139,14 +151,16 @@ test('stable grouping caps items and targets independently, preserves indivisibl
     assert.deepEqual(plan.oversizedItemIndexes, [2]);
 });
 
-test('only new DeepSeek templates prefer stable grouping and explicit run choices win', () => {
-    const run = builtinPlanningRun(Array(21).fill(2));
+test('all providers default to stable grouping, even with old flags or an unknown mode', () => {
+    const run = builtinPlanningRun(Array(21).fill(1));
     const groups = () => planDeepCleanAiRequests(run).requests.map(request => request.itemIndexes.length);
-    run.input.aiConnection = { providerId: 'deepseek' };
-    assert.deepEqual(groups(), [10, 10, 1]);
-    run.input.aiConnection = { providerId: 'custom', preferStableBatch: true };
-    assert.deepEqual(groups(), [10, 10, 1]);
-    run.input.aiConnection = { providerId: 'deepseek', preferStableBatch: true, maxItemsPerRequest: 10, additionalParameters: '{"max_completion_tokens":1}' };
+    for (const providerId of ['deepseek', 'custom', 'openai']) {
+        for (const preferStableBatch of [true, false, undefined]) {
+            run.input.aiConnection = { providerId, preferStableBatch, maxItemsPerRequest: 5 };
+            assert.deepEqual(groups(), [10, 10, 1]);
+        }
+    }
+    run.input.aiBatchMode = 'constructor';
     assert.deepEqual(groups(), [10, 10, 1]);
     run.input.aiBatchMode = 'balanced';
     assert.deepEqual(groups(), [20, 1]);
@@ -156,6 +170,7 @@ test('only new DeepSeek templates prefer stable grouping and explicit run choice
 
 test('custom and built-in rulesets use the same frozen API target limit regardless of old settings', () => {
     const run = builtinPlanningRun(Array(21).fill(1));
+    run.input.aiBatchMode = 'preset';
     const groups = () => planDeepCleanAiRequests(run).requests.map(request => request.itemIndexes.length);
     run.input.preset.aiRewrite.maxItemsPerRequest = 3;
     run.input.aiConnection.maxItemsPerRequest = 4;
@@ -228,6 +243,7 @@ test('output estimates include escaped target values, keys and separators but no
 test('many short items form maximal ordered prompts without rescanning every rejected suffix', () => {
     const count = 400;
     const run = planningRun(Array(count).fill('A'));
+    run.input.aiBatchMode = 'preset';
     run.input.aiConnection.maxItemsPerRequest = count;
     let ruleReads = 0;
     let candidateReads = 0;

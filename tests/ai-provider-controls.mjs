@@ -20,7 +20,7 @@ test('DeepSeek options reset on provider changes, follow API presets and leave r
     assert.equal(fields.hidden, false);
     assert.equal(stream.checked, false);
     assert.equal(settings.aiRewrite.streamingEnabled, false);
-    assert.equal(settings.aiRewrite.preferStableBatch, true);
+    assert.equal(Object.hasOwn(settings.aiRewrite, 'preferStableBatch'), false);
     const thinking = '#blai-ai-thinking-mode', json = '#blai-ai-json-mode';
     assert.deepEqual(ui.field(thinking).options.map(option => option.value), ['off', 'low', 'high', 'max']);
     assert.equal(ui.field(thinking).value, 'off');
@@ -31,6 +31,7 @@ test('DeepSeek options reset on provider changes, follow API presets and leave r
     ui.input('#blai-ai-streaming-enabled', '', 'change');
     await ui.click('#blai-ai-api-preset-new');
     const saved = settings.aiRewrite.apiPresets.ds;
+    assert.equal(Object.hasOwn(saved, 'preferStableBatch'), false);
     assert.equal(saved.thinkingMode, 'high');
     assert.equal(saved.jsonMode, 'prompt');
     const writes = badge.writes;
@@ -49,13 +50,13 @@ test('DeepSeek options reset on provider changes, follow API presets and leave r
     assert.equal(ui.field(thinking).disabled, true);
     assert.equal(settings.aiRewrite.thinkingMode, 'default');
     assert.equal(settings.aiRewrite.jsonMode, 'json_object');
-    assert.equal(settings.aiRewrite.preferStableBatch, false);
+    assert.equal(Object.hasOwn(settings.aiRewrite, 'preferStableBatch'), false);
     ui.input(thinking, 'low', 'change');
     assert.equal(settings.aiRewrite.thinkingMode, 'default');
     await ui.input('#blai-ai-api-preset', 'ds', 'change');
     assert.equal(fields.hidden, false);
     assert.equal(stream.checked, true);
-    assert.equal(settings.aiRewrite.preferStableBatch, true);
+    assert.equal(Object.hasOwn(settings.aiRewrite, 'preferStableBatch'), false);
     assert.equal(ui.field(thinking).value, 'high');
     assert.equal(ui.field(json).value, 'prompt');
     assert.equal(apiSelect.selectedOptions[0].text, 'ds');

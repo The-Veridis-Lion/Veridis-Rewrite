@@ -45,7 +45,7 @@ test('settings and summary start collapsed in the single-column layout at larger
     }
 });
 
-test('AI batch choices and previews follow the API and keep manual choices across ruleset switches', t => {
+test('AI request size recommends stable, explains the active limits and preserves local choices', t => {
     const fixture = installViewFixture(t);
     const presets = {
         [builtinPresetName]: { aiRewrite: { maxItemsPerRequest: 10 } },
@@ -67,24 +67,41 @@ test('AI batch choices and previews follow the API and keep manual choices acros
     };
     change('processingMode', 'program-ai');
     assert.match(content.html, /Max Tokens 4500/u);
-    assert.match(content.html, /value="preset" selected>按 AI 设置.*7 个目标/u);
-    change('aiBatchMode', 'stable');
+    assert.match(content.html, /aria-label="单次 AI 请求规模"/u);
+    assert.match(content.html, /aria-describedby="blai-deep-clean-batch-hint blai-deep-clean-batch-help"/u);
+    assert.match(content.html, /一条内容.*多个.*每段算一个目标.*截断.*输出上限/u);
+    assert.match(content.html, /id="blai-deep-clean-batch-hint"[^>]*>[^<]*10 条内容[^<]*20 个目标/u);
+    assert.match(content.html, /value="conservative"[^>]*>保守.*5 条.*10 个目标/u);
+    assert.match(content.html, /value="stable" selected>稳定.*推荐.*10 条.*20 个目标/u);
+    assert.match(content.html, /value="balanced"[^>]*>均衡.*20 条.*40 个目标/u);
+    assert.match(content.html, /value="preset"[^>]*>跟随 AI 配置.*7 个目标/u);
+    assert.doesNotMatch(content.html, /按 AI 设置|AI 请求批量/u);
     assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'stable');
-    change('processingMode', 'program-ai');
-    assert.match(content.html, /value="stable" selected>稳定.*10 条.*20 个目标/u);
+    const hint = fixture.register('#blai-deep-clean-batch-hint', 'small');
+    const contentWrites = content.htmlWrites;
+    change('aiBatchMode', 'conservative');
+    assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'conservative');
+    assert.match(hint.text, /5 条.*10 个目标/u);
     change('aiBatchMode', 'preset');
+    assert.match(hint.text, /AI → 请求设置 → 单次条目.*7 个.*目标/u);
     const input = freezeDeepCleanInput(selection);
     assert.equal(input.aiBatchMode, 'preset');
     change('aiBatchMode', 'balanced');
-    const contentWrites = content.htmlWrites;
+    assert.match(hint.text, /20 条.*40 个目标/u);
+    assert.doesNotMatch(hint.text, /单次条目/u);
     change('presetName', 'small');
     assert.equal(content.htmlWrites, contentWrites);
     change('processingMode', 'program-ai');
     assert.match(content.html, /value="balanced" selected>均衡.*20 条.*40 个目标/u);
     assert.match(content.html, /Max Tokens 4500/u);
-    assert.match(content.html, /按 AI 设置.*7 个目标/u);
+    assert.match(content.html, /跟随 AI 配置.*7 个目标/u);
     change('aiBatchMode', 'unknown');
     assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'balanced');
+    assert.match(hint.text, /20 条.*40 个目标/u);
+    change('processingMode', 'program');
+    assert.doesNotMatch(content.html, /单次 AI 请求规模|blai-deep-clean-batch-hint/u);
+    change('processingMode', 'program-ai');
+    assert.match(content.html, /value="balanced" selected>均衡/u);
     assert.equal(presets.small.aiRewrite.maxItemsPerRequest, 2);
     assert.equal(input.aiBatchMode, 'preset');
     assert.equal(input.aiConnection.maxItemsPerRequest, 7);

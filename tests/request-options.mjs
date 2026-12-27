@@ -126,6 +126,22 @@ test('old and current API preset snapshots normalize new fields with compatible 
     assert.equal(old.streamingEnabled, false);
 });
 
+test('old DeepSeek batch flags retire without changing the AI target count or saved preset', t => {
+    const settings = structuredClone(defaultSettings);
+    const saved = { providerId: 'deepseek', preferStableBatch: true, maxItemsPerRequest: 7 };
+    settings.aiRewrite = { ...saved, maxItemsPerRequest: 9, activeApiPreset: 'ds', apiPresets: { ds: saved } };
+    installFakeHost({ t, settings });
+    ensureSettingsShape();
+    const ai = settings.aiRewrite;
+    assert.equal(ai.activeApiPreset, 'ds');
+    assert.equal(ai.maxItemsPerRequest, 9);
+    assert.equal(ai.apiPresets.ds.maxItemsPerRequest, 7);
+    for (const entry of [ai, ai.apiPresets.ds]) {
+        assert.equal(entry.providerId, 'deepseek');
+        assert.equal(Object.hasOwn(entry, 'preferStableBatch'), false);
+    }
+});
+
 test('legacy connections stay custom even on official domains and API presets keep their own provider', t => {
     const settings = structuredClone(defaultSettings);
     const legacy = { ...connection, baseUrl: 'https://api.deepseek.com/v1' };

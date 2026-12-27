@@ -56,6 +56,7 @@ function normalizeAiRewriteSettings(settings) {
     next.autoTriggerEnabled = next.autoTriggerEnabled === true;
     next.enabledDefaultApplied = next.enabledDefaultApplied === true;
     delete next.streamingRoughPreview;
+    delete next.preferStableBatch;
     Object.assign(next, snapshotAiConnection(next));
     next.modelOptions = normalizeAiModelOptions(next.modelOptions, next.providerId);
     next.apiPresets = normalizeAiApiPresets(next.apiPresets);

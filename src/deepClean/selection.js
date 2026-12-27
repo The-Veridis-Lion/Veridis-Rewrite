@@ -6,7 +6,7 @@ import { snapshotAiConnection } from '../aiRewrite/providers.js';
 import { logger } from '../log.js';
 import { normalizeOptionalXmlTagNameInput } from '../scope/model.js';
 import { loadDeepCleanResourceInventory } from './inventory.js';
-import { resolveDeepCleanAiBatchMode } from './aiPlanning.js';
+import { isDeepCleanAiBatchMode, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
 import { deepCleanRuntimeState, freezeDeepCleanValue } from './state.js';
 
 function validKeys(keys, items, property) {
@@ -40,7 +40,7 @@ export async function startDeepCleanRun() {
         protectPersonaDescription,
         presetName,
         processingMode: 'program',
-        aiBatchMode: resolveDeepCleanAiBatchMode({ aiConnection: settings.aiRewrite }),
+        aiBatchMode: resolveDeepCleanAiBatchMode(),
         programApplyPolicy: 'direct',
         messageAiScope: 'body',
         characterKeys: [], chatKeys: [], personaKeys: [], worldBookKeys: [],
@@ -93,7 +93,7 @@ export function setDeepCleanLocalOption(option, value) {
         const settings = getAppContext().extension_settings?.[extensionName] ?? {};
         if (Object.hasOwn(settings.presets ?? {}, presetName)) selection.presetName = presetName;
     }
-    if (option === 'aiBatchMode' && ['stable', 'balanced', 'preset'].includes(value)) {
+    if (option === 'aiBatchMode' && isDeepCleanAiBatchMode(value)) {
         selection.aiBatchMode = value;
     }
     if (option === 'processingMode' && (value === 'program' || value === 'program-ai')) {
@@ -128,7 +128,7 @@ export function freezeDeepCleanInput(selection) {
         presetName: selection.presetName,
         preset: structuredClone(preset),
         processingMode: selection.processingMode,
-        aiBatchMode: selection.aiBatchMode,
+        aiBatchMode: resolveDeepCleanAiBatchMode(selection),
         programApplyPolicy: selection.programApplyPolicy,
         messageAiScope: selection.messageAiScope,
         aiConnection: {

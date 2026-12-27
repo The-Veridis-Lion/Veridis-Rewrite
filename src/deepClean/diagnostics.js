@@ -1,6 +1,6 @@
 // Owns privacy-safe Deep Clean diagnostic projection and its dedicated local retention slots.
 import { formatAiFailureReason, projectAiRequestDiagnostics, projectAiRequestSettings, safeDiagnosticModel, safeDiagnosticTime } from '../diagnostics/fields.js';
-import { resolveDeepCleanAiBatchMode } from './aiPlanning.js';
+import { isDeepCleanAiBatchMode, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
 import { getAiProtocol, getAiProvider } from '../aiRewrite/providers.js';
 import { deepSeekThinkingModes } from '../aiRewrite/thinking.js';
 
@@ -121,7 +121,7 @@ export function projectDeepCleanSafeDiagnostic(record) {
             messageAiScope: ['body', 'whole-message'].includes(record.mode.messageAiScope) ? record.mode.messageAiScope : '',
             model: safeDiagnosticModel(record.mode.model),
         };
-        if (projected.mode.processingMode === 'program-ai' && ['stable', 'balanced', 'preset'].includes(record.mode.aiBatchMode)) {
+        if (projected.mode.processingMode === 'program-ai' && isDeepCleanAiBatchMode(record.mode.aiBatchMode)) {
             projected.mode.aiBatchMode = record.mode.aiBatchMode;
         }
         if (projected.mode.processingMode === 'program-ai' && getAiProvider(record.mode.providerId).id === record.mode.providerId) {

@@ -8,14 +8,21 @@ import { getDeepCleanItemAiScopeSettings } from './scan.js';
 
 const normalSourceLimit = 40_000;
 const completePromptLimit = 50_000;
-export const stableBatch = Object.freeze({ maxItems: 10, maxTargets: 20 });
-export const balancedBatch = Object.freeze({ maxItems: 20, maxTargets: 40 });
+// Keep the existing 'preset' ID for diagnostics. Only this mode reads the AI target limit.
+export const deepCleanAiBatchLimits = Object.freeze({
+    conservative: Object.freeze({ maxItems: 5, maxTargets: 10 }),
+    stable: Object.freeze({ maxItems: 10, maxTargets: 20 }),
+    balanced: Object.freeze({ maxItems: 20, maxTargets: 40 }),
+    preset: null,
+});
 const frozenCandidateIndexes = new WeakMap();
 
-export function resolveDeepCleanAiBatchMode(input) {
-    if (input.aiBatchMode) return input.aiBatchMode;
-    if (input.aiConnection?.providerId === 'deepseek' && input.aiConnection.preferStableBatch === true) return 'stable';
-    return 'preset';
+export function isDeepCleanAiBatchMode(value) {
+    return typeof value === 'string' && Object.hasOwn(deepCleanAiBatchLimits, value);
+}
+
+export function resolveDeepCleanAiBatchMode(input = {}) {
+    return isDeepCleanAiBatchMode(input.aiBatchMode) ? input.aiBatchMode : 'stable';
 }
 
 // Only lifecycle snapshots can be reused across planning, execution and review.
@@ -171,8 +178,7 @@ function estimateOutputCost(item) {
 }
 
 function findBatchEnd(context, items, start, outputLimit, outputCosts) {
-    const mode = resolveDeepCleanAiBatchMode(context.input);
-    const batch = mode === 'stable' ? stableBatch : mode === 'balanced' ? balancedBatch : null;
+    const batch = deepCleanAiBatchLimits[resolveDeepCleanAiBatchMode(context.input)];
     const maxTargets = batch?.maxTargets ?? context.input.aiConnection?.maxItemsPerRequest ?? defaultAiRewriteSettings.maxItemsPerRequest;
     const last = batch ? Math.min(start + batch.maxItems, items.length) : items.length;
 
