@@ -52,16 +52,8 @@ function deepCleanLaunchTourTarget() {
     return document.querySelector('#blai-deep-clean-btn')?.closest('.blai-clean-danger-content');
 }
 
-function deepCleanFinalSelectionTourTarget() {
-    return document.querySelector('#blai-deep-clean-final-title')?.closest('.blai-deep-clean-main');
-}
-
-function deepCleanPresetTourTarget() {
-    return document.querySelector('[data-deep-clean-option="presetName"]')?.closest('.blai-deep-clean-option');
-}
-
-function deepCleanOptionsTourTarget() {
-    return document.querySelector('#blai-deep-clean-options-title')?.closest('.blai-deep-clean-section');
+function deepCleanOptionTourTarget(name) {
+    return document.querySelector(`[data-deep-clean-option="${name}"]`)?.closest('.blai-deep-clean-option');
 }
 
 function createThemedTourLayer() {
@@ -80,13 +72,9 @@ function createThemedTourLayer() {
 
 function tourError(operation, error) {
     const launcher = activeTour?.launcher;
-    const restore = activeTour?.kind === 'deep-clean' ? activeTour.controlsWasOpen : undefined;
     const previousPage = activeTour?.previousPage;
     closeGuidedTour({ restore: false });
     if (previousPage) showResponsivePage(previousPage);
-    if (restore !== undefined && document.getElementById('blai-deep-clean-controls')) {
-        document.getElementById('blai-deep-clean-controls').open = restore;
-    }
     let layer;
     try {
         layer = createThemedTourLayer();
@@ -125,9 +113,9 @@ const mainSteps = [
 
 const deepCleanSteps = [
     { title: '深度清理的两种处理路径', body: '深度清理可以全部在本地处理，也可以使用 AI 改写并逐批审核。', centered: true, extra: '<div class="blai-tour-paths"><div><strong>程序处理</strong><span>基础净化规则集 → 仅程序 → 直接应用 → 扫描确认 → 处理并保存</span><small>程序规则和 AI 改写规则都在本地处理。确认后按批保存，不经过审核。</small></div><div><strong>程序 + AI</strong><span>创作类规则集 → 程序 + AI → 扫描 → 处理 → 审查 → 选择 / 手工修改 → 正式应用</span><small>程序处理后继续进行 AI 改写，并进入审查界面。审查中可以选择不同结果或直接修改最终文本。</small></div></div>' },
-    { title: '选择资源', body: '在角色、聊天分支、User 设定和世界书中分别勾选。勾选角色不会自动选中聊天分支、人设或外部世界书。\n\n角色内嵌世界书随角色处理，Shujuku 随聊天分支处理。开始扫描前请核对各类数量。', target: deepCleanFinalSelectionTourTarget },
-    { title: '深度清理规则集', body: '运行设置只用于本次清理，不会修改日常净化配置。深度清理使用所选规则集已保存的规则和提示词。切换规则集会保留本次选择的档位和 AI 生成参数。\n\n选择「程序 + AI」后，单次 AI 请求规模默认为「稳定」。选「跟随 AI 配置」时，目标数上限取自「AI → 请求设置 → 单次条目」。', target: deepCleanPresetTourTarget },
-    { title: '处理模式与应用方式', body: '「仅程序」不会调用 AI。命中 AI 改写规则时，使用「程序回退候选」在本地替换。\n\n「直接应用」在扫描确认后按批保存，建议先备份。「批改后应用」可逐批审核再保存。\n\n「程序 + AI」按需调用 AI，逐批审核后保存。「聊天消息改写范围」默认选「仅正文标签内」。没有固定正文标签时，可选「整条消息」，标签外的内容也可能作为上下文发给 AI。', target: deepCleanOptionsTourTarget },
+    { title: '选择资源', body: '在角色、聊天分支、User 设定和世界书中分别勾选。勾选角色不会自动选中聊天分支、人设或外部世界书。\n\n角色内嵌世界书随角色处理，Shujuku 随聊天分支处理。开始扫描前请核对各类数量。', target: '.blai-deep-clean-resource-tabs' },
+    { title: '深度清理规则集', body: '运行设置只用于本次清理，不会修改日常净化配置。深度清理使用所选规则集已保存的规则和提示词。切换规则集会保留本次选择的档位和 AI 生成参数。\n\n选择「程序 + AI」后，单次 AI 请求规模默认为「稳定」。选「跟随 AI 配置」时，目标数上限取自「AI → 请求设置 → 单次条目」。', target: () => deepCleanOptionTourTarget('presetName') },
+    { title: '处理模式与应用方式', body: '「仅程序」不会调用 AI。命中 AI 改写规则时，使用「程序回退候选」在本地替换。\n\n「直接应用」在扫描确认后按批保存，建议先备份。「批改后应用」可逐批审核再保存。\n\n「程序 + AI」按需调用 AI，逐批审核后保存。「聊天消息改写范围」默认选「仅正文标签内」。没有固定正文标签时，可选「整条消息」，标签外的内容也可能作为上下文发给 AI。', target: () => deepCleanOptionTourTarget('processingMode') },
     { title: '扫描', body: '点击「开始深度清理」后，先在本地扫描，不会调用 AI 或写入内容。\n\n扫描结果按内容项统计。点问号查看统计说明，展开「规则命中明细」查看两类规则各命中了多少次。\n\n请留意删除风险。「程序回退候选」为空时，本地替换会删除命中的文字。AI 改写失败或内容超限时也可能触发回退。\n\n若有消息缺少正文标签，可点「返回调整范围」，保留资源选择并重新扫描。', target: '#blai-deep-clean-scan' },
     { title: '审查界面', body: '需要审查的处理模式会进入这个界面。\n\n「对照」在完整正文上下文中显示差异。原文和净化后片段可以切换选择；当前采用的片段以及未变化正文都可以直接编辑。\n\n「原版 / 净化后 / 最终」分别显示冻结原文、初始处理结果和当前最终全文。\n\n「上一个 / 下一个」切换当前批中的内容项，「下一批」显示后续处理状态。\n\n「正式应用本批修改」将当前批的最终结果写回对应资源。', preview: 'review', centered: true, finish: '完成深度清理导览' },
 ];
@@ -151,14 +139,6 @@ function removeLayer() {
     document.getElementById('blai-tour-layer')?.remove();
 }
 
-function restoreTourPresentation(tour) {
-    if (tour.kind === 'main' && tour.manual && tour.previousPage) showResponsivePage(tour.previousPage);
-    if (tour.kind === 'deep-clean' && tour.controlsWasOpen !== undefined) {
-        const controls = document.getElementById('blai-deep-clean-controls');
-        if (controls) controls.open = tour.controlsWasOpen;
-    }
-}
-
 export function closeGuidedTour({ restore = true } = {}) {
     const tour = activeTour;
     activeTour = null;
@@ -166,7 +146,7 @@ export function closeGuidedTour({ restore = true } = {}) {
     document.removeEventListener('keydown', onTourKeydown, true);
     removeLayer();
     if (!tour) return;
-    if (restore) restoreTourPresentation(tour);
+    if (restore && tour.kind === 'main' && tour.manual && tour.previousPage) showResponsivePage(tour.previousPage);
     if (tour.launcher?.isConnected) tour.launcher.focus();
 }
 
@@ -195,7 +175,7 @@ function phoneTourScrollOwner(target) {
         return target.closest('#blai-purifier-popup .page-panel') === activePage ? activePage : null;
     }
     if (activeTour?.kind === 'deep-clean') {
-        return target.closest('#blai-deep-clean-workspace .blai-deep-clean-side');
+        return target.closest('#blai-deep-clean-workspace .blai-deep-clean-selection-body');
     }
     return null;
 }
@@ -329,10 +309,6 @@ function renderActiveTourStep() {
     const { steps, index } = activeTour;
     const step = steps[index];
     if (step.page) showResponsivePage(step.page);
-    if (activeTour.kind === 'deep-clean' && !step.preview) {
-        const controls = document.getElementById('blai-deep-clean-controls');
-        if (controls && !controls.open) controls.open = true;
-    }
     const layer = document.getElementById('blai-tour-layer');
     layer.innerHTML = '<div class="blai-tour-spotlight" aria-hidden="true"></div>' + cardHtml(step, index, steps.length);
     const target = step.previewTarget ? requiredTarget(step) : (!step.centered && !step.preview ? activeMainTourTarget(step) : null);
@@ -355,7 +331,6 @@ function startTour(kind, launcher, firstUse) {
         firstUse,
         manual: !firstUse,
         previousPage: kind === 'main' ? currentMainPage() : '',
-        controlsWasOpen: kind === 'deep-clean' ? document.getElementById('blai-deep-clean-controls')?.open : undefined,
     };
     const layer = createThemedTourLayer();
     layer.addEventListener('click', onTourClick);

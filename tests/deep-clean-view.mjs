@@ -34,14 +34,23 @@ function makeSelection() {
     };
 }
 
-test('settings and summary start collapsed in the single-column layout at larger font sizes', t => {
+function assertRunSettingsVisible(html) {
+    const settings = html.match(/<aside\b[^>]*aria-labelledby="blai-deep-clean-options-title"[^>]*>[\s\S]*?<\/aside>/u)?.[0];
+    assert.ok(settings);
+    assert.match(settings, /<h2 id="blai-deep-clean-options-title">.*运行设置<\/h2>/u);
+    assert.doesNotMatch(settings, /<details|<summary|fa-chevron|deep-clean-(?:mode|preset)-summary/u);
+    return settings;
+}
+
+test('run settings stay visible at all sizes while batch summaries follow the layout', t => {
     const { content } = installViewFixture(t);
-    $('#blai-deep-clean-workspace')[0].clientWidth = content.clientWidth = 860;
     t.after(installGlobals({ getComputedStyle: node => node.style }));
-    for (const [fontSize, open] of [['14px', true], ['22.4px', false]]) {
+    for (const [width, fontSize, open] of [[860, '14px', true], [860, '22.4px', false], [320, '14px', false]]) {
+        content.clientWidth = width;
         content.style = { fontSize };
         renderDeepCleanInitialSelection(makeSelection());
-        assert.equal(/<details id="blai-deep-clean-controls"[^>]* open/u.test(content.html), open);
+        const settings = assertRunSettingsVisible(content.html);
+        assert.match(settings, /深度清理规则集[\s\S]*处理模式[\s\S]*应用方式[\s\S]*跳过审核。请先备份/u);
         renderDeepCleanScanProgress();
         assert.equal(/<details class="blai-deep-clean-batch-body" open/u.test(content.html), open);
     }
@@ -67,7 +76,10 @@ test('AI request size recommends stable, explains the active limits and preserve
         fixture.handlers.get('change:[data-deep-clean-option]').call(select);
         return select;
     };
+    change('programApplyPolicy', 'review');
+    assert.match(content.html, /value="review" checked[\s\S]*每批处理后进入审核/u);
     change('processingMode', 'program-ai');
+    assert.doesNotMatch(assertRunSettingsVisible(content.html), /应用方式/u);
     assert.match(content.html, /Max\u00a0Tokens\u00a04500/u);
     assert.match(content.html, /aria-label="单次 AI 请求规模"/u);
     assert.match(content.html, /aria-describedby="blai-deep-clean-batch-hint"/u);
@@ -96,6 +108,7 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.match(hint.text, /20 条.*40 个目标/u);
     assert.doesNotMatch(hint.text, /单次条目/u);
     change('presetName', 'small');
+    assert.equal(selection.presetName, 'small');
     assert.equal(content.htmlWrites, contentWrites);
     change('processingMode', 'program-ai');
     assert.match(content.html, /value="balanced" selected>均衡.*20 条.*40 个目标/u);
@@ -105,6 +118,7 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'balanced');
     assert.match(hint.text, /20 条.*40 个目标/u);
     change('processingMode', 'program');
+    assert.match(content.html, /value="small" selected[\s\S]*value="review" checked/u);
     assert.doesNotMatch(content.html, /单次 AI 请求规模|blai-deep-clean-batch-hint/u);
     change('processingMode', 'program-ai');
     assert.match(content.html, /value="balanced" selected>均衡/u);
@@ -133,7 +147,6 @@ test('run notice precedes every setting and scope hints follow the configured ta
     renderDeepCleanInitialSelection(selection, settings);
     assert.match(content.html, /留空[^<]*&lt;content&gt;/u);
     const hint = fixture.register('#blai-deep-clean-scope-hint', 'small');
-    const summary = fixture.register('#blai-deep-clean-mode-summary', 'span');
     const writes = content.htmlWrites;
     const choices = ['body', 'whole-message'].map(value => {
         const button = fixture.register('#' + value, 'button');
@@ -146,11 +159,11 @@ test('run notice precedes every setting and scope hints follow the configured ta
     assert.equal(selection.messageAiScope, 'whole-message');
     assert.match(hint.text, /整条消息.*保护/u);
     assert.doesNotMatch(hint.text, /content/u);
-    assert.match(summary.text, /整条消息/u);
     assert.deepEqual(choices.map(button => button.getAttribute('aria-pressed')), ['false', 'true']);
     choose.call(choices[0]);
     assert.match(hint.text, /留空.*<content>/u);
-    assert.match(summary.text, /仅正文标签内/u);
+    assert.equal(selection.messageAiScope, 'body');
+    assert.deepEqual(choices.map(button => button.getAttribute('aria-pressed')), ['true', 'false']);
     assert.equal(content.htmlWrites, writes);
     assert.equal(settings.aiRewrite.xmlScopeTag, '');
 });
@@ -176,7 +189,7 @@ test('a scan with no matching rules still offers a safe return for missing tags 
     handlers.get('click:#blai-deep-clean-adjust-scope')();
     assert.equal(deepCleanRuntimeState.deepCleanPhase, 'initial-selection');
     assert.deepEqual(deepCleanRuntimeState.deepCleanSelection.chatKeys, ['char-a/chat-a']);
-    assert.equal($('#blai-deep-clean-controls').prop('open'), true);
+    assertRunSettingsVisible(content.html);
     assert.equal(document.activeElement, body);
     assert.match(content.html, /data-deep-clean-option-value="body" aria-pressed="true"/u);
     renderDeepCleanScanResult({ missingBodyCount: 0 });

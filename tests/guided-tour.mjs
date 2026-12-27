@@ -89,14 +89,11 @@ function installFixture({ firstUse = false, back } = {}) {
     const workspace = new FakeElement('section', 'blai-deep-clean-workspace');
     workspace.className = 'blai-modal-shell';
     elements.set(workspace.id, workspace);
-    const controls = new FakeElement('details', 'blai-deep-clean-controls');
-    controls.open = false;
+    const controls = new FakeElement('aside', 'blai-deep-clean-controls');
     elements.set(controls.id, controls);
-    const presetTarget = new FakeElement('select', 'deep-clean-preset');
-    presetTarget.closest = () => controls;
-    elements.set(presetTarget.id, presetTarget);
-    const listTarget = new FakeElement('h3', 'blai-deep-clean-final-title');
-    elements.set(listTarget.id, listTarget);
+    const preset = new FakeElement('label');
+    const mode = new FakeElement('fieldset');
+    const tabs = new FakeElement();
     const navigation = new FakeElement('nav');
     const launcher = new FakeElement('button', 'blai-deep-clean-tour-help');
     elements.set(launcher.id, launcher);
@@ -107,12 +104,9 @@ function installFixture({ firstUse = false, back } = {}) {
         querySelector: selector => {
             if (selector === '#blai-deep-clean-workspace') return workspace;
             if (selector === '#blai-purifier-popup .rail') return navigation.isConnected ? navigation : null;
-            if (selector === '[data-deep-clean-option="presetName"]') {
-                const target = elements.get('deep-clean-preset');
-                return target?.isConnected ? target : null;
-            }
-            if (selector === '#blai-deep-clean-final-title') return listTarget.isConnected ? listTarget : null;
-            if (selector === '#blai-deep-clean-options-title') return { closest: () => new FakeElement() };
+            if (selector === '[data-deep-clean-option="presetName"]') return { closest: () => preset };
+            if (selector === '[data-deep-clean-option="processingMode"]') return { closest: () => mode };
+            if (selector === '.blai-deep-clean-resource-tabs') return tabs.isConnected ? tabs : null;
             if (selector === '#blai-deep-clean-scan') return new FakeElement();
             return null;
         },
@@ -184,7 +178,8 @@ function installFixture({ firstUse = false, back } = {}) {
                 if (event.stopped) break;
             }
         },
-        removeMissingTarget() { listTarget.remove(); },
+        tabs, preset, mode, controls,
+        removeMissingTarget() { tabs.remove(); },
         advanceTour() {
             const layer = elements.get('blai-tour-layer');
             layer.listeners.get('click')({ target: layer.card.nextButton });
@@ -236,6 +231,38 @@ test('Escape dismisses only the Deep Clean tour and restores its launcher', () =
         assert.equal(isModalOpen('#blai-deep-clean-workspace'), true);
         assert.equal(document.activeElement, fixture.launcher);
     } finally { fixture.restore(); }
+});
+
+test('the phone tour scrolls to resources below the permanent settings and returns to the controls', t => {
+    const fixture = installFixture();
+    t.after(fixture.restore);
+    window.matchMedia = () => ({ matches: true });
+    window.innerWidth = 390;
+    const body = new FakeElement();
+    body.scrollTop = 0;
+    body.getBoundingClientRect = () => ({ top: 40, bottom: 700 });
+    const { tabs, preset, mode, controls } = fixture;
+    for (const [target, top] of [[tabs, 650], [preset, 130], [mode, 210]]) {
+        target.closest = selector => selector.includes('.blai-deep-clean-selection-body') ? body : null;
+        target.getBoundingClientRect = () => ({
+            left: 12, right: 378, width: 366, top: top - body.scrollTop, bottom: top + 60 - body.scrollTop, height: 60,
+        });
+    }
+    fixture.startTour();
+    for (const target of [tabs, preset, mode]) {
+        fixture.advanceTour();
+        const layer = fixture.elements.get('blai-tour-layer');
+        assert.doesNotMatch(layer.innerHTML, /导览无法继续/u);
+        const rect = target.getBoundingClientRect();
+        assert.ok(rect.top >= 40 && rect.bottom <= 700);
+        const top = parseFloat(layer.spotlight.style.top);
+        const height = parseFloat(layer.spotlight.style.height);
+        assert.ok(top <= rect.top && top + height >= rect.bottom);
+        assert.ok(height < rect.height * 2);
+    }
+    fixture.escape();
+    assert.equal(Object.hasOwn(controls, 'open'), false);
+    assert.equal(document.activeElement, fixture.launcher);
 });
 
 test('Escape dismisses the first-use welcome without closing its workspace', () => {

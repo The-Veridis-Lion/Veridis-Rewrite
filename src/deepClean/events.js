@@ -138,7 +138,6 @@ $(document).off('click', '#blai-deep-clean-adjust-scope').on('click', '#blai-dee
     const selection = returnToDeepCleanSelection();
     if (!selection) return;
     renderDeepCleanSelection(selection);
-    $('#blai-deep-clean-controls').prop('open', true);
     $('[data-deep-clean-option-value="body"]').trigger('focus');
 });
 
@@ -331,7 +330,6 @@ $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-c
     const option = String($(this).attr('data-deep-clean-option') || '');
     const selection = setDeepCleanLocalOption(option, $(this).val());
     if (!selection) return;
-    if (option === 'presetName') $('#blai-deep-clean-preset-summary').text(selection.presetName);
     if (option === 'aiBatchMode') {
         const settings = getAppContext().extension_settings[extensionName];
         $('#blai-deep-clean-batch-hint').text(formatDeepCleanBatchHint(selection, settings.aiRewrite));

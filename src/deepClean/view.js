@@ -5,7 +5,7 @@ import { getAiXmlScopeTag } from '../aiRewrite/matching.js';
 import { deepCleanAiBatchLimits, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
 import { deepCleanBodyTag } from './scan.js';
 import { offerDeepCleanTourFirstUse } from '../ui/tour.js';
-import { deepCleanSafeHtml, deepCleanWideLayout, renderOptionHelpButton, setDeepCleanClosableHeader } from './workspaceView.js';
+import { deepCleanSafeHtml, renderOptionHelpButton, setDeepCleanClosableHeader } from './workspaceView.js';
 
 export { openDeepCleanInitialSelection, closeDeepCleanWorkspace } from './workspaceView.js';
 export {
@@ -193,13 +193,6 @@ function renderAiBatchOption(selection, aiSettings) {
         </div>`;
 }
 
-function runModeLabel(selection) {
-    if (selection.processingMode === 'program') {
-        return `仅程序 · ${selection.programApplyPolicy === 'direct' ? '直接应用' : '批改后应用'}`;
-    }
-    return `程序 + AI · ${selection.messageAiScope === 'whole-message' ? '整条消息' : '仅正文标签内'}`;
-}
-
 function messageScopeHint(selection, aiSettings) {
     if (selection.messageAiScope === 'whole-message') {
         return '改写整条消息中命中规则的片段，已启用的内容保护仍然生效';
@@ -214,7 +207,6 @@ export function updateDeepCleanMessageScope(selection, aiSettings) {
         $(`[data-deep-clean-option-value="${value}"]`).attr('aria-pressed', String(selection.messageAiScope === value));
     }
     $('#blai-deep-clean-scope-hint').text(messageScopeHint(selection, aiSettings));
-    $('#blai-deep-clean-mode-summary').text(runModeLabel(selection));
 }
 
 function renderMessageScope(selection, aiSettings) {
@@ -249,37 +241,31 @@ function renderMode(selection, name, label, choices) {
     </fieldset>`;
 }
 
-function renderRunSettings(selection, settings, open) {
+function renderRunSettings(selection, settings) {
     const program = selection.processingMode === 'program';
     const direct = selection.programApplyPolicy === 'direct';
-    return `<aside class="blai-deep-clean-panel blai-deep-clean-side">
-        <details id="blai-deep-clean-controls" class="blai-deep-clean-section" ${open ? 'open' : ''}>
-            <summary>
-                <span class="blai-deep-clean-panel-head">
-                    <span id="blai-deep-clean-options-title"><i class="fas fa-sliders" aria-hidden="true"></i>运行设置</span>
-                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
-                </span>
-                <small><span id="blai-deep-clean-preset-summary">${deepCleanSafeHtml(selection.presetName)}</span> · <span id="blai-deep-clean-mode-summary">${runModeLabel(selection)}</span></small>
-            </summary>
-            <div class="blai-deep-clean-options">
-                <p class="blai-deep-clean-settings-note">
-                    <i class="fas fa-circle-info" aria-hidden="true"></i>
-                    <span><span>以下设置仅用于本次深度清理，</span><span>不会修改日常净化配置</span></span>
-                </p>
-                <label class="blai-deep-clean-option"><span>深度清理规则集</span>
-                    <select class="blai-deep-clean-select" data-deep-clean-option="presetName" aria-label="深度清理规则集">
-                        ${Object.keys(settings.presets || {}).map(name => `<option value="${deepCleanSafeHtml(name)}" ${name === selection.presetName ? 'selected' : ''}>${deepCleanSafeHtml(name)}</option>`).join('')}
-                    </select>
-                </label>
-                ${renderMode(selection, 'processingMode', '处理模式', [['program', '仅程序'], ['program-ai', '程序 + AI']])}
-                ${program ? `
-                    ${renderMode(selection, 'programApplyPolicy', '应用方式', [['direct', '直接应用'], ['review', '批改后应用']])}
-                    <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份' : '每批处理后进入审核，可调整结果'}</p>
-                ` : `
-                    ${renderAiBatchOption(selection, settings.aiRewrite)}
-                    ${renderMessageScope(selection, settings.aiRewrite)}`}
-            </div>
-        </details>
+    return `<aside id="blai-deep-clean-controls" class="blai-deep-clean-panel blai-deep-clean-side" aria-labelledby="blai-deep-clean-options-title">
+        <header class="blai-deep-clean-panel-head">
+            <h2 id="blai-deep-clean-options-title"><i class="fas fa-sliders" aria-hidden="true"></i>运行设置</h2>
+        </header>
+        <div class="blai-deep-clean-options">
+            <p class="blai-deep-clean-settings-note">
+                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                <span><span>以下设置仅用于本次深度清理，</span><span>不会修改日常净化配置</span></span>
+            </p>
+            <label class="blai-deep-clean-option"><span>深度清理规则集</span>
+                <select class="blai-deep-clean-select" data-deep-clean-option="presetName" aria-label="深度清理规则集">
+                    ${Object.keys(settings.presets || {}).map(name => `<option value="${deepCleanSafeHtml(name)}" ${name === selection.presetName ? 'selected' : ''}>${deepCleanSafeHtml(name)}</option>`).join('')}
+                </select>
+            </label>
+            ${renderMode(selection, 'processingMode', '处理模式', [['program', '仅程序'], ['program-ai', '程序 + AI']])}
+            ${program ? `
+                ${renderMode(selection, 'programApplyPolicy', '应用方式', [['direct', '直接应用'], ['review', '批改后应用']])}
+                <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份' : '每批处理后进入审核，可调整结果'}</p>
+            ` : `
+                ${renderAiBatchOption(selection, settings.aiRewrite)}
+                ${renderMessageScope(selection, settings.aiRewrite)}`}
+        </div>
     </aside>`;
 }
 
@@ -287,7 +273,6 @@ export function renderDeepCleanInitialSelection(selection, settings = {}) {
     if (!selection) return;
     const workspace = $('#blai-deep-clean-workspace');
     const activeTab = deepCleanActiveResourceTab();
-    const controlsOpen = $('#blai-deep-clean-controls').prop('open') ?? deepCleanWideLayout();
     const tabs = [
         ['character', '角色', selection.characterKeys.length],
         ['chat', '聊天分支', selection.chatKeys.length],
@@ -300,7 +285,7 @@ export function renderDeepCleanInitialSelection(selection, settings = {}) {
     $('#blai-deep-clean-content').removeAttr('data-deep-clean-progress-key').html(`
         <div class="blai-deep-clean-page blai-deep-clean-selection">
             <div class="blai-deep-clean-selection-body">
-                ${renderRunSettings(selection, settings, controlsOpen)}
+                ${renderRunSettings(selection, settings)}
                 <main class="blai-deep-clean-panel blai-deep-clean-main">
                     <header class="blai-deep-clean-panel-head">
                         <h2 id="blai-deep-clean-final-title"><i class="fas fa-folder-open" aria-hidden="true"></i>选择资源</h2>

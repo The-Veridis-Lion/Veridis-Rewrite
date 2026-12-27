@@ -73,7 +73,7 @@ export function installViewFixture(t) {
         $: selector => selector === document ? delegated : wrap(typeof selector === 'string' ? query(selector) : selector),
     }));
     const register = (selector, tag = 'div') => { const node = element(tag, selector); elements.set(node.id || `${tag}-${++id}`, node); return node; };
-    for (const selector of ['#blai-deep-clean-workspace', '#blai-deep-clean-content', '#blai-deep-clean-header-actions', '#blai-deep-clean-eyebrow', '#blai-deep-clean-title', '#blai-deep-clean-description', '#blai-deep-clean-controls', '#blai-deep-clean-live']) register(selector);
+    for (const selector of ['#blai-deep-clean-workspace', '#blai-deep-clean-content', '#blai-deep-clean-header-actions', '#blai-deep-clean-eyebrow', '#blai-deep-clean-title', '#blai-deep-clean-description', '#blai-deep-clean-live']) register(selector);
     const settings = { ...structuredClone(defaultSettings), guidedTourSeen: { main: true, deepClean: true } };
     installAppContext(t, { extension_settings: { [extensionName]: settings } });
     const content = elements.get('blai-deep-clean-content');
