@@ -22,13 +22,19 @@
     --blai-diff-source-manual-background: color-mix(in srgb, var(--blai-diff-source-manual-color) 16%, transparent);
     --blai-diff-line: color-mix(in srgb, var(--text-main) 12%, transparent);
     --blai-diff-control-bg: color-mix(in srgb, var(--text-main) 4%, var(--bg-surface));
+    --blai-diff-gutter: 24px;
     position: fixed !important;
     inset: 0 !important;
+    /* A transformed html and a fixed body can leave the mobile containing block with zero height. */
+    height: var(--doc-height, 100dvh);
     background: color-mix(in srgb, var(--bg-base) 78%, transparent) !important;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding: max(var(--blai-diff-gutter), env(safe-area-inset-top, 0px))
+        max(var(--blai-diff-gutter), env(safe-area-inset-right, 0px))
+        max(var(--blai-diff-gutter), env(safe-area-inset-bottom, 0px))
+        max(var(--blai-diff-gutter), env(safe-area-inset-left, 0px));
     box-sizing: border-box;
 }
 
@@ -59,8 +65,10 @@
 }
 
 .blai-diff-modal-card {
+    box-sizing: border-box;
     width: min(900px, 100%);
-    height: min(780px, calc(100dvh - 48px));
+    height: 100%;
+    max-height: 780px;
     overflow: hidden;
     background: var(--bg-surface);
     border-radius: 12px;
@@ -343,8 +351,8 @@
 .blai-diff-btn-bottom:hover { opacity: 1 !important; color: var(--accent-color) !important; }
 
 @media (max-width: 760px) {
-    #blai-diff-modal { padding: 16px; }
-    .blai-diff-modal-card { height: calc(100dvh - 32px); max-height: 900px; }
+    #blai-diff-modal { --blai-diff-gutter: 16px; }
+    .blai-diff-modal-card { max-height: 900px; }
     .blai-diff-modal-header { flex-wrap: wrap; gap: 8px; padding: 12px; }
     .blai-diff-modal-title { width: calc(100% - 72px); font-size: calc(16px * var(--blai-ui-font-scale, 1)); }
     .blai-diff-readonly-tag { display: none; }

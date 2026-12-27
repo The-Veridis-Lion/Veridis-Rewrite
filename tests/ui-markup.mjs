@@ -95,6 +95,25 @@ test('Difference keeps the approved detail viewer structure and direct display c
     assert.doesNotMatch(modal, /净化前文透视|blai-diff-filter-panel|blai-diff-filter-toggle|blai-diff-mode-text/u);
     assert.doesNotMatch(markup, /前文透视/u);
 });
+
+test('Difference centers inside an explicit viewport even when the mobile host fixes body', () => {
+    const diff = readStyle('diff');
+    // A transformed html with a fixed body can give an inset-only overlay zero available height.
+    const overlay = diff.match(/#blai-diff-modal\s*\{([^}]*)\}/u)?.[1] || '';
+    assert.match(overlay, /position:\s*fixed\b/u);
+    assert.match(overlay, /^\s*height:\s*var\(--doc-height,\s*100dvh\)/mu);
+    assert.match(overlay, /box-sizing:\s*border-box\b/u);
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+        assert.ok(overlay.includes('env(safe-area-inset-' + edge + ', 0px)'), edge);
+    }
+
+    const cards = [...diff.matchAll(/\.blai-diff-modal-card\s*\{([^}]*)\}/gu)].map(match => match[1]).join('\n');
+    assert.match(cards, /^\s*height:\s*100%/mu);
+    assert.doesNotMatch(cards, /(?:^|;)\s*height:[^;]*vh/mu, 'mobile overrides must respect the padded overlay');
+    assert.match(diff, /\.blai-diff-modal-header\s*\{[^}]*flex-shrink:\s*0/u);
+    assert.match(diff, /\.blai-diff-modal-content\s*\{[^}]*overflow-y:\s*auto/u);
+});
+
 test('every modal card declares an accessible labelled dialog', () => {
     assert.equal((markup.match(/role="dialog"/gu) || []).length, modals.length + 3);
     for (const { id, card, title } of modals) {
