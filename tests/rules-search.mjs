@@ -20,7 +20,7 @@ test('the rule check shows scope failures locally without changing the reply', t
     const before = structuredClone({ chat, settings });
     bindRuleEvents();
     fixture.click('#blai-check-ai-rules');
-    const message = $('#blai-risk-info-text').text();
+    const message = $('#blai-rule-report-summary').text();
     assert.match(message, /未找到完整 <body>/u);
     assert.match(message, /净化 → 日常 AI 改写.*正文标签/u);
     assert.doesNotMatch(message, /private|ignored/u);
@@ -45,10 +45,10 @@ test('inspection follows the manual Swipe source and separates overlapping rules
     bindRuleEvents();
     const random = t.mock.method(Math, 'random', () => 0.5);
     fixture.click('#blai-check-ai-rules');
-    const message = $('#blai-risk-info-text').text();
+    const message = $('#blai-rule-report-summary').text();
     assert.match(message, /保留的原文/u);
     assert.match(message, /API 未配齐/u);
-    assert.match(message, /3 条 AI 子规则.*3 个目标/u);
+    assert.match(message, /3 条 AI 规则.*3 个目标/u);
     assert.match(message, /目标 1.*范围重叠.*Fixture.*1、2/u);
     assert.match(message, /目标 2.*不同位置.*Fixture.*1、3/u);
     assert.doesNotMatch(message, /目标 3|甲|private|first|second|ignored|one|two|fixture-model/u);
@@ -67,7 +67,7 @@ for (const [chat, expected] of [
         initAppContext({ chat, extension_settings: { [extensionName]: makeRewriteSettings([]) } });
         bindRuleEvents();
         fixture.click('#blai-check-ai-rules');
-        assert.match($('#blai-risk-info-text').text(), expected);
+        assert.match($('#blai-rule-report-summary').text(), expected);
         assert.deepEqual(fixture.saves, []);
     });
 }
@@ -82,14 +82,14 @@ test('inspection separates missing AI instructions and distinct groups with the 
     initAppContext({ chat, extension_settings: { [extensionName]: settings } });
     bindRuleEvents();
     fixture.click('#blai-check-ai-rules');
-    const text = $('#blai-risk-info-text').text();
+    const text = $('#blai-rule-report-summary').text();
     assert.match(text, /AI 手动/u);
     assert.match(text, /1 条没有 AI 指令/u);
     assert.match(text, /多规则命中 6 个目标/u);
     assert.match(text, /目标 5.*Fixture 1，<Group> 1/u);
     assert.doesNotMatch(text, /目标 6/u);
     assert.match(text, /仅列出前 5 个/u);
-    assert.equal($('#blai-risk-info-text').html(), '');
+    assert.equal($('#blai-rule-report-summary').html(), '');
     assert.deepEqual(fixture.saves, []);
 });
 
@@ -141,3 +141,96 @@ for (const returnMode of ['subrule', 'group']) {
         assert.equal(rulesUiState.searchEditFlow.active, false);
     });
 }
+
+test('search combines group, remark, AI requirements, effective status and delete risk', t => {
+    const f = installFixture(t);
+    f.settings.rules = [{ name: 'Alpha', enabled: false, subRules: [
+        { remark: '<sample>', rewriteMode: 'ai', aiPromptTemplate: 'private requirement', targets: ['word'], replacements: [] },
+        { targets: ['unrelated'], replacements: ['safe'] },
+    ] }];
+    bindRuleEvents();
+    f.click('#blai-preset-search');
+    const results = () => $('#blai-rule-search-body').html();
+    for (const keyword of ['alpha', 'sample', 'requirement']) {
+        $('#blai-rule-search-input').val(keyword);
+        f.click('#blai-rule-search-submit');
+        assert.match(results(), /&lt;sample&gt;/u);
+        assert.doesNotMatch(results(), /private requirement|<sample>/u);
+    }
+    $('#blai-rule-search-input').val('');
+    $('#blai-rule-filter-kind').val('ai');
+    $('#blai-rule-filter-state').val('enabled');
+    f.click('#blai-rule-search-submit');
+    assert.doesNotMatch(results(), /sample/u);
+    $('#blai-rule-filter-state').val('disabled');
+    $('#blai-rule-filter-risk').val('risk');
+    f.click('#blai-rule-search-submit');
+    assert.match(results(), /回退/u);
+    assert.doesNotMatch(results(), /unrelated/u);
+    assert.deepEqual(f.saves, []);
+});
+
+test('combined check uses retained program source even without AI body, returns locations only', t => {
+    const f = installFixture(t);
+    const settings = makeRewriteSettings([], { xmlScopeTag: 'body' });
+    settings.rules = [{ name: 'Group', subRules: [
+        { mode: 'text', targets: ['private'], replacements: ['x', 'y'] },
+        { mode: 'text', targets: ['private'], enabled: false },
+    ] }];
+    const msg = { is_user: false, swipe_id: 0, mes: 'clean', swipes: ['clean'] };
+    writeMessageDiffProgram(msg, 'swipe:0', 'private private', 'clean');
+    initAppContext({ chat: [msg], extension_settings: { [extensionName]: settings } });
+    const before = structuredClone(msg);
+    bindRuleEvents();
+    const random = t.mock.method(Math, 'random', () => 0.1);
+    f.click('#blai-check-ai-rules');
+    const summary = $('#blai-rule-report-summary').text();
+    assert.match(summary, /程序规则 1 条/u);
+    assert.match(summary, /未找到完整/u);
+    assert.match($('#blai-rule-report-details').html(), /第 1 条/u);
+    assert.doesNotMatch(summary + $('#blai-rule-report-details').html(), /private|clean|第 2 条/u);
+    assert.equal(random.mock.callCount(), 0);
+    assert.deepEqual(msg, before);
+    assert.deepEqual(f.saves, []);
+});
+
+test('duplicate filtering respects active groups and matching mode, clearing text preserves filters', t => {
+    const f = installFixture(t);
+    f.settings.rules[0].subRules = ['simple', 'text', 'simple', 'simple'].map((mode, i) => ({
+        mode, targets: ['repeat'], remark: 'entry' + i, enabled: i !== 3, replacements: ['x'],
+    }));
+    bindRuleEvents();
+    f.click('#blai-preset-search');
+    $('#blai-rule-filter-risk').val('repeat');
+    $('#blai-rule-search-input').val('entry0');
+    f.click('#blai-rule-search-submit');
+    const results = () => $('#blai-rule-search-body').html();
+    assert.doesNotMatch(results(), /entry2/u);
+    f.click('#blai-rule-search-clear');
+    assert.match(results(), /entry0.*entry2/su);
+    assert.doesNotMatch(results(), /entry1|entry3/u);
+    f.click('#blai-rule-filter-reset');
+    assert.equal($('#blai-rule-filter-risk').val(), '');
+});
+
+test('program and AI checks locate independent rules on the same message without exposing chat text', t => {
+    const f = installFixture(t);
+    const settings = makeRewriteSettings([], { xmlScopeTag: 'body' });
+    settings.rules = [{ name: '<Group>', subRules: [
+        { mode: 'text', targets: ['alpha'], replacements: ['beta'] },
+        { mode: 'text', targets: ['beta'], replacements: ['gamma'] },
+        { mode: 'text', targets: ['alpha'], rewriteMode: 'ai', aiPromptTemplate: 'secret' },
+    ] }];
+    const msg = { is_user: false, mes: '<body>alpha</body>' };
+    initAppContext({ chat: [msg], extension_settings: { [extensionName]: settings } });
+    bindRuleEvents();
+    f.click('#blai-check-ai-rules');
+    const html = $('#blai-rule-report-details').html();
+    assert.match(html, /程序规则命中.*第 1 条.*AI 规则命中.*第 3 条/su);
+    assert.doesNotMatch(html, /第 2 条|secret|alpha|<Group>/u);
+    assert.match(html, /&lt;Group&gt;/u);
+    $('.blai-report-locate').data('index', 0).data('sub-index', 2);
+    f.click('.blai-report-locate');
+    assert.equal($('#blai-modal-sub-ai-prompt').val(), 'secret');
+    assert.deepEqual(f.saves, []);
+});

@@ -86,8 +86,11 @@ function syncGlobalState() {
 function requestClose(entry) {
     const onRequestClose = entry.onRequestClose || entry.onClose;
     if (typeof onRequestClose === 'function') {
-        entry.onRequestClose = null;
-        entry.onClose = null;
+        // A guarded editor may stay open after its discard dialog is cancelled.
+        if (!entry.guardClose) {
+            entry.onRequestClose = null;
+            entry.onClose = null;
+        }
         onRequestClose();
         return;
     }
@@ -180,6 +183,7 @@ export function openModal(root, options = {}) {
         element,
         previousFocus: document.activeElement instanceof Element ? document.activeElement : null,
         onClose: typeof options.onClose === 'function' ? options.onClose : null,
+        guardClose: options.guardClose === true,
         onRequestClose: typeof options.onRequestClose === 'function' ? options.onRequestClose : null,
         onDispose: options.onDispose,
         hide: options.hide || hideElement,

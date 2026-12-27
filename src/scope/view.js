@@ -138,6 +138,9 @@ export function renderDailySettings(settings) {
         ? '整条消息 · 回复结束后查找命中片段，仍遵守净化范围'
         : `仅改写 ${startTag}…${endTag} 内的命中片段，缺少完整标签时跳过 AI 改写`);
     const conflict = getScopeConflict(settings);
+    $('#blai-rule-report').prop('hidden', true);
+    $('#blai-rule-scope-conflict').prop('hidden', !conflict)
+        .text(conflict ? '正文标签 ' + conflict + ' 已受保护，请在净化设置中核对范围' : '');
     $('#blai-scope-conflict').prop('hidden', !conflict);
     $('#blai-scope-conflict-message').text(conflict ? `正文标签 ${conflict} 已受保护，请检查「保护标签」列表` : '');
     const legacy = Object.entries(ai.legacyXmlScopes || {});

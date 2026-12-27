@@ -40,14 +40,16 @@ test('clicking a mapping in batch mode selects its group without opening an edit
     assert.equal(saves.length, 0);
 });
 
-test('batch count and actions follow manual selection, inversion and reversal', t => {
+test('batch count and actions follow manual selection, inversion and reversal', async t => {
     const { click, boxes, change } = installBatchFixture(t);
     click('#blai-btn-select-all');
     assert.equal($('#blai-batch-count').text(), '已选 3 组');
     boxes[0].checked = false;
     change('.batch-item-checkbox');
     assert.equal($('#blai-batch-count').text(), '已选 2 组');
-    click('#blai-rule-sort-toggle');
+    const reversing = click('#blai-rule-sort-toggle');
+    getElement('blai-risk-confirm-ok').click();
+    await reversing;
     assert.equal($('#blai-batch-count').text(), '已选 2 组');
     assert.equal($('#blai-btn-batch-delete').prop('disabled'), false);
     click('#blai-btn-select-all');
@@ -57,16 +59,20 @@ test('batch count and actions follow manual selection, inversion and reversal', 
     assert.equal($('#blai-btn-batch-transfer').prop('disabled'), true);
 });
 
-test('reversing groups keeps the selection for batch copy and move without replacing target settings', t => {
+test('reversing groups keeps the selection for batch copy and move without replacing target settings', async t => {
     const { select, click, settings, boxes, saves } = installBatchFixture(t);
     select(0, 1);
-    click('#blai-rule-sort-toggle');
+    const reversing = click('#blai-rule-sort-toggle');
+    getElement('blai-risk-confirm-ok').click();
+    await reversing;
     assert.deepEqual(boxes.map(box => box.checked), [false, true, true]);
     for (const action of ['copy', 'move']) {
         click('#blai-btn-batch-transfer');
         assert.equal(isModalOpen('#blai-rule-transfer-modal'), true);
         $('#blai-transfer-target').val('Other');
-        click('#blai-transfer-' + action);
+        const transfer = click('#blai-transfer-' + action);
+        getElement('blai-risk-confirm-ok').click();
+        await transfer;
         assert.equal(isModalOpen('#blai-rule-transfer-modal'), false);
         assert.equal(settings.presets.Other.aiRewrite.promptTemplate, 'Other instructions');
         assert.equal('temperature' in settings.presets.Other.aiRewrite, false);
@@ -96,21 +102,68 @@ test('batch deletion confirms both single and multiple groups and ignores cancel
 });
 
 test('toggling selected groups waits for risk confirmation and ignores unselected groups', async t => {
-    const { select, change, settings, saves } = installBatchFixture(t);
+    const { select, click, settings, saves } = installBatchFixture(t);
     $('#blai-purifier-popup')[0].classes.add('blai-is-batch-mode');
     settings.rules.forEach(rule => { rule.enabled = false; });
     Object.assign(settings.rules[2], { activationWarningEnabled: true, activationWarning: 'risk' });
     select(0, 2);
-    const toggle = $('.blai-rule-toggle').data('index', 0);
-    toggle.prop('checked', true);
-    const cancelled = change('.blai-rule-toggle');
+    const cancelled = click('#blai-btn-batch-enable');
     getElement('blai-risk-confirm-cancel').click();
     await cancelled;
-    assert.equal(toggle.prop('checked'), false);
     assert.equal(saves.length, 0);
-    toggle.prop('checked', true);
-    const accepted = change('.blai-rule-toggle');
+    const accepted = click('#blai-btn-batch-enable');
     getElement('blai-risk-confirm-ok').click();
     await accepted;
     assert.deepEqual(saves[0].rules.map(rule => rule.enabled), [true, false, true]);
+});
+
+test('a single switch affects only that group and sort cancellation preserves order', async t => {
+    const { select, click, settings, change, saves } = installBatchFixture(t);
+    $('#blai-purifier-popup')[0].classes.add('blai-is-batch-mode');
+    select(0, 1);
+    $('.blai-rule-toggle').data('index', 0).prop('checked', false);
+    await change('.blai-rule-toggle');
+    assert.equal(settings.rules[0].enabled, false);
+    assert.notEqual(settings.rules[1].enabled, false);
+    const pending = click('#blai-rule-sort-toggle');
+    getElement('blai-risk-confirm-cancel').click();
+    await pending;
+    assert.equal(saves.length, 1);
+    assert.equal(settings.rules[0].name, 'A');
+});
+test('stale transfer or batch deletion cannot overwrite edits', async t => {
+    const { select, click, settings, saves } = installBatchFixture(t);
+    select(0, 1);
+    click('#blai-btn-batch-transfer');
+    $('#blai-transfer-target').val('Other');
+    const move = click('#blai-transfer-move');
+    settings.presets.Other.rules.push({ name: 'updated' });
+    getElement('blai-risk-confirm-ok').click();
+    await move;
+    const del = click('#blai-btn-batch-delete');
+    settings.rules.reverse();
+    getElement('blai-risk-confirm-ok').click();
+    await del;
+    assert.equal(settings.rules.length, 3);
+    assert.equal(settings.presets.Other.rules.length, 1);
+    assert.equal(saves.length, 0);
+});
+
+test('view-only sorting preserves rule IDs, the draft and the actual order of copied groups', async t => {
+    const { settings, boxes, click, change, select, saves } = installBatchFixture(t);
+    const container = getElement('blai-home-rule-grid');
+    container.querySelectorAll = () => boxes;
+    container.appendChild = node => boxes.push(...boxes.splice(boxes.indexOf(node), 1));
+    select(0, 2);
+    $('#blai-rule-display-sort').val('reverse');
+    change('#blai-rule-display-sort');
+    assert.deepEqual(boxes.map(box => box.dataset.index), ['2', '1', '0']);
+    assert.deepEqual(settings.rules.map(row => row.name), ['A', 'B', 'C']);
+    assert.equal(saves.length, 0);
+    click('#blai-btn-batch-transfer');
+    $('#blai-transfer-target').val('Other');
+    const copy = click('#blai-transfer-copy');
+    getElement('blai-risk-confirm-ok').click();
+    await copy;
+    assert.deepEqual(settings.presets.Other.rules.map(row => row.name), ['A', 'C']);
 });

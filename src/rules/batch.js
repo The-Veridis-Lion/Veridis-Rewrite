@@ -17,7 +17,8 @@ function selectedRuleIndexes(rules) {
     return [...batchCheckboxes()]
         .filter(box => box.checked)
         .map(box => Number(box.dataset.index))
-        .filter(index => Number.isInteger(index) && index >= 0 && index < rules.length);
+        .filter(index => Number.isInteger(index) && index >= 0 && index < rules.length)
+        .sort((a, b) => a - b);
 }
 
 function renderGroupChanges() {
@@ -33,6 +34,14 @@ function removeGroups(rules, indexes) {
     rules.splice(0, rules.length, ...remaining);
 }
 
+function unchanged(settings, target = '') {
+    const rules = settings.rules;
+    const snapshot = () => JSON.stringify([settings.activePreset, rules, settings.aiRewrite?.promptTemplate, settings.presets?.[target]]);
+    const before = snapshot();
+    return () => settings === getAppContext().extension_settings[extensionName] && rules === settings.rules && before === snapshot();
+}
+
+let transferValid;
 function openTransferModal(indexes) {
     const { extension_settings } = getAppContext();
     const settings = extension_settings[extensionName];
@@ -44,6 +53,9 @@ function openTransferModal(indexes) {
         return;
     }
 
+    transferValid = unchanged(settings);
+    $('#blai-transfer-title').text('复制或移动 ' + indexes.length + ' 个规则组');
+    $('#blai-transfer-source').text('来源 · ' + (currentPreset || '临时规则'));
     rulesUiState.currentTransferRuleIndexes = indexes;
     const $select = $('#blai-transfer-target');
     $select.html(targetNames.map((name) => `<option value="${safeHtml(name)}">${safeHtml(name)}</option>`).join(''));
@@ -54,11 +66,12 @@ function openTransferModal(indexes) {
 }
 
 function closeTransferModal() {
+    transferValid = null;
     rulesUiState.currentTransferRuleIndexes = [];
     closeModal('#blai-rule-transfer-modal');
 }
 
-function runRuleTransfer(isMove) {
+async function runRuleTransfer(isMove) {
     const { extension_settings, saveSettingsDebounced } = getAppContext();
     const settings = extension_settings[extensionName];
     const targetPreset = String($('#blai-transfer-target').val() || '');
@@ -81,7 +94,20 @@ function runRuleTransfer(isMove) {
         return;
     }
 
+    if (!transferValid?.() || !Object.hasOwn(settings.presets, targetPreset)) {
+        closeTransferModal();
+        return showToast('当前规则已变化，请重新选择');
+    }
     const targetEntry = settings.presets[targetPreset];
+    const valid = unchanged(settings, targetPreset);
+    const action = isMove ? '移动' : '复制';
+    const notice = !isMove ? '来源规则保持不变' : sourcePreset
+        ? '将从当前配置移除这些组，来源规则集仍需手动更新' : '将从当前临时规则移除这些组';
+    const message = `从「${sourcePreset || '临时规则'}」${action} ${movingRules.length} 个规则组到「${targetPreset}」？\n目标规则集将立即更新。${notice}`;
+    if (!await showRiskConfirmModal(message, { confirmLabel: action })) return;
+    if (!valid() || rulesUiState.currentTransferRuleIndexes !== transferIndexes || $('#blai-transfer-target').val() !== targetPreset) {
+        return showToast('规则或目标已变化，请重新选择');
+    }
     settings.presets[targetPreset] = buildPresetEntry(
         [...getPresetRules(targetEntry), ...movingRules],
         getPresetAiRewriteSettings(targetEntry) || getCurrentPresetAiRewriteSettings(settings.aiRewrite)
@@ -94,6 +120,7 @@ function runRuleTransfer(isMove) {
     closeTransferModal();
     saveSettingsDebounced();
     if (isMove) renderTags();
+    showToast('已' + action + '到「' + targetPreset + '」' + (isMove && sourcePreset ? '，请更新来源规则集' : ''));
 }
 
 export function bindRuleBatchEvents() {
@@ -102,9 +129,14 @@ export function bindRuleBatchEvents() {
     const syncSelection = () => syncBatchSelectionUI(selectedRuleIndexes(extension_settings[extensionName].rules || []).length);
     $(document).off('change', '.batch-item-checkbox').on('change', '.batch-item-checkbox', syncSelection);
 
-    $(document).off('click', '#blai-rule-sort-toggle').on('click', '#blai-rule-sort-toggle', function(e) {
+    $(document).off('click', '#blai-rule-sort-toggle').on('click', '#blai-rule-sort-toggle', async function(e) {
         e.preventDefault();
-        const rules = extension_settings[extensionName].rules || [];
+        const settings = extension_settings[extensionName];
+        const valid = unchanged(settings);
+        const rules = settings.rules || [];
+        if (rules.length < 2 || !await showRiskConfirmModal('反转所有规则组的实际顺序？这可能改变相互影响的规则的处理结果',
+            { confirmLabel: '反转规则顺序' }) || !valid()) return;
+        $('#blai-rule-display-sort').val('');
         const checked = new Set(selectedRuleIndexes(rules).map(index => rules[index]));
         rules.reverse();
         markRulesDataDirty();
@@ -121,7 +153,7 @@ export function bindRuleBatchEvents() {
         $(this)
             .toggleClass('blai-active', isBatchMode)
             .attr('aria-expanded', String(isBatchMode));
-        $('#blai-batch-toggle span').text(isBatchMode ? '完成编辑' : '编辑分组');
+        $('#blai-batch-toggle span').text(isBatchMode ? '退出批量管理' : '批量管理');
         if (!isBatchMode) {
             for (const box of batchCheckboxes()) box.checked = false;
             syncBatchSelectionUI(0);
@@ -147,34 +179,61 @@ export function bindRuleBatchEvents() {
     $(document).off('click', '#blai-btn-batch-delete').on('click', '#blai-btn-batch-delete', async () => {
         const rules = extension_settings[extensionName].rules || [];
         const selectedIndexes = selectedRuleIndexes(rules);
-        if (selectedIndexes.length <= 0 || !await confirmAction(`确定要删除选中的 ${selectedIndexes.length} 个规则分组吗？`)) return;
+        const valid = unchanged(extension_settings[extensionName]);
+        if (!selectedIndexes.length || !await confirmAction(`删除选中的 ${selectedIndexes.length} 个规则组及组内所有规则？`) || !valid()) return;
         removeGroups(rules, selectedIndexes);
         markRulesDataDirty();
         saveSettingsDebounced();
         renderGroupChanges();
     });
 
-    $(document).off('change', '.blai-rule-toggle').on('change', '.blai-rule-toggle', async function() {
-        const rules = extension_settings[extensionName].rules || [];
-        const index = Number($(this).data('index'));
-        if (!Number.isInteger(index) || index < 0 || index >= rules.length) return;
-        const targetEnabled = $(this).prop('checked');
-        const inBatch = $('#blai-purifier-popup').hasClass('blai-is-batch-mode');
-        const selected = inBatch ? selectedRuleIndexes(rules) : [];
-        const targetIndexes = selected.includes(index) ? selected : [index];
+    async function setGroups(targetIndexes, targetEnabled) {
+        const settings = extension_settings[extensionName];
+        const rules = settings.rules;
+        if (!targetIndexes.length) return false;
         if (targetEnabled) {
+            const valid = unchanged(settings);
             const riskyRules = targetIndexes
                 .map((ruleIndex) => rules[ruleIndex])
                 .filter(isRuleActivationWarningEnabled);
-            if (riskyRules.length > 0 && !await showRiskConfirmModal(buildRuleActivationConfirmMessage(riskyRules))) {
-                $(this).prop('checked', false);
-                return;
-            }
+            if (riskyRules.length && (!await showRiskConfirmModal(buildRuleActivationConfirmMessage(riskyRules)) || !valid())) return false;
         }
         targetIndexes.forEach((ruleIndex) => { rules[ruleIndex].enabled = targetEnabled; });
         markRulesDataDirty();
         saveSettingsDebounced();
         applyRuleEnabledStateToDom(targetIndexes, targetEnabled);
+        return true;
+    }
+
+    for (const key of ['enable', 'disable']) {
+        const selector = '#blai-btn-batch-' + key;
+        $(document).off('click', selector).on('click', selector, () =>
+            setGroups(selectedRuleIndexes(extension_settings[extensionName].rules), key === 'enable'));
+    }
+
+    $(document).off('change', '.blai-rule-toggle').on('change', '.blai-rule-toggle', async function() {
+        const index = Number($(this).data('index'));
+        const group = extension_settings[extensionName].rules[index];
+        if (!group) return;
+        if (!await setGroups([index], $(this).prop('checked'))) $(this).prop('checked', group.enabled !== false);
+    });
+
+    $(document).off('click', '.blai-rule-quick').on('click', '.blai-rule-quick', async function() {
+        const settings = extension_settings[extensionName];
+        const index = Number($(this).data('index'));
+        const subIndex = Number($(this).data('sub-index'));
+        const group = settings.rules[index];
+        const rule = group?.subRules?.[subIndex];
+        if (!rule) return;
+        const valid = unchanged(settings);
+        if (rule.enabled === false && group.enabled !== false && isRuleActivationWarningEnabled(group)
+            && (!await showRiskConfirmModal(buildRuleActivationConfirmMessage(group)) || !valid())) return;
+        rule.enabled = rule.enabled === false;
+        markRulesDataDirty();
+        saveSettingsDebounced();
+        applyRuleEnabledStateToDom(index, group.enabled !== false);
+        document.querySelector('#blai-rule-preview-' + index + ' .blai-rule-quick[data-sub-index="' + subIndex + '"]')?.focus({ preventScroll: true });
+        if (group.enabled === false) showToast('已更新组内开关，整组仍处于停用状态');
     });
 
     $(document).off('click', '#blai-transfer-cancel').on('click', '#blai-transfer-cancel', () => closeTransferModal());

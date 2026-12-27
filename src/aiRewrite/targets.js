@@ -1,3 +1,4 @@
+import { inspectProgramRules } from '../rules/inspection.js';
 import { getAppContext } from '../host/appContext.js';
 import { streamingRuntimeState } from '../host/streamingState.js';
 import { getCurrentChatIdentity } from '../host/context.js';
@@ -176,6 +177,11 @@ function buildAiRewriteCandidate(payload, options = {}) {
         return { task: null, reason: '目标消息为空' };
     }
 
+    if (options.inspectOnly && options.report) {
+        if (sourceText.trim() === '...') return { task: null, reason: '最近回复仍在生成' };
+        options.report.retained = Boolean(previous && !rebaseFromCurrentText);
+        options.report.program = inspectProgramRules(sourceText, settings);
+    }
     const taskSettings = snapshotAiRewriteTaskSettings(settings, aiSettings);
     const { wholeMessage, tagName } = getAiXmlScopeTag(taskSettings.aiSettings);
     const segments = collectAiXmlScopeSegments(sourceText, taskSettings.aiSettings);
@@ -253,11 +259,15 @@ function buildAiRewriteCandidate(payload, options = {}) {
 export function inspectLatestAiRuleHits() {
     const [index] = getLatestAssistantMessageIndices(getAppContext().chat, 1);
     if (index === undefined) return { reason: '当前聊天暂无助手回复' };
-    const { task, reason, missingScope } = buildAiRewriteCandidate(index, { manual: true, inspectOnly: true });
-    if (!task) return { reason, missingScope };
+    const report = {};
+    const { task, reason, missingScope } = buildAiRewriteCandidate(index, { manual: true, inspectOnly: true, report });
+    if (!task) return { ...report, reason, missingScope };
     const matches = task.items.flatMap(item => item.matches);
     return {
-        retained: Boolean(task.claimedMeta && !task.rebaseFromCurrentText),
+        ...report,
+        aiHits: [...new Map(matches.map(({ ruleIndex, subRuleIndex }) => [
+            ruleIndex + ':' + subRuleIndex, { group: ruleIndex, index: subRuleIndex },
+        ])).values()],
         issue: getAiConfigIssue(task.aiSettings)?.code,
         ruleCount: countMatchedAiRules(matches),
         blankCount: countMatchedAiRules(matches.filter(match => !match.aiPromptTemplate.trim())),

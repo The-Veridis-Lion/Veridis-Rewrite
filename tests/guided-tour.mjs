@@ -198,7 +198,7 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.match(source, /默认规则集/u);
     assert.match(source, /不能删除或重命名/u);
     assert.match(source, /未保存/u);
-    assert.match(source, /条数.*展开.*映射.*保存合集/u);
+    assert.match(source, /条数.*展开.*应用到规则组.*应用规则组.*更新规则集/u);
     assert.match(source, /改动明细/u);
     assert.doesNotMatch(source, /净化前文透视/u);
     assert.match(source, /深度清理规则集/u);

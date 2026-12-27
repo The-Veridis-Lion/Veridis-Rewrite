@@ -11,9 +11,13 @@ import { confirmAction, showRiskInfoModal, showToast } from '../ui/notifications
 import { closeModal } from '../ui/modal.js';
 import { bindRuleBatchEvents } from './batch.js';
 import { bindRuleSearchEvents, clearRuleSearchEditFlow, openRuleSearchModal, renderRuleSearchModal } from './search.js';
-import { focusLatestRuleCard, formatAiRuleInspection, renderTags, toggleRulePreview } from './view.js';
+import { safeHtml } from '../ui/html.js';
+import { testRuleSample } from './inspection.js';
+import { focusLatestRuleCard, showRuleReport, applyRuleDisplaySort, renderTags, toggleRulePreview } from './view.js';
 import {
     applySubruleEnabledStateToDom,
+    clearSample,
+    refreshReplacementRisk,
     closeEditModal,
     closeSingleRuleModal,
     getSingleRuleReplacementValues,
@@ -48,17 +52,24 @@ function openRuleEditTarget(ruleIndex, subRuleIndex, returnMode) {
 
 function saveCurrentEditingRule(options = {}) {
     const {
-        toastMessage = '合集保存成功',
+        toastMessage = '修改已生效，记得更新或另存规则集',
         focusLatest = true,
     } = options;
     const { extension_settings, saveSettingsDebounced } = getAppContext();
-    const rules = extension_settings[extensionName].rules || [];
+    const settings = extension_settings[extensionName];
+    const rules = settings.rules || [];
+    const source = rulesUiState.editingSource;
+    if (source?.rules !== rules || source.preset !== settings.activePreset
+        || source.original !== JSON.stringify(rules[rulesUiState.currentEditingIndex])) {
+        showToast('当前规则集或规则组已变化，请复制需要保留的内容后重新打开编辑');
+        return { ok: false };
+    }
     const isCreatingNewRule = rulesUiState.currentEditingIndex === -1;
     const nameVal = String($('#blai-edit-name').val() || '').trim();
     const validSubrules = rulesUiState.currentEditingSubrules.filter(sub => sub.targets && sub.targets.length > 0);
 
     if (validSubrules.length === 0) {
-        showToast('合集内至少需要保留一组有效映射！');
+        showToast('请至少添加一条含查找内容的规则');
         return { ok: false };
     }
 
@@ -68,8 +79,8 @@ function saveCurrentEditingRule(options = {}) {
     const activationWarningEnabled = isRuleActivationWarningEnabled(previousRule);
 
     const fallbackName = rulesUiState.currentEditingIndex !== -1
-        ? (rules[rulesUiState.currentEditingIndex]?.name || `合集 ${rulesUiState.currentEditingIndex + 1}`)
-        : `合集 ${rules.length + 1}`;
+        ? (rules[rulesUiState.currentEditingIndex]?.name || `规则组 ${rulesUiState.currentEditingIndex + 1}`)
+        : `规则组 ${rules.length + 1}`;
     const newRule = normalizeRuleActivationSafety({
         name: nameVal || fallbackName,
         subRules: validSubrules,
@@ -90,7 +101,8 @@ function saveCurrentEditingRule(options = {}) {
         }, 50);
     }
     renderRuleSearchModal();
-    if (toastMessage) showToast(toastMessage);
+    if (activationWarningEnabled) showToast('已应用修改，高风险组已停用。请确认风险后重新启用并保存规则集');
+    else if (toastMessage) showToast(toastMessage);
     return { ok: true, isCreatingNewRule, rule: newRule };
 }
 
@@ -119,7 +131,7 @@ const subruleModeUIMap = {
     text: {
         hint: '按普通词组逐项替换，适合稳定短语，长词会优先处理',
         targetPlaceholder: "被替换词汇 (逗号/空格分隔)\n例如：嘴角勾起, 并不存在",
-        replacementPlaceholder: '替换项（逗号或空格分隔）',
+        replacementPlaceholder: '替换项（逗号、顿号或换行分隔，保留词内空格）',
     },
     regex: {
         hint: '适合复杂匹配，可在本地替换模板中引用捕获组',
@@ -194,16 +206,47 @@ function applySubruleModeUI(rawMode) {
 function applySubruleRewriteModeUI() {
     const rewriteMode = $('#blai-modal-sub-rewrite-mode').val() === 'ai' ? 'ai' : 'program';
     const isAiMode = rewriteMode === 'ai';
-    $('#blai-modal-sub-rep-label').text(isAiMode ? '流式预览 / 程序回退候选' : '替换为');
+    $('#blai-modal-sub-rep-label').text(isAiMode ? '本地替换候选' : '替换为');
     $('#blai-modal-sub-rep-hint').text(isAiMode
         ? '不会把候选列表发送给 AI。多项时本地随机选一项。留空时，流式预览和程序回退会删除命中的文字'
         : '有多项时，每次命中随机选一项。留空会删除命中的文字');
     $('#blai-modal-sub-rewrite-hint').text(isAiMode
         ? '命中片段、上下文和改写要求会发给选定的 AI 接口。流式预览只用于临时显示'
-        : '沿用当前本地替换逻辑，生成结束后直接写入消息数据');
+        : '在本地替换命中文字，不调用 AI');
     $('#blai-modal-sub-ai-prompt-field').prop('hidden', !isAiMode);
     $('#blai-modal-sub-ai-prompt').prop('disabled', !isAiMode);
     $('#blai-modal-sub-ai-prompt-hint').text('通用风格由规则集提示词控制。若同一目标命中的所有规则都留空，内置提示词会要求 AI 保留原文');
+}
+
+function previewSample() {
+    const source = String($('#blai-match-sample').val() || '');
+    const mode = $('#blai-modal-sub-mode').val();
+    const targets = parseInputToWords($('#blai-modal-sub-target').val(), mode, { isTarget: true });
+    const ai = $('#blai-modal-sub-rewrite-mode').val() === 'ai';
+    const replacements = getSingleRuleReplacementValues(mode);
+    const status = $('#blai-match-count');
+    clearSample();
+    if (!source || !targets.length) return status.text('请填写查找内容和测试文本');
+    if (mode === 'regex' && hasPendingRegexReplacementInput()) return status.text('请先按行识别或更新替换项');
+    if (mode === 'regex' && !validateRegexTargetField().ok || mode === 'simple' && !validateSimpleTargetField().ok) {
+        return status.text('请先修正查找内容');
+    }
+    try {
+        const { ranges, preview } = testRuleSample(source, { targets, mode, replacements });
+        let cursor = 0;
+        const html = ranges.map(({ start, end }) => {
+            const item = safeHtml(source.slice(cursor, start)) + '<mark>' + safeHtml(source.slice(start, end)) + '</mark>';
+            cursor = end;
+            return item;
+        }).join('');
+        $('#blai-match-highlight').html(html + safeHtml(source.slice(cursor)));
+        const action = ai ? '程序回退示例' : '程序替换示例';
+        const hint = !replacements.length || !replacements[0] ? ' · 删除命中文字' : replacements.length > 1 ? ' · 示例使用第一项' : '';
+        status.text(`命中 ${ranges.length} 次 · ${action}${hint}`);
+        $('#blai-match-preview').text(preview || '（替换后为空）');
+    } catch (error) {
+        status.text(error.message);
+    }
 }
 
 export function bindRuleEvents() {
@@ -211,8 +254,20 @@ export function bindRuleEvents() {
     bindRuleBatchEvents();
     bindRuleSearchEvents(openRuleEditTarget);
 
+    $(document).off('change', '#blai-rule-display-sort').on('change', '#blai-rule-display-sort', applyRuleDisplaySort);
+    $(document).off('click', '#blai-rule-report-close').on('click', '#blai-rule-report-close', () => {
+        $('#blai-rule-report').prop('hidden', true);
+    });
+    $(document).off('click', '.blai-report-locate').on('click', '.blai-report-locate', function() {
+        const index = Number($(this).data('index'));
+        const sub = Number($(this).data('sub-index'));
+        if (!extension_settings[extensionName].rules[index]?.subRules?.[sub]) return;
+        openEditModal(index);
+        openSingleRuleModal(sub);
+    });
+    $(document).off('click', '#blai-test-rule').on('click', '#blai-test-rule', previewSample);
     $(document).off('click', '#blai-check-ai-rules').on('click', '#blai-check-ai-rules', () => {
-        showRiskInfoModal(formatAiRuleInspection(inspectLatestAiRuleHits(), extension_settings[extensionName]));
+        showRuleReport(inspectLatestAiRuleHits(), extension_settings[extensionName]);
     });
     $(document).off('click', '#blai-open-new-rule-btn').on('click', '#blai-open-new-rule-btn', () => openEditModal(-1));
     $(document).off('click keydown', '.blai-rule-risk-indicator').on('click keydown', '.blai-rule-risk-indicator', function(event) {
@@ -267,7 +322,7 @@ export function bindRuleEvents() {
     $(document).off('click', '.blai-del-subrule-btn').on('click', '.blai-del-subrule-btn', async function() {
         const index = Number($(this).data('index'));
         if (!Number.isInteger(index) || index < 0 || index >= rulesUiState.currentEditingSubrules.length) return;
-        if (!await confirmAction('确定要删除该映射规则吗？')) return;
+        if (!await confirmAction('确定要从本组删除这条规则吗？')) return;
         rulesUiState.currentEditingSubrules.splice(index, 1);
         renderSubrulesToModal();
         showToast('词条删除成功');
@@ -289,20 +344,26 @@ export function bindRuleEvents() {
         }
     });
 
+    $(document).off('input', '#blai-match-sample').on('input', '#blai-match-sample', () => clearSample());
+    $(document).off('input', '#blai-modal-sub-rep').on('input', '#blai-modal-sub-rep', refreshReplacementRisk);
     $(document).off('change', '#blai-modal-sub-mode').on('change', '#blai-modal-sub-mode', function() {
         applySubruleModeUI(String($(this).val() || 'simple'));
+        refreshReplacementRisk();
     });
 
     $(document).off('change', '#blai-modal-sub-rewrite-mode').on('change', '#blai-modal-sub-rewrite-mode', function() {
         applySubruleRewriteModeUI();
+        refreshReplacementRisk();
     });
 
     $(document).off('input', '#blai-modal-sub-target').on('input', '#blai-modal-sub-target', () => {
+        clearSample();
         if ($('#blai-modal-sub-mode').val() === 'regex') validateRegexTargetField();
     });
 
     $(document).off('click', '#blai-modal-sub-regex-recognize').on('click', '#blai-modal-sub-regex-recognize', () => {
         const result = recognizeRegexReplacementInput();
+        refreshReplacementRisk();
         if (!result.ok) {
             $('#blai-modal-sub-rep').trigger('focus');
             return;
@@ -319,6 +380,7 @@ export function bindRuleEvents() {
         e.preventDefault();
         e.stopPropagation();
         removeRegexReplacementInput($(this).data('index'));
+        refreshReplacementRisk();
     });
 
     $(document).off('click', '#blai-modal-sub-save').on('click', '#blai-modal-sub-save', function() {
@@ -384,8 +446,9 @@ export function bindRuleEvents() {
 
         clearRegexTargetValidationState();
         if (isDirectSearchFlow || isRelatedFlow) {
-            const saveResult = saveCurrentEditingRule({ toastMessage: '条目保存成功', focusLatest: false });
+            const saveResult = saveCurrentEditingRule({ toastMessage: '修改已生效，记得更新或另存规则集', focusLatest: false });
             if (!saveResult.ok) return;
+
             closeModal('#blai-subrule-edit-modal', { restoreFocus: false });
             closeModal('#blai-rule-edit-modal', { restoreFocus: false });
             clearRuleSearchEditFlow();
@@ -413,7 +476,7 @@ export function bindRuleEvents() {
     });
 
     $(document).off('click', '#blai-edit-save').on('click', '#blai-edit-save', () => {
-        const saveResult = saveCurrentEditingRule({ toastMessage: '合集保存成功', focusLatest: true });
+        const saveResult = saveCurrentEditingRule({ toastMessage: '修改已生效，记得更新或另存规则集', focusLatest: true });
         if (!saveResult.ok) return;
         closeModal('#blai-rule-edit-modal');
         if (isSearchGroupEditFlow()) {

@@ -1,6 +1,7 @@
 /** Owns rule search queries, results and routing to the selected editor. */
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
+import { repeatedTargets, ruleRisk } from './model.js';
 import { rulesUiState } from './state.js';
 import { getRulePreviewTagText, getRuleReplacementPreviewText, getRuleSourcePreviewText } from './view.js';
 import { safeHtml } from '../ui/html.js';
@@ -10,34 +11,48 @@ function getRuleSearchMenuKey(ruleIndex, subRuleIndex) {
     return `${ruleIndex}:${subRuleIndex}`;
 }
 
-function buildRuleSearchHaystack(sub = {}) {
-    const mode = sub.mode || 'text';
-    const targets = Array.isArray(sub.targets) ? sub.targets.join(mode === 'text' ? ' ' : '\n') : '';
-    const replacements = Array.isArray(sub.replacements) ? sub.replacements.join('\n') : '';
-    return `${targets}\n${replacements}`.toLowerCase();
+function filters() {
+    return ['kind', 'state', 'risk'].map(key => $('#blai-rule-filter-' + key).val() || '');
+}
+
+function matchSource(group, sub, keyword) {
+    if (!keyword) return '';
+    const fields = [['规则组', group.name], ['规则备注', sub.remark], ['查找内容', sub.targets?.join('\n')],
+        [sub.rewriteMode === 'ai' ? '本地替换候选' : '替换内容', sub.replacements?.join('\n')],
+        ['改写要求', sub.aiPromptTemplate]];
+    return fields.find(([, text]) => String(text || '').toLowerCase().includes(keyword))?.[0];
 }
 
 function buildRuleSearchResults(keyword) {
     const normalizedKeyword = String(keyword || '').trim().toLowerCase();
-    if (!normalizedKeyword) return [];
+    const [kind, state, risk] = filters();
 
     const { extension_settings } = getAppContext();
     const rules = extension_settings?.[extensionName]?.rules || [];
     const results = [];
+    const repeated = risk === 'repeat' ? repeatedTargets(rules) : null;
 
     rules.forEach((rule, ruleIndex) => {
         (rule.subRules || []).forEach((sub, subRuleIndex) => {
-            if (!buildRuleSearchHaystack(sub).includes(normalizedKeyword)) return;
+            const ai = sub.rewriteMode === 'ai';
+            const enabled = rule.enabled !== false && sub.enabled !== false;
+            if (kind && kind !== (ai ? 'ai' : 'program')) return;
+            if (state && (state === 'enabled') !== enabled) return;
+            const warning = ruleRisk(rule, sub);
+            if ((risk === 'risk' && !warning) || (repeated && !repeated.has(sub))) return;
+            const source = matchSource(rule, sub, normalizedKeyword);
+            if (normalizedKeyword && !source) return;
             const mode = sub.mode || 'text';
             results.push({
                 key: getRuleSearchMenuKey(ruleIndex, subRuleIndex),
                 ruleIndex,
                 subRuleIndex,
-                groupName: safeHtml(rule.name || `合集 ${ruleIndex + 1}`),
+                source, warning, remark: safeHtml(sub.remark || ''), kind: ai ? 'AI 改写' : '程序替换',
+                groupName: safeHtml(rule.name || `规则组 ${ruleIndex + 1}`),
                 tagText: getRulePreviewTagText(mode),
                 sourcePreview: getRuleSourcePreviewText(sub),
                 replacementPreview: getRuleReplacementPreviewText(sub),
-                isEnabled: rule.enabled !== false && sub.enabled !== false,
+                isEnabled: enabled,
             });
         });
     });
@@ -53,6 +68,7 @@ export function clearRuleSearchEditFlow() {
 }
 
 function resetRuleSearchState() {
+    for (const key of ['kind', 'state', 'risk']) $('#blai-rule-filter-' + key).val('');
     rulesUiState.ruleSearchKeyword = '';
     rulesUiState.ruleSearchDraftKeyword = '';
     rulesUiState.ruleSearchHasSearched = false;
@@ -79,12 +95,12 @@ export function renderRuleSearchModal() {
     const keyword = String(rulesUiState.ruleSearchKeyword || '').trim();
     syncRuleSearchInputUi();
 
-    if (!rulesUiState.ruleSearchHasSearched || !keyword) {
+    if (!keyword && !filters().some(Boolean)) {
         $body.html(`
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="fas fa-magnifying-glass"></i></div>
-                <div class="blai-rule-search-empty-title">请输入关键词</div>
-                <div class="blai-rule-search-empty-text">点击“搜索”查找对应规则</div>
+                <div class="blai-rule-search-empty-title">输入关键词或选择筛选条件</div>
+                <div class="blai-rule-search-empty-text">可查规则组、备注、查找内容、替换候选及单条改写要求</div>
             </div>
         `);
         return;
@@ -96,7 +112,7 @@ export function renderRuleSearchModal() {
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="fas fa-circle-info"></i></div>
                 <div class="blai-rule-search-empty-title">未找到匹配规则</div>
-                <div class="blai-rule-search-empty-text">当前只搜索每条映射的查找词与替换词</div>
+                <div class="blai-rule-search-empty-text">请检查关键词和筛选条件，或重置筛选</div>
             </div>
         `);
         return;
@@ -107,10 +123,10 @@ export function renderRuleSearchModal() {
             ? `
                 <div class="blai-rule-search-menu">
                     <button type="button" class="blai-rule-search-menu-item" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                        分组详情
+                        编辑规则组
                     </button>
                     <button type="button" class="blai-rule-search-menu-item" data-action="subrule" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                        编辑条目
+                        编辑规则
                     </button>
                 </div>
             `
@@ -121,14 +137,18 @@ export function renderRuleSearchModal() {
                 <div class="blai-rule-search-result-head">
                     <div class="blai-rule-search-result-group">
                         <i class="fas fa-folder-open"></i>
-                        所属分组：${item.groupName}
+                        ${item.groupName} · 第 ${item.subRuleIndex + 1} 条
                     </div>
                     <div class="blai-rule-search-menu-wrap">
-                        <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
+                        <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作" aria-label="第 ${item.subRuleIndex + 1} 条规则操作" aria-expanded="${rulesUiState.ruleSearchExpandedMenuKey === item.key}">
                             <i class="fas fa-ellipsis"></i>
                         </button>
                         ${menuHtml}
                     </div>
+                </div>
+                <div class="blai-rule-result-meta">
+                    <b>${item.remark}</b> ${item.kind} · ${item.isEnabled ? '已开启' : '已停用'}
+                    ${item.source ? ' · 匹配' + item.source : ''} ${item.warning}
                 </div>
                 <div class="blai-rule-search-result-preview">
                     <span class="blai-tag">${item.tagText}</span>
@@ -140,7 +160,8 @@ export function renderRuleSearchModal() {
         `;
     }).join('');
 
-    $body.html(`<div class="blai-rule-search-results">${html}</div>`);
+    const hint = filters()[2] === 'repeat' ? ' · 已开启规则中相同语法与查找内容重复，请核对意图' : '';
+    $body.html(`<div class="blai-rule-search-results"><small>共 ${results.length} 条${hint}</small>${html}</div>`);
 }
 
 export function openRuleSearchModal() {
@@ -173,6 +194,21 @@ function submitRuleSearch() {
 export function bindRuleSearchEvents(openRuleEditTarget) {
     const { extension_settings } = getAppContext();
 
+    for (const key of ['kind', 'state', 'risk']) {
+        const selector = '#blai-rule-filter-' + key;
+        $(document).off('change', selector).on('change', selector, submitRuleSearch);
+    }
+    $(document).off('click', '#blai-rule-filter-reset').on('click', '#blai-rule-filter-reset', () => {
+        resetRuleSearchState();
+        syncRuleSearchInputUi({ syncValue: true });
+        renderRuleSearchModal();
+    });
+    $(document).off('click', '#blai-show-risk-rules').on('click', '#blai-show-risk-rules', () => {
+        resetRuleSearchState();
+        $('#blai-rule-filter-risk').val('risk');
+        $('#blai-rule-filter-state').val('enabled');
+        openRuleSearchModal();
+    });
     $(document).off('click', '#blai-preset-search').on('click', '#blai-preset-search', () => {
         openRuleSearchModal();
     });
@@ -192,7 +228,7 @@ export function bindRuleSearchEvents(openRuleEditTarget) {
     });
 
     $(document).off('keydown', '#blai-rule-search-input').on('keydown', '#blai-rule-search-input', function(e) {
-        if (e.key !== 'Enter') return;
+        if (e.isComposing || e.originalEvent?.isComposing || e.key !== 'Enter') return;
         e.preventDefault();
         submitRuleSearch();
     });
@@ -202,9 +238,8 @@ export function bindRuleSearchEvents(openRuleEditTarget) {
     });
 
     $(document).off('click', '#blai-rule-search-clear').on('click', '#blai-rule-search-clear', () => {
-        resetRuleSearchState();
-        syncRuleSearchInputUi({ syncValue: true });
-        renderRuleSearchModal();
+        $('#blai-rule-search-input').val('');
+        submitRuleSearch();
         $('#blai-rule-search-input').trigger('focus');
     });
 

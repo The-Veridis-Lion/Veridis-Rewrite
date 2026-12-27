@@ -71,3 +71,31 @@ export function countEnabledAiSubRules(rules = []) {
             && sub.rewriteMode === 'ai').length;
     }, 0);
 }
+
+export function ruleRisk(group, sub) {
+    const labels = [];
+    if (isRuleActivationWarningEnabled(group)) labels.push('高风险组');
+    if (!sub.replacements?.length || sub.replacements.some(item => item == null || item === '')) {
+        labels.push(sub.rewriteMode === 'ai' ? '回退可能删除' : '含删除操作');
+    }
+    return labels.join(' · ');
+}
+
+// A repeated pattern is a review hint, not proof that the two actions conflict.
+export function repeatedTargets(rules) {
+    const owners = new Map();
+    const repeated = new Set();
+    for (const group of rules) {
+        if (group.enabled === false) continue;
+        for (const sub of group.subRules || []) {
+            if (sub.enabled === false) continue;
+            for (const target of sub.targets || []) {
+                const key = JSON.stringify([sub.mode || 'text', target]);
+                const previous = owners.get(key);
+                if (previous && previous !== sub) repeated.add(previous).add(sub);
+                owners.set(key, sub);
+            }
+        }
+    }
+    return repeated;
+}

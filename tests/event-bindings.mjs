@@ -325,3 +325,14 @@ test('settings show host-specific readiness without reading scripts, calling AI 
     assert.equal(notice.hidden, true);
     assert.equal(forbidden.mock.callCount(), 0);
 });
+
+test('a full-screen prompt draft cannot overwrite a different ruleset', t => {
+    const { fire, settings, save } = bindControls(t);
+    fire('click', '#blai-ai-prompt-expand');
+    $('#blai-ai-prompt-expanded').val('stale prompt');
+    settings.activePreset = 'other';
+    settings.aiRewrite.promptTemplate = 'new prompt';
+    fire('click', '#blai-ai-prompt-modal-apply');
+    assert.equal(settings.aiRewrite.promptTemplate, 'new prompt');
+    assert.equal(save.mock.callCount(), 0);
+});

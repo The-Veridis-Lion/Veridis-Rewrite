@@ -2,7 +2,8 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { rulesUiState } from './state.js';
-import { parseInputToWords } from './model.js';
+import { showRiskConfirmModal } from '../ui/notifications.js';
+import { parseInputToWords, ruleRisk } from './model.js';
 import { clearRuleSearchEditFlow, openRuleSearchModal } from './search.js';
 import { formatReplacementCandidatePreview, getRewriteMode, getRulePreviewTagText, getRuleReplacementPreviewText, getRuleSourcePreviewText } from './view.js';
 import { safeHtml } from '../ui/html.js';
@@ -19,9 +20,8 @@ function getRegexReplacementEditIndex() {
 }
 
 function getRegexReplacementChipValues() {
-    return $('#blai-modal-sub-regex-list').children('.blai-regex-replacement-chip').map(function() {
-        return String($(this).data('value') ?? '');
-    }).get();
+    const chips = $('#blai-modal-sub-regex-list').children('.blai-regex-replacement-chip');
+    return Array.from(chips, chip => String($(chip).data('value') ?? ''));
 }
 
 function buildRegexReplacementChip(value = '') {
@@ -196,13 +196,13 @@ export function renderSubrulesToModal() {
     const container = $('#blai-edit-subrules-container');
     if (!container.length) return;
     if (rulesUiState.currentEditingSubrules.length === 0) {
-        container.html('<div class="blai-subrule-empty">当前合集没有映射规则，请点击下方按钮添加。</div>');
+        container.html('<div class="blai-subrule-empty">组内暂无规则，请点击下方“添加规则”</div>');
         return;
     }
 
     const html = rulesUiState.currentEditingSubrules.map((sub, i) => {
         const mode = sub.mode || 'text';
-        const remark = sub.remark ? sub.remark.trim() : '';
+        const remark = String(sub.remark || '').trim();
         const subEnabled = sub.enabled !== false;
         const checkedAttr = subEnabled ? 'checked' : '';
         const moveUpDisabled = i === 0 ? 'disabled' : '';
@@ -234,7 +234,7 @@ export function renderSubrulesToModal() {
                             <input type="checkbox" class="blai-subrule-toggle" data-index="${i}" aria-label="启用第 ${i + 1} 条规则" ${checkedAttr}>
                             <span class="blai-custom-checkbox" aria-hidden="true"></span>
                         </label>
-                        ${badgeHTML}
+                        <span>第 ${i + 1} 条</span> ${badgeHTML}
                         ${rewriteBadge}
                     </div>
                     <div class="blai-subrule-btn-group">
@@ -258,7 +258,47 @@ export function renderSubrulesToModal() {
     container.html(html);
 }
 
-export function closeSingleRuleModal() {
+function groupSnapshot() {
+    return JSON.stringify([$('#blai-edit-name').val(), rulesUiState.currentEditingSubrules]);
+}
+
+function ruleSnapshot() {
+    const values = ['mode', 'rewrite-mode', 'target', 'rep', 'remark', 'ai-prompt']
+        .map(id => $('#blai-modal-sub-' + id).val());
+    return JSON.stringify([...values, getSingleRuleReplacementValues(values[0])]);
+}
+
+export function clearSample(reset = false) {
+    if (reset) {
+        $('#blai-match-sample').val('');
+        $('#blai-rule-sample').prop('open', false);
+    }
+    $('#blai-match-highlight').html('');
+    $('#blai-match-preview').text('');
+    $('#blai-match-count').text('');
+}
+
+export function refreshReplacementRisk() {
+    clearSample();
+    const mode = $('#blai-modal-sub-mode').val();
+    const rewriteMode = $('#blai-modal-sub-rewrite-mode').val();
+    const replacements = getSingleRuleReplacementValues(mode);
+    const risk = ruleRisk(null, { replacements, rewriteMode });
+    const message = mode === 'regex' && hasPendingRegexReplacementInput()
+        ? '有候选尚未识别或更新，请先处理输入框里的内容'
+        : risk ? (rewriteMode === 'ai' ? '当前候选可能在程序回退时删除命中的文字' : '当前替换可能删除命中的文字')
+            : replacements.length > 1 ? '已设置 ' + replacements.length + ' 项候选，每次随机选一项' : '';
+    $('#blai-modal-sub-risk').text(message).prop('hidden', !message);
+}
+
+function discardDraft(item) {
+    return showRiskConfirmModal('“' + item + '”有尚未应用的修改，确定放弃吗？',
+        { cancelLabel: '继续编辑', confirmLabel: '放弃修改' });
+}
+
+export async function closeSingleRuleModal() {
+    const before = ruleSnapshot();
+    if (before !== rulesUiState.initialRule && (!await discardDraft('当前规则') || before !== ruleSnapshot())) return;
     if (!rulesUiState.searchEditFlow.active) {
         closeModal('#blai-subrule-edit-modal');
         return;
@@ -272,7 +312,7 @@ export function closeSingleRuleModal() {
         else $('#blai-diff-modal-close').trigger('focus');
         return;
     }
-    closeModal('#blai-rule-edit-modal');
+    // A nested editor opened from a group search also returns to that group.
 }
 
 export function openSingleRuleModal(index, options = {}) {
@@ -303,14 +343,25 @@ export function openSingleRuleModal(index, options = {}) {
 
     $('#blai-modal-sub-mode').trigger('change');
     $('#blai-modal-sub-rewrite-mode').trigger('change');
+    clearSample(true);
+    refreshReplacementRisk();
+    $('#blai-modal-sub-save').text(options.hideEditModal ? '应用到当前规则集' : '应用到规则组');
+    rulesUiState.initialRule = ruleSnapshot();
     if (options.hideEditModal === true) closeModal('#blai-rule-edit-modal', { restoreFocus: false });
     openModal('#blai-subrule-edit-modal', {
         focusSelector: '#blai-modal-sub-target',
-        onRequestClose: () => closeSingleRuleModal(),
+        guardClose: true,
+        onRequestClose: closeSingleRuleModal,
+        onDispose: () => {
+            clearSample(true);
+            rulesUiState.initialRule = '';
+        },
     });
 }
 
-export function closeEditModal() {
+export async function closeEditModal() {
+    const before = groupSnapshot();
+    if (before !== rulesUiState.initialGroup && (!await discardDraft('当前规则组') || before !== groupSnapshot())) return;
     const shouldReturnToSearch = rulesUiState.searchEditFlow.active
         && rulesUiState.searchEditFlow.returnMode === 'group';
     closeModal('#blai-rule-edit-modal', { restoreFocus: !shouldReturnToSearch });
@@ -325,6 +376,9 @@ export function openEditModal(index = -1, options = {}) {
     const settings = extension_settings[extensionName];
     const { source = 'main', returnMode = 'group', subRuleIndex = -1 } = options;
     rulesUiState.currentEditingIndex = index;
+    rulesUiState.editingSource = {
+        preset: settings.activePreset, rules: settings.rules, original: JSON.stringify(settings.rules[index]),
+    };
     if (source === 'search') {
         rulesUiState.searchEditFlow.active = true;
         rulesUiState.searchEditFlow.returnMode = returnMode;
@@ -336,12 +390,12 @@ export function openEditModal(index = -1, options = {}) {
     const modal = $('#blai-rule-edit-modal');
 
     if (index === -1) {
-        $('#blai-edit-modal-title').html('<i class="fas fa-folder-plus"></i> 新增规则合集');
+        $('#blai-edit-modal-title').html('<i class="fas fa-folder-plus"></i> 新建规则组');
         $('#blai-edit-name').val('');
         rulesUiState.currentEditingSubrules = [{ targets: [], replacements: [], mode: 'simple', enabled: true, isEditing: false }];
     } else {
         const rule = settings.rules[index];
-        $('#blai-edit-modal-title').html('<i class="fas fa-pen"></i> 编辑规则合集');
+        $('#blai-edit-modal-title').html('<i class="fas fa-pen"></i> 编辑规则组');
         $('#blai-edit-name').val(rule.name || '');
         rulesUiState.currentEditingSubrules = cloneJson(rule.subRules || []);
         rulesUiState.currentEditingSubrules.forEach((sub) => {
@@ -351,5 +405,6 @@ export function openEditModal(index = -1, options = {}) {
     }
 
     renderSubrulesToModal();
-    openModal(modal, { focusSelector: '#blai-edit-name', onRequestClose: () => closeEditModal() });
+    rulesUiState.initialGroup = groupSnapshot();
+    openModal(modal, { focusSelector: '#blai-edit-name', guardClose: true, onRequestClose: closeEditModal });
 }

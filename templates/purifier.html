@@ -92,19 +92,53 @@
                                 </div>
                             </section>
 
+                            <section class="blai-home-section blai-overview" aria-label="规则概览">
+                                <div class="blai-home-metrics">
+                                    <span>已开启规则组 <b id="blai-active-group-count">0</b> / <b id="blai-rule-group-count">0</b></span>
+                                    <span>程序规则 <b id="blai-program-rule-count">0</b> 条</span>
+                                    <span>AI 改写规则 <b id="blai-ai-rule-count">0</b> 条</span>
+                                </div>
+                                <small>仅统计组和规则均开启的条目，一条规则可以匹配多个词</small>
+                                <div class="blai-rule-status">
+                                    <b id="blai-ai-enabled-status">日常 AI 改写</b>
+                                    <span id="blai-no-ai-rules" hidden>没有开启 AI 规则</span>
+                                    <button id="blai-rule-settings-link" type="button" data-page-target="clean">净化设置</button>
+                                    <button type="button" id="blai-check-ai-rules" title="在本地检查最近一条助手回复，不发送请求或修改消息">检查规则命中</button>
+                                </div>
+                                <div id="blai-rule-scope-conflict" hidden></div>
+                                <div id="blai-rule-risks" hidden>
+                                    <span id="blai-rule-risk-summary"></span>
+                                    <button type="button" id="blai-show-risk-rules">查看风险规则</button>
+                                </div>
+                                <div id="blai-rule-report" hidden>
+                                    <p id="blai-rule-report-summary" role="status"></p>
+                                    <div id="blai-rule-report-details"></div>
+                                    <small>分别检查各条程序规则，不模拟连锁替换。AI 按手动改写范围检查，命中不代表实际改写</small>
+                                    <button type="button" data-page-target="clean">检查净化范围</button>
+                                    <button type="button" id="blai-rule-report-close">收起检查结果</button>
+                                </div>
+                            </section>
+
                             <div class="blai-home-sticky-controls">
                                 <section class="blai-home-toolbar" aria-label="规则集工具栏">
-                                    <div class="blai-home-metrics">
-                                        <h2>规则组 <span id="blai-rule-group-count">0</span></h2>
-                                        <span><b id="blai-ai-rule-count">0</b> 个 AI 项已开启</span>
-                                        <span><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> <b id="blai-ai-enabled-status">AI 设置</b></span>
-                                        <button type="button" id="blai-check-ai-rules" title="按手动改写范围在本地检查最近一条助手回复，不发送请求">检查最近回复</button>
-                                    </div>
+                                    <h2>规则组</h2>
                                     <div class="blai-home-toolbar-actions">
-                                        <button id="blai-open-new-rule-btn" type="button" class="blai-home-toolbar-button blai-home-toolbar-button-primary"><i class="fas fa-plus" aria-hidden="true"></i><span>添加</span></button>
-                                        <button id="blai-preset-search" type="button" class="blai-home-toolbar-button"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span>搜索</span></button>
-                                        <button id="blai-batch-toggle" type="button" class="blai-home-toolbar-button" aria-expanded="false" aria-controls="blai-batch-operations"><i class="fas fa-list-check" aria-hidden="true"></i><span>编辑分组</span></button>
-                                        <button id="blai-rule-sort-toggle" type="button" class="blai-home-toolbar-button" title="反转当前分组顺序" aria-label="反转当前分组顺序"><i class="fas fa-arrows-up-down" aria-hidden="true"></i><span>反序排序</span></button>
+                                        <button id="blai-open-new-rule-btn" type="button" class="blai-home-toolbar-button blai-home-toolbar-button-primary"><i class="fas fa-plus" aria-hidden="true"></i><span>新建规则组</span></button>
+                                        <button id="blai-preset-search" type="button" class="blai-home-toolbar-button"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span>搜索与筛选</span></button>
+                                        <button id="blai-batch-toggle" type="button" class="blai-home-toolbar-button" aria-expanded="false" aria-controls="blai-batch-operations"><i class="fas fa-list-check" aria-hidden="true"></i><span>批量管理</span></button>
+                                        <details class="blai-rule-order">
+                                            <summary class="blai-home-toolbar-button"><i class="fas fa-arrows-up-down" aria-hidden="true"></i>排序</summary>
+                                            <div>
+                                                <label>仅调整显示
+                                                    <select id="blai-rule-display-sort" class="blai-input">
+                                                        <option value="">按规则顺序</option>
+                                                        <option value="name">按组名</option>
+                                                        <option value="reverse">倒序查看</option>
+                                                    </select>
+                                                </label>
+                                                <button id="blai-rule-sort-toggle" type="button" class="blai-home-toolbar-button">反转规则顺序</button>
+                                            </div>
+                                        </details>
                                     </div>
                                 </section>
 
@@ -113,7 +147,9 @@
                                     <div class="blai-home-batch-actions">
                                         <button type="button" id="blai-btn-select-all" aria-label="全选"><i class="far fa-square-check" aria-hidden="true"></i><span>全选</span></button>
                                         <button type="button" id="blai-btn-select-invert" aria-label="反选"><i class="far fa-square-minus" aria-hidden="true"></i><span>反选</span></button>
-                                        <button type="button" id="blai-btn-batch-transfer" disabled aria-label="复制或转移"><i class="far fa-copy" aria-hidden="true"></i><span>复制 / 转移</span></button>
+                                        <button type="button" id="blai-btn-batch-enable" disabled>启用所选</button>
+                                        <button type="button" id="blai-btn-batch-disable" disabled>停用所选</button>
+                                        <button type="button" id="blai-btn-batch-transfer" disabled aria-label="复制或移动"><i class="far fa-copy" aria-hidden="true"></i><span>复制 / 移动</span></button>
                                         <button type="button" class="blai-home-danger-action" id="blai-btn-batch-delete" disabled aria-label="删除选中规则组"><i class="far fa-trash-can" aria-hidden="true"></i><span>删除</span></button>
                                     </div>
                                 </section>
@@ -830,22 +866,22 @@
             <div class="blai-modal-card blai-edit-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-edit-modal-title">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0;">
                     <h3 id="blai-edit-modal-title" class="blai-edit-modal-title" style="margin: 0; display: flex; align-items: center; gap: 8px;">
-                        <i class="fas fa-pen"></i> 编辑规则集
+                        <i class="fas fa-pen"></i> 编辑规则组
                     </h3>
                     <button id="blai-edit-cancel-x" class="blai-icon-btn blai-modal-close-icon" aria-label="关闭编辑弹窗" title="关闭">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
                 <div class="blai-edit-field">
-                    <label class="blai-field-label">规则组合集名称</label>
+                    <label class="blai-field-label">规则组名称</label>
                     <input type="text" id="blai-edit-name" class="blai-input" placeholder="例如：程度副词与认知失能净化" style="background: var(--bg-surface) !important; border: 1px solid var(--border-color) !important; color: var(--text-main) !important;">
                 </div>
-                <label class="blai-field-label" style="margin-bottom:6px; flex-shrink:0;">映射规则列表</label>
+                <label class="blai-field-label" style="margin-bottom:6px; flex-shrink:0;">组内规则</label>
                 <div id="blai-edit-subrules-container"></div>
 
                 <div class="blai-modal-actions">
-                    <button id="blai-add-subrule-btn" class="blai-secondary-btn"><i class="fas fa-plus"></i> 新增规则</button>
-                    <button id="blai-edit-save" class="blai-primary-btn"><i class="fas fa-check"></i> 保存合集</button>
+                    <button id="blai-add-subrule-btn" class="blai-secondary-btn"><i class="fas fa-plus"></i> 添加规则</button>
+                    <button id="blai-edit-save" class="blai-primary-btn"><i class="fas fa-check"></i> 应用规则组</button>
                 </div>
             </div>
         </div>
@@ -896,11 +932,12 @@
 
         <div id="blai-rule-transfer-modal" style="display:none;">
             <div class="blai-transfer-content" role="dialog" aria-modal="true" aria-labelledby="blai-transfer-title">
-                <h3 id="blai-transfer-title" class="blai-edit-modal-title blai-transfer-title"><i class="fas fa-copy"></i> 复制 / 转移规则集</h3>
-                <select id="blai-transfer-target" class="blai-input blai-transfer-target"></select>
+                <h3 id="blai-transfer-title" class="blai-edit-modal-title blai-transfer-title"><i class="fas fa-copy"></i> 复制或移动规则组</h3>
+                <p id="blai-transfer-source"></p>
+                <select aria-label="目标规则集" id="blai-transfer-target" class="blai-input blai-transfer-target"></select>
                 <div class="blai-transfer-actions">
                     <button id="blai-transfer-copy" class="blai-transfer-btn blai-transfer-copy">复制到该规则集</button>
-                    <button id="blai-transfer-move" class="blai-transfer-btn blai-transfer-move">转移到该规则集</button>
+                    <button id="blai-transfer-move" class="blai-transfer-btn blai-transfer-move">移动到该规则集</button>
                     <button id="blai-transfer-cancel" class="blai-transfer-btn">取消</button>
                 </div>
             </div>
@@ -945,12 +982,24 @@
                     </button>
                     <div class="blai-rule-search-field">
                         <i class="fas fa-magnifying-glass blai-rule-search-field-icon"></i>
-                        <input type="text" id="blai-rule-search-input" class="blai-input blai-rule-search-input" placeholder="搜索内容">
+                        <input type="text" id="blai-rule-search-input" class="blai-input blai-rule-search-input" aria-label="搜索规则" placeholder="组名、备注、查找、替换或改写要求">
                         <button id="blai-rule-search-clear" type="button" class="blai-icon-btn blai-rule-search-clear" title="清空关键词" aria-label="清空关键词" hidden>
                             <i class="fas fa-circle-xmark"></i>
                         </button>
                     </div>
                     <button id="blai-rule-search-submit" type="button" class="blai-rule-search-submit">搜索</button>
+                </div>
+                <div class="blai-rule-filters">
+                    <select class="blai-input" aria-label="处理方式" id="blai-rule-filter-kind">
+                        <option value="">全部方式</option><option value="program">程序替换</option><option value="ai">AI 改写</option>
+                    </select>
+                    <select class="blai-input" aria-label="启用状态" id="blai-rule-filter-state">
+                        <option value="">全部状态</option><option value="enabled">已开启</option><option value="disabled">已停用</option>
+                    </select>
+                    <select class="blai-input" aria-label="风险筛选" id="blai-rule-filter-risk">
+                        <option value="">全部规则</option><option value="risk">删除与高风险</option><option value="repeat">重复匹配</option>
+                    </select>
+                    <button type="button" id="blai-rule-filter-reset" class="blai-secondary-btn">重置筛选</button>
                 </div>
                 <div id="blai-rule-search-body" class="blai-rule-search-body"></div>
             </div>
@@ -1094,7 +1143,7 @@
 
                 <div class="blai-subrule-modal-body">
                     <div class="blai-subrule-field" style="margin-bottom: 12px;">
-                        <label class="blai-field-label" style="margin-bottom: 6px; font-weight: 600;">备注说明 (可选)</label>
+                        <label class="blai-field-label" style="margin-bottom: 6px; font-weight: 600;">规则备注（可选）</label>
                         <input type="text" id="blai-modal-sub-remark" class="blai-input" placeholder="例如：处理特定角色的口头禅" style="background: var(--bg-surface) !important; border: none !important; border-radius: 8px !important; font-size: calc(14px * var(--blai-ui-font-scale, 1)) !important; padding: 10px 14px !important;">
                     </div>
 
@@ -1129,11 +1178,21 @@
                         <textarea id="blai-modal-sub-rep" class="blai-textarea" rows="4" aria-describedby="blai-modal-sub-rep-hint" style="background: var(--bg-surface) !important; border: none !important; border-radius: 8px !important; font-size: calc(14px * var(--blai-ui-font-scale, 1)) !important; padding: 10px 14px !important;"></textarea>
                         <div id="blai-modal-sub-rep-hint" class="blai-subrule-mode-hint" aria-live="polite"></div>
                         <div id="blai-modal-sub-regex-list" class="blai-regex-replacement-list" hidden></div>
+                        <div id="blai-modal-sub-risk" role="status" hidden></div>
                     </div>
+                    <details id="blai-rule-sample">
+                        <summary>测试匹配</summary>
+                        <small>仅测试当前规则，忽略聊天范围。重叠取前，替换示例使用首个候选。不请求 AI，不写入聊天</small>
+                        <textarea class="blai-textarea" rows="3" id="blai-match-sample" maxlength="4000" aria-label="测试文本" placeholder="粘贴测试文本，最多 4000 字"></textarea>
+                        <button type="button" id="blai-test-rule" class="blai-secondary-btn">检查匹配</button>
+                        <p id="blai-match-count" role="status"></p>
+                        <div id="blai-match-highlight"></div>
+                        <div id="blai-match-preview"></div>
+                    </details>
                 </div>
 
                 <div class="blai-subrule-footer">
-                    <button id="blai-modal-sub-save" type="button" class="blai-primary-btn blai-subrule-footer-save">保存条目</button>
+                    <button id="blai-modal-sub-save" type="button" class="blai-primary-btn blai-subrule-footer-save">应用到规则组</button>
                 </div>
             </div>
         </div>

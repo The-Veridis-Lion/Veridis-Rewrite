@@ -7,7 +7,7 @@ import { renderDailySettings, hideScopeInspection } from '../scope/view.js';
 import { bindInlineHelpSlots } from '../ui/inlineHelp.js';
 import { parseScopeTagInput } from '../scope/model.js';
 import { buildBuiltinPresetPrompt, isBuiltinPreset } from '../presets/builtin.js';
-import { confirmAction, showRiskInfoModal, showToast } from '../ui/notifications.js';
+import { confirmAction, showRiskConfirmModal, showRiskInfoModal, showToast } from '../ui/notifications.js';
 import { closeModal, openModal } from '../ui/modal.js';
 import { injectDiffButtons } from '../diff/view.js';
 import { syncPresetPromptUI, syncPresetSaveStateUI } from '../presets/view.js';
@@ -92,9 +92,15 @@ export function bindAiSettingsEvents() {
     };
     const syncEnabledState = () => {
         const ai = settings.aiRewrite;
-        const status = formatAiRuleStatus(ai, getAiSettingsIssue(ai)?.code);
-        const scope = getAiXmlScopeTag(ai).startTag || '整条消息';
-        $('#blai-ai-enabled-status').text(`${status} · ${scope}`);
+        const issue = getAiSettingsIssue(ai)?.code;
+        const status = formatAiRuleStatus(ai, issue);
+        const { startTag } = getAiXmlScopeTag(ai);
+        const scope = startTag ? '仅改写 ' + startTag + ' 内的正文' : '整条消息';
+        const fallback = issue && ai.autoTriggerEnabled ? ' · 可能执行程序回退' : '';
+        $('#blai-ai-enabled-status').text(`${status} · ${scope}${fallback}`);
+        const configure = issue && issue !== 'disabled';
+        $('#blai-rule-settings-link').text(configure ? '去 AI 配置' : '净化设置')
+            .attr('data-page-target', configure ? 'ai' : 'clean');
     };
     const setApiKeyVisible = (visible) => {
         $('#blai-ai-api-key').attr('type', visible ? 'text' : 'password');
@@ -229,15 +235,27 @@ export function bindAiSettingsEvents() {
         $('#blai-ai-prompt').val(defaultPrompt());
         updateAiRewriteSetting('promptTemplate', defaultPrompt());
     });
+    let promptDraft;
     const openAiPromptEditor = () => {
-        const aiSettings = settings.aiRewrite;
-        $('#blai-ai-prompt-expanded').val(aiSettings.promptTemplate || defaultAiRewriteSettings.promptTemplate);
+        const { activePreset, aiRewrite } = settings;
+        const initial = aiRewrite.promptTemplate || defaultAiRewriteSettings.promptTemplate;
+        promptDraft = { activePreset, initial, before: aiRewrite.promptTemplate };
+        $('#blai-ai-prompt-expanded').val(initial);
         openModal('#blai-ai-prompt-modal', {
             focusSelector: '#blai-ai-prompt-expanded',
-            onClose: () => closeAiPromptEditor(),
+            guardClose: true,
+            onRequestClose: () => closeAiPromptEditor(),
+            onDispose: () => { promptDraft = null; },
         });
     };
-    const closeAiPromptEditor = () => {
+    const closeAiPromptEditor = async (applied = false) => {
+        const draft = promptDraft;
+        const value = $('#blai-ai-prompt-expanded').val();
+        if (!applied && draft && value !== draft.initial) {
+            const discard = await showRiskConfirmModal('放弃未应用的规则集提示词修改？',
+                { cancelLabel: '继续编辑', confirmLabel: '放弃修改' });
+            if (!discard || draft !== promptDraft || value !== $('#blai-ai-prompt-expanded').val()) return;
+        }
         closeModal('#blai-ai-prompt-modal');
     };
     const openParameterHelp = (button) => {
@@ -253,11 +271,16 @@ export function bindAiSettingsEvents() {
         }
     };
     const applyAiPromptEditor = () => {
+        if (promptDraft && (settings.activePreset !== promptDraft.activePreset
+            || settings.aiRewrite.promptTemplate !== promptDraft.before)) {
+            showToast('规则集或提示词已变化，请复制需要保留的内容后重新打开编辑');
+            return;
+        }
         const value = String($('#blai-ai-prompt-expanded').val() || defaultAiRewriteSettings.promptTemplate);
         setPromptExpanded(true);
         $('#blai-ai-prompt').val(value);
         updateAiRewriteSetting('promptTemplate', value);
-        closeAiPromptEditor();
+        closeAiPromptEditor(true);
     };
     const providers = document.createDocumentFragment();
     providers.appendChild(new Option(aiProviders.custom.label, aiProviders.custom.id));

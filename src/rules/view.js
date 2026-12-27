@@ -2,7 +2,7 @@
 import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { rulesUiState, markRulesUiDirty } from './state.js';
-import { countEnabledAiSubRules, isRuleActivationWarningEnabled } from './model.js';
+import { countEnabledAiSubRules, isRuleActivationWarningEnabled, ruleRisk } from './model.js';
 import { syncPresetSaveStateUI } from '../presets/view.js';
 import { safeHtml } from '../ui/html.js';
 
@@ -34,21 +34,24 @@ export function formatAiRuleStatus(ai, issue) {
 
 export function formatAiRuleInspection(result, settings) {
     const lines = ['最近助手回复 · 本地检查，未发送请求'];
+    if (result.program) {
+        lines.push(`${result.retained ? '保留的原文' : '当前正文'} · 命中程序规则 ${result.program.hits.length} 条`);
+        if (result.program.reason) lines.push(result.program.reason);
+    }
     if (result.reason) {
         lines.push(result.reason);
         if (result.missingScope) lines.push('请核对「净化 → 日常 AI 改写」的正文标签，或选择「整条消息」。');
         return lines.join('\n');
     }
-    const source = result.retained ? '保留的原文' : '当前正文';
-    lines.push(`按手动改写检查${source}，命中 ${result.ruleCount} 条 AI 子规则，合并为 ${result.targetCount} 个目标。`);
+    lines.push(`按手动改写范围，命中 ${result.ruleCount} 条 AI 规则，合并为 ${result.targetCount} 个目标`);
     const status = formatAiRuleStatus(settings.aiRewrite, result.issue);
     lines.push(result.issue ? `${status}，当前无法发送 AI 请求。` : `${status}，实际是否改写由模型结合上下文判断。`);
     if (result.blankCount) lines.push(`其中 ${result.blankCount} 条没有 AI 指令，不会为模型提供改写要求。`);
     if (result.multiple.length) {
-        lines.push('', `多规则命中 ${result.multiple.length} 个目标（按组内子规则编号）`);
+        lines.push('', `多规则命中 ${result.multiple.length} 个目标（按组内规则编号）`);
         for (const { index, groups, overlap } of result.multiple.slice(0, 5)) {
             const labels = Array.from(groups, ([group, subs]) => {
-                const name = settings.rules[group]?.name || `合集 ${group + 1}`;
+                const name = settings.rules[group]?.name || `规则组 ${group + 1}`;
                 const numbers = Array.from(subs, sub => sub + 1).sort((a, b) => a - b);
                 return `${name} ${numbers.join('、')}`;
             });
@@ -57,6 +60,35 @@ export function formatAiRuleInspection(result, settings) {
         if (result.multiple.length > 5) lines.push('仅列出前 5 个多规则目标。');
     }
     return lines.join('\n');
+}
+
+export function showRuleReport(result, settings) {
+    $('#blai-rule-report-summary').text(formatAiRuleInspection(result, settings));
+    const section = (label, hits = []) => {
+        if (!hits.length) return '';
+        const items = hits.map(({ group, index }) => {
+            const name = safeHtml(settings.rules[group]?.name || '规则组 ' + (group + 1));
+            return `<button type="button" class="blai-report-locate" data-index="${group}" data-sub-index="${index}">${name} · 第 ${index + 1} 条 ↗</button>`;
+        });
+        return `<details><summary>${label} · ${hits.length} 条</summary>${items.join('')}</details>`;
+    };
+    $('#blai-rule-report-details').html(section('程序规则命中', result.program?.hits) + section('AI 规则命中', result.aiHits));
+    $('#blai-rule-report').prop('hidden', false);
+}
+
+export function applyRuleDisplaySort() {
+    const grid = document.getElementById('blai-home-rule-grid');
+    if (!grid?.querySelectorAll) return;
+    const mode = $('#blai-rule-display-sort').val();
+    const rules = getAppContext().extension_settings[extensionName].rules;
+    const cards = [...grid.querySelectorAll('.blai-home-card')];
+    cards.sort((a, b) => {
+        const i = Number(a.dataset.index);
+        const j = Number(b.dataset.index);
+        if (mode === 'name') return String(rules[i]?.name || '').localeCompare(rules[j]?.name || '', 'zh') || i - j;
+        return mode === 'reverse' ? j - i : i - j;
+    });
+    for (const card of cards) grid.appendChild(card);
 }
 
 export function getRulePreviewTagText(mode = 'text') {
@@ -88,7 +120,7 @@ export function focusLatestRuleCard() {
     if (!container) return;
 
     const cards = container.querySelectorAll('.blai-home-card');
-    const latestCard = cards[cards.length - 1];
+    const latestCard = [...cards].find(card => Number(card.dataset?.index) === cards.length - 1) || cards[cards.length - 1];
     if (!latestCard) return;
 
     const page = container.closest('.page-panel.active');
@@ -115,6 +147,24 @@ function syncRuleSummaryUI() {
     const rules = getAppContext().extension_settings[extensionName]?.rules || [];
     $('#blai-rule-group-count').text(String(rules.length));
     $('#blai-ai-rule-count').text(String(countEnabledAiSubRules(rules)));
+    $('#blai-rule-report').prop?.('hidden', true);
+    const active = rules.filter(group => group.enabled !== false);
+    const enabled = active.flatMap(group => (group.subRules || []).filter(sub => sub.enabled !== false));
+    const program = enabled.filter(sub => getRewriteMode(sub) === 'program');
+    const deleting = enabled.filter(sub => ruleRisk(null, sub));
+    const fallback = deleting.filter(sub => getRewriteMode(sub) === 'ai').length;
+    const high = active.filter(group => group.subRules?.some(sub => sub.enabled !== false)
+        && isRuleActivationWarningEnabled(group)).length;
+    const empty = active.filter(group => !group.subRules?.some(sub => sub.enabled !== false)).length;
+    const risks = [fallback && fallback + ' 条 AI 规则回退时可能删除文字',
+        deleting.length > fallback && (deleting.length - fallback) + ' 条程序规则含删除操作',
+        high && high + ' 个高风险组已开启', empty && empty + ' 个开启的组没有可用规则'].filter(Boolean);
+    $('#blai-active-group-count').text?.(String(active.length));
+    $('#blai-program-rule-count').text?.(String(program.length));
+    $('#blai-rule-risk-summary').text?.(risks.join(' · '));
+    $('#blai-show-risk-rules').prop?.('hidden', !deleting.length && !high);
+    $('#blai-rule-risks').prop?.('hidden', !risks.length);
+    $('#blai-no-ai-rules').prop?.('hidden', enabled.length !== program.length);
     syncPresetSaveStateUI();
     return rules;
 }
@@ -127,45 +177,78 @@ export function applyRuleEnabledStateToDom(indexes, enabled) {
         card.classList.toggle('blai-is-disabled', !enabled);
         const input = card.querySelector('.blai-rule-toggle');
         if (input) input.checked = enabled;
+        const group = getAppContext().extension_settings[extensionName].rules[index];
+        const caption = card.querySelector('.blai-group-state');
+        if (caption && group) caption.textContent = groupState(group);
+        const body = card.querySelector('.blai-home-card-body');
+        if (body && group) body.innerHTML = renderRulePreviews(group.subRules, index,
+            card.querySelector('.blai-home-card-count')?.getAttribute('aria-expanded') === 'true', enabled);
     });
     syncRuleSummaryUI();
 }
 
-function renderRulePreviews(subRules, index, expanded = false) {
-    const visible = expanded ? subRules : subRules.slice(0, 1);
-    return visible.map((sub, subIndex) => {
+function groupState(group) {
+    const rows = group.subRules || [];
+    return group.enabled === false ? '整组已停用 · ' + rows.length + ' 条'
+        : rows.filter(row => row.enabled !== false).length + ' / ' + rows.length + ' 已开启';
+}
+
+function groupHeading(group) {
+    const rows = group.subRules || [];
+    const kinds = new Set(rows.map(getRewriteMode));
+    const kind = kinds.size > 1 ? '混合规则' : kinds.has('ai') ? 'AI 改写' : '程序替换';
+    const optional = /（(?:AI|程序)，可选）$/u.test(group.name);
+    return [rows.length && kind, optional && '可选', isRuleActivationWarningEnabled(group) && '高风险'].filter(Boolean).join(' · ');
+}
+
+function renderRulePreviews(subRules, index, expanded = false, enabled = true) {
+    const first = subRules.findIndex(sub => sub.enabled !== false);
+    if (!expanded && (!enabled || first < 0)) {
+        return '<div class="blai-home-card-empty">' + (enabled ? '组内规则均已停用' : '开启后沿用组内开关设置') + '</div>';
+    }
+    const visible = expanded ? subRules : [subRules[first]];
+    return visible.map((sub, offset) => {
+        const subIndex = expanded ? offset : first;
         const mode = sub.mode || 'text';
         const source = getRuleSourcePreviewText(sub);
         const ai = getRewriteMode(sub) === 'ai';
-        const replacements = sub.replacements || [];
         const aiRandom = ai && randomChoiceLabel(sub);
-        const target = ai ? ['AI 运行时生成', aiRandom].filter(Boolean).join(' · ') : replacements.length === 1
-            ? formatReplacementCandidatePreview(replacements[0]) : getRuleReplacementPreviewText(sub);
+        const risk = ruleRisk(null, sub);
+        const target = ai ? ['AI 改写', aiRandom, risk || (expanded ? '已设置程序回退' : ''),
+            expanded && (sub.aiPromptTemplate?.trim() ? '有专用要求' : '无专用要求')].filter(Boolean).join(' · ')
+            : getRuleReplacementPreviewText(sub);
+        const remark = safeHtml(String(sub.remark || '').trim());
+        const quick = expanded ? `<button type="button" class="blai-rule-quick" data-index="${index}" data-sub-index="${subIndex}"
+            aria-label="${sub.enabled === false ? '启用' : '停用'}第 ${subIndex + 1} 条规则">${sub.enabled === false ? '启用' : '停用'}</button>` : '';
         const label = sub.enabled === false ? '已停用' : getRulePreviewTagText(mode);
-        return `
+        return `<div class="blai-rule-preview-row">
             <button type="button" class="blai-home-rule-item${sub.enabled === false ? ' blai-is-disabled' : ''}"
-                data-index="${index}" data-sub-index="${subIndex}" title="${source} → ${target}">
+                data-index="${index}" data-sub-index="${subIndex}" title="编辑第 ${subIndex + 1} 条规则">
+                ${expanded ? `<strong class="blai-rule-remark">${subIndex + 1}　${remark || (ai ? 'AI 改写' : '程序替换')}</strong>` : ''}
                 <span class="blai-home-rule-badge">${label}</span>
-                <span class="blai-home-source-text">${source}</span>
+                <span class="blai-home-source-text">${!expanded && remark ? remark : source}</span>
                 <i class="fas fa-arrow-right blai-home-rule-arrow" aria-hidden="true"></i>
-                <span class="blai-home-target-text${aiRandom ? ' blai-home-ai-random' : ''}">${ai ? '<i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> ' : ''}${target}</span>
-            </button>`;
+                <span class="blai-home-target-text${aiRandom ? ' blai-home-ai-random' : ''}"${risk ? ' data-delete-risk' : ''}>${ai ? '<i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> ' : ''}${target}</span>
+            </button>${quick}</div>`;
     }).join('');
 }
 
 export function toggleRulePreview(button) {
     const $button = $(button);
     const index = $button.data('index');
-    const subRules = getAppContext().extension_settings[extensionName].rules[index]?.subRules;
+    const group = getAppContext().extension_settings[extensionName].rules[index];
+    const subRules = group?.subRules;
     if (!subRules?.length) return;
     const expanded = $button.attr('aria-expanded') !== 'true';
-    $button.attr('aria-expanded', String(expanded)).attr('title', expanded ? '收起预览' : '展开全部映射');
-    $('#blai-rule-preview-' + index).html(renderRulePreviews(subRules, index, expanded));
+    $button.attr('aria-expanded', String(expanded)).attr('title', expanded ? '收起预览' : '展开组内规则');
+    $('#blai-rule-preview-' + index).html(renderRulePreviews(subRules, index, expanded, group.enabled !== false));
 }
 
 export function syncBatchSelectionUI(count) {
     $('#blai-batch-count').text(`已选 ${count} 组`);
     $('#blai-btn-batch-transfer').prop('disabled', count === 0);
+    $('#blai-btn-batch-enable').prop('disabled', count === 0);
+    $('#blai-btn-batch-disable').prop('disabled', count === 0);
     $('#blai-btn-batch-delete').prop('disabled', count === 0);
 }
 
@@ -176,16 +259,16 @@ export function renderTags() {
     if (!rulesUiState.rulesUiDirty && container.children().length > 0) return;
 
     const html = rules.map((r, i) => {
-        const name = safeHtml(r.name) || `未命名合集 ${i + 1}`;
+        const name = safeHtml(String(r.name || '').replace(/（(?:AI|程序)(?:，可选|，高风险)?）$/u, '')) || `未命名规则组 ${i + 1}`;
         const subRules = r.subRules || [];
-        const countHtml = subRules.length > 1
-            ? `<button class="blai-home-card-count" type="button" data-index="${i}" aria-controls="blai-rule-preview-${i}" aria-expanded="false" title="展开全部映射">
-                    ${subRules.length} 条 <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        const countHtml = subRules.length > 0
+            ? `<button class="blai-home-card-count" type="button" data-index="${i}" aria-controls="blai-rule-preview-${i}" aria-expanded="false" title="展开组内规则">
+                    <span class="blai-group-state">${groupState(r)}</span> <i class="fas fa-chevron-down" aria-hidden="true"></i>
                 </button>`
             : `<span class="blai-home-card-count">${subRules.length} 条</span>`;
         const bodyHtml = subRules.length
-            ? `<div class="blai-home-card-body" id="blai-rule-preview-${i}">${renderRulePreviews(subRules, i)}</div>`
-            : '<div class="blai-home-card-empty">此合集暂无规则</div>';
+            ? `<div class="blai-home-card-body" id="blai-rule-preview-${i}">${renderRulePreviews(subRules, i, false, r.enabled !== false)}</div>`
+            : '<div class="blai-home-card-empty">此组暂无规则</div>';
 
         const isEnabled = r.enabled !== false;
         const riskIndicatorHtml = isRuleActivationWarningEnabled(r)
@@ -202,7 +285,7 @@ export function renderTags() {
             <article class="blai-home-card blai-home-section ${!isEnabled ? 'blai-is-disabled' : ''}" data-index="${i}">
                 <header class="blai-home-card-header">
                     <div class="blai-home-card-heading">
-                        <label class="blai-batch-checkbox-label blai-home-selection-control" title="选择此规则合集">
+                        <label class="blai-batch-checkbox-label blai-home-selection-control" title="选择此规则组">
                             <input type="checkbox" class="batch-item-checkbox" data-index="${i}">
                             <span class="blai-home-selection-indicator" aria-hidden="true"></span>
                             <span class="blai-visually-hidden">选择 ${name}</span>
@@ -219,11 +302,13 @@ export function renderTags() {
                         <button class="blai-rule-edit blai-home-card-menu" type="button" data-index="${i}" title="编辑规则组" aria-label="编辑规则组 ${name}"><i class="fas fa-ellipsis-vertical" aria-hidden="true"></i></button>
                     </div>
                 </header>
+                <div class="blai-rule-kind">${groupHeading(r)}</div>
                 ${bodyHtml}
             </article>`;
     }).join('');
 
-    container.html(html || '<div class="blai-home-empty-state"><i class="fas fa-folder-open" aria-hidden="true"></i><strong>当前没有规则合集</strong><span>点击“添加”创建第一个合集</span></div>');
+    container.html(html || '<div class="blai-home-empty-state"><i class="fas fa-folder-open" aria-hidden="true"></i><strong>当前没有规则组</strong><span>点击“新建规则组”开始添加规则</span></div>');
+    if ($('#blai-rule-display-sort').val?.()) applyRuleDisplaySort();
     syncBatchSelectionUI(0);
     markRulesUiDirty(false);
 }

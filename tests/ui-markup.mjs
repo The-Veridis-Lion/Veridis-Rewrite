@@ -58,9 +58,17 @@ test('desktop and mobile share compact titles and a single save action inside Ru
 });
 
 test('the rules toolbar labels enabled counts separately from AI readiness and local inspection', () => {
-    assert.match(markup, /id="blai-ai-rule-count">0<\/b> 个 AI 项已开启/u);
-    assert.match(markup, /<button [^>]*id="blai-check-ai-rules"[^>]*>检查最近回复<\/button>/u);
-    assert.doesNotMatch(markup, /AI 启用中/u);
+    assert.match(markup, /AI 改写规则 <b id="blai-ai-rule-count">0<\/b>/u);
+    assert.match(markup, /<button [^>]*id="blai-check-ai-rules"[^>]*>检查规则命中<\/button>/u);
+    assert.doesNotMatch(markup, /AI 启用中|反序排序|保存合集|规则组合集名称/u);
+    for (const id of ['blai-rule-display-sort', 'blai-btn-batch-enable', 'blai-btn-batch-disable',
+        'blai-rule-filter-kind', 'blai-rule-filter-state', 'blai-rule-filter-risk', 'blai-match-sample',
+        'blai-rule-report-details', 'blai-rule-scope-conflict']) {
+        assert.equal(markup.split('id="' + id + '"').length, 2, id);
+    }
+    assert.match(homeCss, /@container blai-home[^{}]+\{[^{}]*\.blai-rule-order\[open\]/u);
+    assert.match(homeCss, /\.blai-rule-filters\s*\{[^}]+minmax\(0, 1fr\)/u);
+    assert.match(homeCss, /\.blai-rule-preview-row\s*\{[^}]+minmax\(0, 1fr\)/u);
 });
 
 test('local rule updates have a collapsed summary and two explicit actions', () => {

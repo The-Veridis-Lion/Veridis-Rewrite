@@ -98,9 +98,9 @@ function requiredTarget(step) {
 
 const mainSteps = [
     { title: 'AI八股智能替换 的四个区域', badge: '基础', body: '在「规则」管理规则集，在「AI 配置」配置模型和生成参数。「净化」管理标签范围和深度清理，「设置」提供绑定、诊断和第三方集成。', target: activeNavigationTarget },
-    { page: 'overview', title: '当前规则集', badge: '基础', body: '这里显示当前查看和使用的净化规则集。\n\n新安装默认启用内置「默认规则集」；它不能删除或重命名，部分风格子规则默认关闭，可按需启用。', target: currentRulesetTourTarget },
+    { page: 'overview', title: '当前规则集', badge: '基础', body: '这里显示当前查看和使用的净化规则集。\n\n新安装默认启用内置「默认规则集」；它不能删除或重命名，部分风格规则默认关闭，可按需启用。', target: currentRulesetTourTarget },
     { page: 'overview', title: '导入规则集', badge: '基础', body: '导入规则集会带入规则和提示词，你的 API 预设和生成参数保持不变。', target: '#blai-preset-import' },
-    { page: 'overview', title: '编辑规则', badge: '基础', body: '点「添加」新建规则组。点组名或开关可启停整组，点条数展开全部映射。点映射编辑，改完依次点「保存条目」「保存合集」。\n\n在「规则集提示词」中填写这套规则共用的改写要求。修改规则或提示词后会显示「未保存」，点击页顶「保存规则集」即可。点「编辑分组」可批量选择。', target: ruleToolsTourTarget },
+    { page: 'overview', title: '编辑规则', badge: '基础', body: '点「新建规则组」添加规则。点组名或开关可启停整组，点条数展开规则。编辑后依次点「应用到规则组」「应用规则组」。\n\n规则和规则集提示词的修改立即生效。未保存时点「更新规则集」保留修改，或点「另存为」保存副本。「批量管理」可同时操作多组。', target: ruleToolsTourTarget },
     { page: 'ai', title: 'AI 配置', badge: '按需', body: '在「API 连接」选择供应商并填写密钥，刷新模型列表或手填模型 ID。自定义连接还需填写 Base URL。主动测试连接会发送内置示例，可能产生费用。', target: '#blai-ai-connection-title' },
     { page: 'ai', title: '生成参数', badge: '高级', body: '当前配置自动保存。如需将修改写入已选的 API 预设，点击「更新预设」。切换规则集不会改变这些参数。', target: '#blai-ai-generation-section' },
     { page: 'clean', title: '标签净化范围', badge: '可选', body: '「跳过标签内」保护所选标签的内容。「仅处理标签内」只净化这些内容。两种模式共用标签列表。\n\n没有启用标签时，前者不限制范围，后者不会净化。在「日常 AI 改写」设置启用、自动触发和正文范围。默认只改写 <content> 内的命中片段，也可选择整条消息。点击「检查最近回复的净化范围」可在本地查看哪些标签和规则生效。', target: '#blai-clean-scope-title' },
