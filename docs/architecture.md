@@ -185,12 +185,12 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/deepClean/view.js` | 运行设置始终展开，按处理模式显示对应选项。资源勾选同步四页签、总数和扫描按钮，搜索局部刷新 | `renderDeepCleanInitialSelection`、`updateDeepCleanSelectionProjection` |
 | `src/deepClean/workspaceView.js` | 工作区开闭、标题、共用问号、内容项标识和文本转义 | `openDeepCleanInitialSelection`、`setDeepCleanWorkspaceHeader`、`renderOptionHelpButton`、`deepCleanBatchIdentity` |
 | `src/deepClean/progressView.js` | 扫描、处理与保存共用步骤视图，按冻结顺序合并相邻同源标题，缓存批次列表。运行、阶段、批次或字段不匹配时重建进度 | `renderDeepCleanScanProgress`、`renderDeepCleanBatchProgress`、`renderDeepCleanLookaheadProgress`、`renderDeepCleanApplyProgress` |
-| `src/deepClean/reviewView.js` | 按冻结顺序显示审核项与下一批摘要。仅「对照」可编辑，翻页不改变应用范围 | `renderDeepCleanReview` |
+| `src/deepClean/reviewView.js` | 按冻结顺序显示审核项、查看统计与下一批摘要。仅「对照编辑」可编辑，翻页不改变保存范围 | `renderDeepCleanReview` |
 | `src/deepClean/resultView.js` | 扫描结果与结束页。完成、停止和异常共用回执视图，失败资源直接显示，完成后可展开 AI 统计（C-17） | `renderDeepCleanScanResult`、`showDeepCleanInitialSelectionError`、`renderDeepCleanStopped`、`renderDeepCleanComplete` |
 | `src/deepClean/inventory.js` | 每批并发读取至多 3 个角色目录，按宿主顺序取首项并补录当前聊天，不建立跨类选择索引。失败或取消时中止同批。仅普通 SillyTavern 将 `{ error: true }` 兼容为空目录 | `loadDeepCleanResourceInventory` |
 | `src/deepClean/contentItems.js` | 展开角色、聊天、人设、世界书和 Shujuku 内容，标记 EJS | `readDeepCleanContentItems`、`isSuspectedEjsTemplate` |
 | `src/deepClean/scan.js`、`programProcessing.js`、`aiPlanning.js`、`aiProcessing.js` | 扫描、程序候选、AI 规划与执行。只缓存冻结候选的有序索引，首次回退才复制 | `scanDeepCleanContentItems`、`processDeepCleanProgramCandidates`、`indexDeepCleanCandidates`、`planDeepCleanAiRequests`、`executeDeepCleanAiRequests` |
-| `src/deepClean/review.js` | 按冻结顺序定位。同项同块同分支合并 120 毫秒输入，切换与应用前立即比较并等待。应用时锁定编辑，停止时取消比较 | `createDeepCleanReviewSession`、`waitForDeepCleanReviewEdits` |
+| `src/deepClean/review.js` | 按冻结顺序定位、记录已查看项、恢复整项。同项同块同分支合并 120 毫秒输入，切换、重选与应用前等待比较。应用时锁定编辑，停止时取消比较 | `createDeepCleanReviewSession`、`waitForDeepCleanReviewEdits`、`resetDeepCleanReviewItem` |
 | `src/deepClean/apply/index.js` | 按资源分组写入单元并聚合结果，失败时保留单元分类与部分写入标记 | `persistDeepCleanReview`、`persistDeepCleanProposedBatch` |
 | `src/deepClean/apply/chat.js`、`worldBook.js`、`persona.js`、`character.js` | 各资源的实际写入、重读与并发校验 | `applyBranchUnit`、`applyWorldBookUnit`、`applyPersonaUnit`、`applyCharacterUnit` |
 | `src/deepClean/writeErrors.js` | 按错误类型或 HTTP 状态区分失败、部分写入及停止 | `DeepCleanWriteError`、`getDeepCleanWriteFailure` |
@@ -332,6 +332,10 @@ index.js（唯一直接导入宿主模块的组合根）
 `emptyFallbackHitCount` 复用本次 AI 规则匹配，统计未设程序回退候选或候选含空项的命中次数，排除处理时跳过的 EJS、MVU 项。扫描不抽取随机候选，不预演替换。仅程序在本地替换，程序 + AI 在改写失败或请求超限回退时才有此风险。风险次数不预测最终删除次数，也不参与分批、审核或写入。
 
 扫描复用 AI 匹配器的 XML 解析结果，`missingBodyCount` 只统计允许 AI 处理但未找到正文的非空聊天消息。仅在有此提醒的 `scan-result` 阶段允许返回。返回时以新的选择对象恢复资源目录、勾选和本次选项，丢弃上次扫描结果。再次扫描须重新预检、冻结和读取正文。开始处理后释放返回所需的选择快照（C-18）。零命中也保留缺标签提醒。取消或关闭扫描结果时走停止流程释放快照，不启动处理。
+
+审核会话只在工作区显示对应项时按索引去重计数，每批独立。查看状态不代表同意修改，也不筛选写入项。有未查看项时先确认，取消保留当前审核状态。确认返回后复核会话，整项重选还要复核当前索引，避免过期操作影响新内容。
+
+「原始内容」和「净化结果」分别取冻结原文与初始候选，「保存预览」和写入共用审核结果。首次手动修改某段时才保留其初始文本片段。整项重选恢复未变化段及两侧候选，再统一选中原文或净化结果，手动删空或切到另一侧也需确认。重选不重新运行规则或 AI。
 
 `selection.js` 冻结规则集与提示词。两条改写路径均用 `normalizeAiGenerationSettings` 取当前 AI 参数。深度清理将参数与连接冻结在 `aiConnection` 中，后续不重读表单。多条请求保留每项完整来源。
 

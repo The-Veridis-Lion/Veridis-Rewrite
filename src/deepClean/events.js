@@ -3,7 +3,7 @@ import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { deepCleanRuntimeState } from './state.js';
 import { logger } from '../log.js';
-import { showToast, showRiskInfoModal } from '../ui/notifications.js';
+import { showToast, showRiskConfirmModal, showRiskInfoModal } from '../ui/notifications.js';
 import { formatDeepCleanError } from './workspaceView.js';
 import {
     cancelDeepCleanInitialSelection,
@@ -20,7 +20,10 @@ import {
     startDeepCleanRun,
 } from './lifecycle.js';
 import {
+    getDeepCleanReviewCounts,
     getDeepCleanReviewPosition,
+    hasDeepCleanManualEdits,
+    resetDeepCleanReviewItem,
     selectDeepCleanReviewBlock,
     setDeepCleanReviewBlockText,
     setDeepCleanReviewEqualText,
@@ -46,7 +49,19 @@ import {
     showDeepCleanInitialSelectionError,
 } from './view.js';
 
-export function bindDeepCleanEvents() {
+const pendingReviewConfirmations = new WeakSet();
+
+export function bindDeepCleanEvents({ confirmReview = showRiskConfirmModal } = {}) {
+const confirmCurrentReview = async (session, message, confirmLabel) => {
+    if (pendingReviewConfirmations.has(session)) return false;
+    pendingReviewConfirmations.add(session);
+    try {
+        const confirmed = await confirmReview(message, { cancelLabel: '继续审核', confirmLabel });
+        return confirmed && getDeepCleanReviewSession() === session;
+    } finally {
+        pendingReviewConfirmations.delete(session);
+    }
+};
 const showReviewError = (error, session) => {
     if (getDeepCleanReviewSession() !== session) return;
     logger.error('[深度清理] Review comparison failed', error);
@@ -54,10 +69,12 @@ const showReviewError = (error, session) => {
 };
 const withReadyReview = async (action) => {
     const session = getDeepCleanReviewSession();
-    if (!session) return;
+    if (!session || pendingReviewConfirmations.has(session)) return;
+    const itemIndex = session.currentItemIndex;
     try {
         await waitForDeepCleanReviewEdits(session);
-        if (getDeepCleanReviewSession() === session) action(session);
+        if (getDeepCleanReviewSession() === session && session.currentItemIndex === itemIndex
+            && !pendingReviewConfirmations.has(session)) await action(session);
     } catch (error) { showReviewError(error, session); }
 };
 const renderDeepCleanSelection = (selection = getDeepCleanInitialSelection()) => {
@@ -226,10 +243,30 @@ $(document).off('click', '[data-deep-clean-review-nav]').on('click', '[data-deep
     });
 });
 
+$(document).off('click', '#blai-deep-clean-review-more').on('click', '#blai-deep-clean-review-more', function() {
+    $(this).attr('aria-expanded', String($(this).attr('aria-expanded') !== 'true'));
+});
+
+$(document).off('click', '[data-deep-clean-review-reset]').on('click', '[data-deep-clean-review-reset]', function() {
+    const target = $(this).attr('data-deep-clean-review-reset');
+    if (target !== 'original' && target !== 'cleaned') return;
+    return withReadyReview(async session => {
+        const itemIndex = session.currentItemIndex;
+        if (session.viewMode !== 'review') return;
+        if (hasDeepCleanManualEdits(session, itemIndex)) {
+            const label = target === 'original' ? '保留原文' : '重新采用净化结果';
+            const confirmed = await confirmCurrentReview(session,
+                `本项有手动修改。选择「${label}」会清除本项的手动修改和逐处选择，其他项不受影响。是否继续？`, label);
+            if (!confirmed || getDeepCleanReviewSession() !== session || session.currentItemIndex !== itemIndex) return;
+        }
+        if (!resetDeepCleanReviewItem(session, itemIndex, target)) return;
+        renderDeepCleanReview(session, getDeepCleanLookaheadProgress());
+        $('[data-deep-clean-review-view][aria-pressed="true"]').trigger('focus');
+    });
+});
+
 $(document).off('click', '#blai-deep-clean-help').on('click', '#blai-deep-clean-help', () => {
-    showRiskInfoModal(getDeepCleanReviewSession()
-        ? '「对照」中划线的片段不会保留。点选原文或净化后片段，可直接编辑选中的文字和未改动的正文。「最终」显示当前结果。正式应用会保存本批所有修改。'
-        : '进度条显示当前步骤的进度。展开摘要可查看批次内容。停止会阻止后续保存，已保存的修改不会撤销。');
+    showRiskInfoModal('进度条显示当前步骤的进度。展开摘要可查看批次内容。停止会阻止后续保存，已保存的修改不会撤销。');
 });
 
 $(document).off('click', '#blai-deep-clean-stop').on('click', '#blai-deep-clean-stop', function() {
@@ -241,7 +278,13 @@ $(document).off('click', '#blai-deep-clean-stop').on('click', '#blai-deep-clean-
 
 $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean-apply', async function() {
     const session = getDeepCleanReviewSession();
-    if (!session) return;
+    if (!session || pendingReviewConfirmations.has(session)) return;
+    const { unviewed } = getDeepCleanReviewCounts(session);
+    if (unviewed > 0) {
+        const confirmed = await confirmCurrentReview(session,
+            `还有 ${unviewed} 项尚未查看。未查看的内容将默认采用净化结果，是否保存本批所有修改？`, '确认保存');
+        if (!confirmed || getDeepCleanReviewSession() !== session) return;
+    }
     $(this).prop('disabled', true);
     $('#blai-deep-clean-content').find('[contenteditable="plaintext-only"]').attr('contenteditable', 'false');
     try {
@@ -293,7 +336,7 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
 
 // A mouse preview lasts until pointer leave. An explicit click keeps the help
 // open until the next click, focus change or Escape, including on touch screens.
-for (const option of ['batch', 'scope', 'scan']) {
+for (const option of ['batch', 'scope', 'scan', 'review']) {
     const help = '#blai-deep-clean-' + option + '-help';
     const toggle = help + '-toggle';
     const showHelp = (button, visible) => {

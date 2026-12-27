@@ -37,7 +37,7 @@ export function setDeepCleanWorkspaceHeader(eyebrow, title, description, actionH
 export function setDeepCleanRunningHeader(review = false) {
     const action = `<button id="blai-deep-clean-stop" class="blai-deep-clean-header-stop" type="button"><i class="fas fa-stop" aria-hidden="true"></i>${review ? '停止' : '停止处理'}</button>`;
     setDeepCleanWorkspaceHeader('', '深度清理', '', action);
-    $('#blai-deep-clean-help').prop('hidden', false);
+    $('#blai-deep-clean-help').prop('hidden', review);
 }
 
 export function setDeepCleanClosableHeader(initialSelection = false) {

@@ -89,7 +89,7 @@ export function renderDeepCleanScanResult(scanResult = {}) {
             ${hasHits ? renderScanBreakdown(scanResult, program) : ''}
             ${renderScanWarnings(scanResult, input, program)}
             <div class="blai-deep-clean-actions">
-                ${hasHits ? `<p>${direct ? '跳过审核，按批保存。建议先备份' : '逐批审核，点击「正式应用本批修改」后才会保存'}</p>` : ''}
+                ${hasHits ? `<p>${direct ? '跳过审核，按批保存。建议先备份' : '逐批审核，点击「保存本批修改」后才会保存'}</p>` : ''}
                 <button id="blai-deep-clean-dismiss-scan" class="blai-deep-clean-secondary-action" type="button">${hasHits ? '取消' : '关闭'}</button>
                 ${hasHits ? `<button id="blai-deep-clean-process-program" class="blai-deep-clean-primary-action" type="button">${direct ? '开始处理并保存' : '开始处理并审核'}</button>` : ''}
             </div>

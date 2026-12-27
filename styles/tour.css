@@ -63,10 +63,10 @@
 #blai-tour-layer .blai-tour-review-surface { overflow: hidden; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); }
 #blai-tour-layer .blai-tour-review-main { display: grid; grid-template-columns: minmax(0, 1fr) 116px; min-height: 142px; }
 #blai-tour-layer .blai-tour-review-area { min-width: 0; border-right: 1px solid var(--border-color); }
-#blai-tour-layer .blai-tour-review-head { display: flex; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--border-color); }
+#blai-tour-layer .blai-tour-review-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--border-color); }
 #blai-tour-layer .blai-tour-review-head p { margin: 0; color: var(--text-secondary); font-size: calc(9px * var(--blai-ui-font-scale, 1)); font-weight: 750; }
 #blai-tour-layer .blai-tour-review-head strong { display: block; margin-top: 3px; color: var(--text-main); font-size: calc(12px * var(--blai-ui-font-scale, 1)); }
-#blai-tour-layer .blai-tour-review-tabs { flex: 0 0 auto; gap: 0; align-self: flex-start; overflow: hidden; border: 1px solid var(--border-color); border-radius: 6px; }
+#blai-tour-layer .blai-tour-review-tabs { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 100%; gap: 0; align-self: flex-start; text-align: center; border: 1px solid var(--border-color); border-radius: 6px; }
 #blai-tour-layer .blai-tour-review-tabs span { padding: 5px 6px; border-left: 1px solid var(--border-color); color: var(--text-secondary); font-size: calc(9px * var(--blai-ui-font-scale, 1)); font-weight: 750; white-space: nowrap; }
 #blai-tour-layer .blai-tour-review-tabs span:first-child { border-left: 0; }
 #blai-tour-layer .blai-tour-review-tabs .is-active { background: color-mix(in srgb, var(--accent-color) 12%, var(--bg-surface)); color: var(--accent-color); }
@@ -79,7 +79,7 @@
 #blai-tour-layer .blai-tour-review-navigation { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 38px; padding: 0 10px; border-top: 1px solid var(--border-color); color: var(--text-secondary); font-size: calc(12px * var(--blai-ui-font-scale, 1)); font-weight: 750; }
 #blai-tour-layer .blai-tour-review-navigation span:last-child { justify-self: end; }
 #blai-tour-layer .blai-tour-review-navigation strong { color: var(--text-main); font: 700 calc(12px * var(--blai-ui-font-scale, 1))/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
-#blai-tour-layer .blai-tour-review-apply { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 7px 10px; border-top: 1px solid var(--border-color); color: var(--text-secondary); font-size: calc(12px * var(--blai-ui-font-scale, 1)); }
+#blai-tour-layer .blai-tour-review-apply { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 7px 10px; border-top: 1px solid var(--border-color); color: var(--text-secondary); font-size: calc(12px * var(--blai-ui-font-scale, 1)); }
 #blai-tour-layer .blai-tour-review-apply strong { color: var(--text-main); }
 #blai-tour-layer .blai-tour-review-apply b { display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border: 1px solid var(--accent-color); border-radius: 6px; background: var(--accent-color); color: var(--bg-base); font-size: calc(12px * var(--blai-ui-font-scale, 1)); white-space: nowrap; }
 
@@ -99,4 +99,5 @@
     #blai-tour-layer .blai-tour-review-area { border-right: 0; }
     #blai-tour-layer .blai-tour-review-lookahead { min-height: 38px; border-top: 1px solid var(--border-color); }
     #blai-tour-layer .blai-tour-review-head { align-items: flex-start; flex-direction: column; }
+    #blai-tour-layer .blai-tour-review-tabs { grid-template-columns: repeat(2, 1fr); width: 100%; }
 }

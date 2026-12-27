@@ -940,21 +940,21 @@
     outline: 2px solid var(--accent-color);
 }
 
-#blai-deep-clean-workspace :is(#blai-deep-clean-batch-help, #blai-deep-clean-scan-help, #blai-deep-clean-scope-help):not([hidden]) {
+#blai-deep-clean-workspace :is(#blai-deep-clean-batch-help, #blai-deep-clean-scan-help, #blai-deep-clean-scope-help, #blai-deep-clean-review-help):not([hidden]) {
     padding: 8px 10px;
     border-radius: 8px;
     background: var(--dc-subtle);
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help) > span {
+:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) > span {
     display: block;
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help) > span + span {
+:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) > span + span {
     margin-top: 6px;
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help) b {
+:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) b {
     color: var(--text-main);
 }
 
@@ -1826,10 +1826,32 @@
     padding-block: 12px;
 }
 
+#blai-deep-clean-workspace .blai-deep-clean-review-area .blai-deep-clean-option-heading {
+    margin: 0;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-area .blai-deep-clean-help-toggle i {
+    margin: 0;
+    color: inherit;
+}
+
 #blai-deep-clean-workspace .blai-deep-clean-review-views {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: min(100%, 19em);
+    width: min(100%, 24em);
     font-size: .82em;
+}
+
+#blai-deep-clean-review-help:not([hidden]) {
+    display: block;
+    margin-block: 10px;
+    color: var(--dc-secondary);
+    font-size: .93em;
+    line-height: 1.55;
+    text-wrap: balance;
+}
+
+#blai-deep-clean-review-help:not([hidden]) + .blai-deep-clean-review-hint {
+    display: none;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-identity {
@@ -1898,7 +1920,7 @@
     box-decoration-break: clone;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-review-area :is(.blai-deep-clean-review-fragment, .blai-deep-clean-review-hint span) {
+#blai-deep-clean-workspace .blai-deep-clean-review-area :is(.blai-deep-clean-review-fragment, .blai-deep-clean-review-legend .is-old, .blai-deep-clean-review-legend .is-new) {
     color: var(--branch-color, var(--dc-new));
     background: color-mix(in srgb, currentColor 13%, transparent);
 }
@@ -1944,18 +1966,59 @@
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-hint {
+    padding-top: 10px;
+    font-size: .94em;
+    color: var(--dc-secondary);
+    line-height: 1.55;
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-review-tools, .blai-deep-clean-review-legend, .blai-deep-clean-review-apply p),
+#blai-deep-clean-workspace #blai-deep-clean-review-shortcuts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 7px;
-    padding: 9px 0 14px;
-    font-size: .88em;
-    color: var(--dc-secondary);
+    gap: 6px 10px;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-review-hint span {
-    padding: 2px 6px;
+#blai-deep-clean-workspace .blai-deep-clean-review-tools {
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: .9em;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-legend :is(.is-old, .is-new) {
+    padding: 2px 5px;
     border-radius: 4px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-tools button,
+#blai-deep-clean-workspace #blai-deep-clean-review-more {
+    padding: 5px 9px;
+    min-height: 32px;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    font: inherit;
+    cursor: pointer;
+    text-wrap: balance;
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-review-tools button, #blai-deep-clean-review-more):is(:hover, :focus-visible, [aria-expanded="true"]) {
+    border-color: var(--accent-color);
+}
+
+#blai-deep-clean-review-more {
+    display: none;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-apply p {
+    gap: 4px 1em;
+    font-variant-numeric: tabular-nums;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-review-apply p span {
+    white-space: nowrap;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-review-navigation {
@@ -2008,10 +2071,66 @@
     #blai-deep-clean-workspace .blai-deep-clean-review-views {
         width: 100%;
     }
+
+    #blai-deep-clean-workspace #blai-deep-clean-review-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: .8em;
+        font-weight: 500;
+    }
+
+    #blai-deep-clean-workspace #blai-deep-clean-review-more i {
+        font-size: .8em;
+        margin-right: 0;
+        color: inherit;
+    }
+
+    #blai-deep-clean-workspace #blai-deep-clean-review-more[aria-expanded="true"] i {
+        transform: rotate(180deg);
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-review-area:has(#blai-deep-clean-review-more[aria-expanded="false"]) #blai-deep-clean-review-shortcuts {
+        display: none;
+    }
+
+    #blai-deep-clean-review-shortcuts {
+        width: 100%;
+    }
+
+    #blai-deep-clean-review-shortcuts button {
+        flex: 1 1 auto;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-review-apply p {
+        justify-content: center;
+    }
 }
 
-@container deep-clean (max-width: 21em) {
+@container deep-clean (max-width: 34em) {
     #blai-deep-clean-workspace .blai-deep-clean-review-views {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-review-apply {
+        margin-top: 8px;
+        padding-top: 8px;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-review-shell button:not(.blai-deep-clean-help-toggle, .blai-deep-clean-review-empty-branch) {
+        min-height: 38px;
+    }
+}
+
+@container deep-clean (max-width: 20em) {
+    #blai-deep-clean-workspace .blai-deep-clean-review-tools .blai-deep-clean-review-legend {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        justify-items: start;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-review-apply p span:first-child {
+        flex-basis: 100%;
+        text-align: center;
     }
 }

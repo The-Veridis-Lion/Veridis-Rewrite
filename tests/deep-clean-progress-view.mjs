@@ -107,9 +107,10 @@ test('the review and next batch share escaped resource labels and the workspace 
         reviewItems: [{ itemIndex: 1, blocks: [] }],
     });
     assert.match(content.html, /<h3>角色 · char&amp;b · 描述<\/h3>/u);
-    assert.match(content.html, /内容审核[\s\S]*对照[\s\S]*原版[\s\S]*净化后[\s\S]*最终/u);
-    assert.match(content.html, /点选[\s\S]*直接编辑/u);
-    assert.match(content.html, /下一个[\s\S]*blai-deep-clean-lookahead[\s\S]*正式应用本批修改/u);
+    assert.match(content.html, /内容审核[\s\S]*对照编辑[\s\S]*原始内容[\s\S]*净化结果[\s\S]*保存预览/u);
+    assert.match(content.html, /默认采用净化结果[\s\S]*划线[\s\S]*直接编辑/u);
+    assert.match(content.html, /更多操作[\s\S]*本项保留原文[\s\S]*重新采用净化结果/u);
+    assert.match(content.html, /下一个[\s\S]*blai-deep-clean-lookahead[\s\S]*保存本批修改（1 项）/u);
     assert.match(content.html, /id="blai-deep-clean-apply"/u);
     assert.match($('#blai-deep-clean-header-actions').html(), /id="blai-deep-clean-stop"/u);
 });

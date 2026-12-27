@@ -206,7 +206,9 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.match(source, /聊天消息改写范围.*仅正文标签内.*整条消息/u);
     assert.match(source, /返回调整范围/u);
     assert.match(source, /规则命中明细.*程序回退候选.*删除/u);
-    assert.match(source, /「对照」/u);
+    assert.match(source, /「对照编辑」.*「保存预览」.*未查看/u);
+    assert.match(source, /教学示例审核视图.*原始内容.*净化结果.*保存预览.*保存本批修改/u);
+    assert.doesNotMatch(source, /正式应用本批修改|原版 \/ 净化后 \/ 最终/u);
     assert.doesNotMatch(source, /快速选择|酒馆全部|deep-clean-quick/u);
     assert.doesNotMatch(source, /规则集覆盖|全部跟随 API/u);
     assert.doesNotMatch(source, /展开「规则集提示词」/u);

@@ -4,6 +4,9 @@ import { compareTextPairsInBackground } from '../diff/background.js';
 // Coalesce typing per block and branch, but never delay navigation or Apply.
 const REVIEW_EDIT_DELAY_MS = 120;
 const pendingEdits = new WeakMap();
+// Editing replaces complete run arrays. Keep the first array only for fields actually edited,
+// including deletions and inactive alternatives that have no visible manual marker.
+const initialRuns = new WeakMap();
 
 export async function waitForDeepCleanReviewEdits(session) {
     const jobs = pendingEdits.get(session);
@@ -37,7 +40,12 @@ function updateReviewBlock(session, itemIndex, blockIndex, block, property, edit
         job.controller = new AbortController();
         try {
             const runs = await updateDeepCleanReviewRuns(block[property], editedText, job.controller.signal);
-            if (jobs.get(key) === job) block[property] = runs;
+            if (jobs.get(key) === job && runs !== block[property]) {
+                const initial = initialRuns.get(block) || {};
+                initial[property] ??= block[property];
+                initialRuns.set(block, initial);
+                block[property] = runs;
+            }
         } catch (error) {
             if (!job.controller.signal.aborted) throw error;
         } finally {
@@ -214,8 +222,38 @@ export async function createDeepCleanReviewSession(processedRun, itemIndexes = n
             };
         }),
         currentItemIndex: reviewItemIndexes[0] ?? null,
+        viewedItemIndexes: new Set(),
         viewMode: 'review',
     };
+}
+
+export function markDeepCleanReviewItemViewed(session) {
+    if (getDeepCleanReviewPosition(session, session.currentItemIndex) < 0) return;
+    (session.viewedItemIndexes ??= new Set()).add(session.currentItemIndex);
+}
+
+export function getDeepCleanReviewCounts(session) {
+    const total = session.reviewItemIndexes.length;
+    const viewed = session.viewedItemIndexes?.size ?? 0;
+    return { total, viewed, unviewed: total - viewed };
+}
+
+export function hasDeepCleanManualEdits(session, itemIndex) {
+    return getDeepCleanReviewEntry(session, itemIndex)?.blocks.some(block => initialRuns.has(block)) ?? false;
+}
+
+export function resetDeepCleanReviewItem(session, itemIndex, target) {
+    if (target !== 'original' && target !== 'cleaned') return false;
+    const entry = getDeepCleanReviewEntry(session, itemIndex);
+    if (!entry || pendingEdits.get(session)?.size) return false;
+    for (const block of entry.blocks) {
+        if (initialRuns.has(block)) {
+            Object.assign(block, initialRuns.get(block));
+            initialRuns.delete(block);
+        }
+        if (block.type === 'diff') block.active = target === 'original' ? 'old' : 'new';
+    }
+    return true;
 }
 
 export function setDeepCleanReviewCurrentItem(session, itemIndex) {
