@@ -171,8 +171,76 @@ test('completion counts are mutually exclusive and list failed units', async () 
     assert.equal(summary.aiFailedItemCount, 2);
     assert.equal(summary.aiFailedAppliedItemCount, 1);
     assert.equal(summary.aiFailedOriginalItemCount, 0);
+    assert.equal(summary.aiFailedReviewItemCount, 1);
     assert.equal(summary.failedUnits.length, 1);
     assert.equal(summary.failedUnits[0].resourceKey, 'fixture.png/chat');
+});
+
+test('receipts group only affected positions by resource without keeping source, candidates or diagnostic identifiers', async () => {
+    const { deriveDeepCleanCompletionSummary } = await import('../src/deepClean/summary.js');
+    const item = (kind, locator, displayName) => ({ kind, locator, displayName, originalText: 'private-body' });
+    const chat = { characterKey: 'one.png', chatId: 'private-branch', messageIndex: 35 };
+    const run = {
+        input: { characterKeys: ['one.png'], chats: [chat, { ...chat, characterKey: 'two.png' }],
+            worldBookKeys: ['private-book'], personaKeys: ['private-user'], processingMode: 'program' },
+        contentItems: [
+            item('character-personality', { characterKey: 'one.png' }),
+            item('user-message', chat),
+            item('assistant-swipe', { ...chat, swipeIndex: 1 }),
+            item('user-message', { ...chat, characterKey: 'two.png' }),
+            { ...item('shujuku-cell', { ...chat, sheetKey: '表一', rowId: 0, columnKey: '姓名', isolationKey: '隔离区一' }), storageProtocol: 'v2' },
+            item('embedded-world-book-entry', { characterKey: 'one.png', entryId: 0 }, '内嵌书'),
+            item('persona-description', { personaKey: 'private-user' }),
+            item('external-world-book-entry', { worldBookKey: 'private-book', entryKey: 0 }, '同名条目'),
+            item('external-world-book-entry', { worldBookKey: 'private-book', entryKey: 1 }, '同名条目'),
+        ],
+        scanResult: { scannedItemCount: 9, affectedItemCount: 8, affectedItemIndexes: [1, 2, 3, 4, 5, 6, 7, 8],
+            affectedByType: { Message: 3, Shujuku: 1, Character: 1, Persona: 1, 'World Book': 2 } },
+    };
+    const lifecycle = { run, aiBatchSummaries: [], applyResults: [
+        { unitResults: [{ status: 'failed', resourceKey: 'private-branch', failureReason: 'conflict', itemIndexes: [1, 2], partialWrite: true }] },
+        { unitResults: [{ status: 'applied', itemIndexes: [1, 3, 7] }] },
+    ] };
+    const summary = deriveDeepCleanCompletionSummary(lifecycle);
+    assert.equal(summary.personaResourceCount, 1);
+    assert.equal(summary.worldBookResourceCount, 1);
+    assert.equal(summary.affectedByType.Message, 3);
+    assert.equal(summary.saveGroups.length, 5);
+    assert.deepEqual(summary.saveGroups[0].items.map(row => row.status), ['saved', 'review', 'retained']);
+    assert.match(summary.saveGroups[0].items[0].position, /消息 36.*用户/u);
+    assert.match(summary.saveGroups[0].items[1].position, /消息 36.*Swipe 2/u);
+    assert.match(summary.saveGroups[0].items[2].position, /Shujuku V2.*隔离区一.*表一.*行 0.*姓名/u);
+    assert.match(summary.saveGroups[1].name, /two\.png.*private-branch/u);
+    assert.match(summary.saveGroups[2].items[0].position, /内嵌世界书.*内嵌书.*0/u);
+    assert.match(summary.saveGroups[3].name, /private-user/u);
+    assert.match(summary.saveGroups[4].items[0].position, /同名条目.*0/u);
+    assert.notEqual(summary.saveGroups[4].items[0].position, summary.saveGroups[4].items[1].position);
+    assert.deepEqual(summary.failedUnits[0].itemIndexes, [2]);
+    assert.equal(summary.failedUnits[0].partialWrite, true);
+    assert.equal(summary.failedUnits[0].failureReason, 'conflict');
+    assert.doesNotMatch(JSON.stringify(summary), /private-body|originalText|性格/u);
+    const record = createDeepCleanSafeDiagnostic({ input: run.input, scanResult: run.scanResult, summary });
+    assert.doesNotMatch(JSON.stringify(record), /private-|saveGroups|failedUnits|隔离区一/u);
+    const stopped = deriveDeepCleanCompletionSummary(lifecycle, { stopped: true });
+    assert.equal(stopped.saveGroups[0].items[2].status, 'unconfirmed');
+    assert.equal(stopped.unconfirmedItemCount, 4);
+    assert.equal(stopped.retainedOriginalItemCount, undefined);
+});
+
+test('stopping after scan but before the first receipt leaves every hit unconfirmed', async t => {
+    const { requestDeepCleanStop } = await import('../src/deepClean/lifecycle.js');
+    const previous = { ...deepCleanRuntimeState };
+    t.after(() => Object.assign(deepCleanRuntimeState, previous));
+    deepCleanRuntimeState.deepCleanPhase = 'review';
+    deepCleanRuntimeState.deepCleanSelection = lifecycleFixture({
+        run: { input: { processingMode: 'program', characterKeys: [], chats: [] },
+            scanResult: { affectedItemIndexes: [2], affectedItemCount: 1, scannedItemCount: 3 } },
+    });
+    let summary;
+    requestDeepCleanStop(value => { summary = value; });
+    assert.equal(summary.unconfirmedItemCount, 1);
+    assert.equal(summary.retainedOriginalItemCount, undefined);
+    assert.equal(deepCleanRuntimeState.deepCleanSelection, null);
 });
 
 test('AI changes and unchanged replies compare with the program candidate, independent of review decisions', async t => {

@@ -171,10 +171,13 @@ async function processNextDeepCleanBatch(lifecycle, onProgress) {
 export function markDeepCleanStopped(lifecycle) {
     const owned = deepCleanRuntimeState.deepCleanSelection === lifecycle;
     try {
-        if (owned && lifecycle.applyResults?.length) {
+        const hasReceipts = lifecycle.applyResults?.length > 0;
+        const hasPendingItems = lifecycle.run?.scanResult?.affectedItemCount > 0
+            && deepCleanRuntimeState.deepCleanPhase !== 'scan-result';
+        if (owned && (hasReceipts || hasPendingItems)) {
             const summary = deriveDeepCleanCompletionSummary(lifecycle, { stopped: true });
             lifecycle.stoppedSummary = summary;
-            if (summary.hasFailures) recordRunFailure(lifecycle, 'stopped', 'stopped_with_failures', { summary });
+            if (hasReceipts && summary.hasFailures) recordRunFailure(lifecycle, 'stopped', 'stopped_with_failures', { summary });
         }
     } finally {
         closeDeepCleanRun(lifecycle, 'stopped');
@@ -371,7 +374,7 @@ function finalizeDeepCleanFailure(lifecycle, error, terminalStage, failureCode, 
     try {
         const summary = lifecycle.run?.scanResult ? deriveDeepCleanCompletionSummary(lifecycle, { stopped: true }) : null;
         recordRunFailure(lifecycle, terminalStage, failureCode, { ...values, summary });
-        if (!summary || (!summary.appliedItemCount && !summary.failedUnitCount)) return error;
+        if (!summary || (!summary.appliedItemCount && !summary.failedUnitCount && !summary.unconfirmedItemCount)) return error;
         // Keep resource details local to the error view, without mutating the original exception.
         const failure = new Error(error?.message ?? String(error), { cause: error });
         Object.defineProperties(failure, {
