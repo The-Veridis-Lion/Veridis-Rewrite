@@ -30,13 +30,14 @@
 | P-20 | 自动预设绑定不得绕过未保存检查 | `presets` |
 | P-21 | 深度清理超时必须用预设配置，停止必须用请求 id | `streaming`、`ai-transport` |
 | P-22 | 消息栏原生 button 会带出浏览器默认外观 | `diff-button-live` |
-| P-23 | SillyTavern 后台 AI 请求不得占用或干扰宿主生成状态 | `ai-transport`、`sillytavern-lifecycle`、`tavern-helper-boundary`、`composer-button`、`legacy-maintenance` |
+| P-23 | SillyTavern 后台 AI 请求不得占用或干扰宿主生成状态 | `ai-transport`、`sillytavern-lifecycle`、`tavern-helper-boundary`、`composer-button`、`legacy-maintenance`、`ai-model-list` |
 | P-24 | 滚动后点击规则组，透明复选框获得焦点使整窗滚出视口 | `rules-focus` |
 | P-25 | 净化结果保留多层时，旧楼层的改动明细按钮行挤窄正文 | `diff-button-live` |
 | P-26 | 手机端改动明细弹窗上半部越过屏幕顶端 | `ui-markup` |
 | P-27 | 手机端可见 Swipe 旁的改动明细时钟覆盖末行 | `diff-button-live` |
 | P-28 | 深度清理切回仅程序后，隐藏的聊天范围仍扩大本地替换 | `deep-clean-selection`、`deep-clean-view` |
 | P-29 | 思考标签合并显示后，编辑、分组和恢复必须识别实际成员 | `scope-tags`、`scope-inspection` |
+| P-30 | 正文范围迁出 API 预设后仍可能被覆盖 | `ai-settings`、`deep-clean-view`、`ai-markup` |
 
 索引中的测试名均位于 `tests/`。正文保留证据和剩余风险；不要仅凭这一行的摘要修改防护条件。
 
@@ -155,7 +156,7 @@
 - **请求结束与清除**　深度清理主动停止时，宿主调用可能迟迟不返回。监听 `abort` 立即结束等待，回复后校验前停止也要结束等待。每次请求只结算一次，已清除的旧请求不得递减新请求的计数。主动停止不新增失败记录或导出提示词，超时仍按请求失败处理。
 - **隐私确认**　请求列表已满 10 条时，新回复会挤掉最旧一条。只比较条数无法保证导出的就是用户确认的记录。确认期间切换来源、清空或替换记录都应取消本次导出。
 - **排查“输出达到长度限制”**　同一请求若有 `finishReason=length`、`contentType=reasoning_only`、`contentLength=0`，且推理和输出 token 数相等并大于零，则仅生成推理，未返回改写正文。完成页和诊断按最近失败、AI 请求记录按单次请求提示关闭思考。仍计 `output_truncated`，不自动拆批。“稳定”限制每批内容和目标数，无法限制推理用量。
-  - `length` 不能说明上限来源。对照「AI → 生成参数」、深度清理预览与[请求诊断](architecture.md#6-深度清理)。Max Tokens 为 0 仅表示设置未指定，模板可补默认值，附加和排除字段也会改变请求。核对[模板转换](architecture.md#供应商与请求参数)后的两个上限字段，切换规则集不改变 API 参数。
+  - `length` 不能说明上限来源。对照「AI 配置 → 生成参数」、深度清理预览与[请求诊断](architecture.md#6-深度清理)。Max Tokens 为 0 仅表示设置未指定，模板可补默认值，附加和排除字段也会改变请求。核对[模板转换](architecture.md#供应商与请求参数)后的两个上限字段，切换规则集不改变 API 参数。
   - DeepSeek 官方接口可选 DeepSeek 模板关闭思考，小范围复测。`custom` 默认保留通用格式，仅在显式选择「按模型名匹配」时按名称匹配参数。核对实际匹配结果、附加参数及中转支持，禁止据此更换供应商或地址。
 - **回归**　另查 `deep-clean-review-view`、`deep-clean-progress-view` 和 `ai-transport`。停止无法撤销已发请求，宿主无响应仍需等待，断连后先核对存档再决定是否重新扫描（[D-015](decisions.md#d-015-deep-clean-停止后保留写入回执)）。
 
@@ -259,6 +260,7 @@
 
 - **风险**　`generateRaw` 默认绑定宿主停止按钮。后台取消触发的 `GENERATION_STOPPED` 若按主聊天处理，会清除仍在进行的流式状态。
 - **回归**
+  - 测试连接复用生成路由，使用独立的 `veridis-ai-rewrite-probe-*`。确认前更换配置不得发送，发出后更换配置或超时要取消并忽略迟到结果。不要把模型列表状态当作生成测试结果。见 `tests/ai-model-list.mjs`。
   - 按 C-28 检查 `should_silence: true` 和单次取消，编排层不重复监听。底层兼容空 ID 调用时只需 `generateRaw`，不得调用 `stopGenerationById`。只对 `veridis-ai-rewrite-*` 和 `veridis-deep-clean-*` 的停止事件保留主流式状态，其他或无 ID 事件照常处理。
   - 普通消息 `getAiConfigIssue` 同步检查生成和取消能力，可在调度前返回。助手传输和深度清理预检可限时等待就绪，预检失败保留选择。禁止无界轮询或改用裸 quiet 代理。
   - SillyTavern 曾在开关开启时补建已清理的脚本，停用旧脚本还会触发同 ID 冲突。两宿主现在只挂载原生按钮，禁用时断开观察并移除自有按钮栏。不得恢复脚本同步或旧事件监听。挂载抛错时保留原设置，启动同步失败只警告。
@@ -313,6 +315,13 @@
 - **当前防护**　`getScopeTagRows` 从实际配置生成行，保留各成员名称和状态。编辑先校验两个名称，再统一提交分组和备注。启停、删除及检查按行处理，匹配仍使用真实标签。手动恢复只补缺失项并默认关闭。
 - **禁止捷径**　不要用固定示例代替已保存的标签名，也不要在打开页面时把部分启用改成全部启用。
 - **回归**　`tests/scope-tags.mjs` 覆盖改名、移动、整组开关、部分启用、删除和恢复。`tests/scope-inspection.mjs` 验证嵌套标签和两种写法按一项统计。
+
+## P-30 正文范围迁出 API 预设后仍可能被覆盖
+
+- **风险**　只移动输入框，切换 API 预设时仍会覆盖正文范围。用真值判断旧设置还会把用户明确选定的「整条消息」改回默认标签。
+- **当前防护**　迁移先取当前 `aiRewrite.xmlScopeTag`，空字符串有效。字段缺失时依次取当前 API 预设的旧标签、默认 `content`。有差异时在 `legacyXmlScopes` 只保留预设名和标签，供用户核对。重复迁移不覆盖当前值。
+- **禁止捷径**　API 预设快照和差异比较都排除正文范围。规则集导入导出的过滤不能仅依赖新快照字段，还要清除旧标签和历史映射。深度清理选择「仅正文标签内」且全局标签为空时仍使用 `content`。
+- **回归**　`tests/ai-settings.mjs` 覆盖旧值、切换、重复迁移和回退风险。`tests/ai-markup.mjs` 和 `tests/deep-clean-view.mjs` 核对入口和本次运行范围。
 
 ## 维护这份手册
 
