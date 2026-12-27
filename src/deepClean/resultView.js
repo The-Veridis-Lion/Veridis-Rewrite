@@ -4,61 +4,105 @@ import { deepCleanBodyTag } from './scan.js';
 import { getReasoningLimitHint } from '../diagnostics/fields.js';
 import {
     deepCleanApplyResourceTypeLabel, deepCleanSafeHtml, formatDeepCleanError,
-    setDeepCleanClosableHeader, setDeepCleanWorkspaceHeader,
+    renderOptionHelpButton, setDeepCleanClosableHeader, setDeepCleanWorkspaceHeader,
 } from './workspaceView.js';
 
-export function renderDeepCleanScanResult(scanResult = {}) {
-    const affectedByType = scanResult.affectedByType || {};
-    const metrics = [
-        ['扫描项目', scanResult.scannedItemCount],
-        ['受影响项目', scanResult.affectedItemCount],
-        ['程序命中', scanResult.programHitCount],
-        ['AI 原始匹配', scanResult.aiHitCount],
-        ['待处理字符', scanResult.pendingCharacterCount],
-    ];
+function formatCount(value) {
+    return (Number(value) || 0).toLocaleString('zh-CN');
+}
+
+function renderScanBreakdown(scan, program) {
+    const counts = scan.affectedByType || {};
     const categories = [
-        ['Character', '角色卡内容'],
-        ['Message', '消息'],
-        ['Persona', 'User 设定'],
-        ['World Book', '世界书'],
-        ['Shujuku', 'Shujuku'],
+        ['角色卡内容', counts.Character, '项'],
+        ['聊天消息', counts.Message, '项'],
+        ['用户人设', counts.Persona, '项'],
+        ['世界书', counts['World Book'], '项'],
+        ['Shujuku', counts.Shujuku, '项'],
     ];
-    const input = deepCleanRuntimeState.deepCleanSelection?.run?.input;
-    const directProgramApply = input?.processingMode === 'program' && input.programApplyPolicy === 'direct';
-    const missing = scanResult.missingBodyCount;
-    const tag = deepCleanBodyTag(input?.processingSemantics?.aiXmlScopeTag);
-    setDeepCleanWorkspaceHeader(
-        '深度清理 · 扫描结果',
-        '扫描结果',
-        directProgramApply ? '扫描检查点：确认后开始按批处理并直接应用。' : '扫描检查点：确认后才开始处理审核批次。',
-    );
+    const rules = [
+        ['程序替换规则', scan.programHitCount, '次'],
+        [program ? 'AI 改写规则（本地替换）' : 'AI 改写规则', scan.aiHitCount, '次'],
+    ];
+    return `
+        <section class="blai-deep-clean-scan-categories" aria-labelledby="blai-deep-clean-scan-categories-title">
+            <h3 id="blai-deep-clean-scan-categories-title">命中内容分布</h3>
+            ${renderMetrics(categories, '命中内容分布', 'blai-deep-clean-scan-counts')}
+        </section>
+        <details class="blai-deep-clean-scan-rules">
+            <summary>规则命中明细<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+            ${renderMetrics(rules, '规则命中次数', 'blai-deep-clean-scan-counts')}
+            ${scan.aiHitCount > 0 ? `<p>${program
+                ? '<span>AI 改写规则也会参与匹配，</span><span>使用「程序回退候选」在本地替换</span>'
+                : '<span>同一片段的多次命中可能合并处理，</span><span>命中次数不等于 AI 请求次数</span>'}</p>` : ''}
+        </details>`;
+}
+
+function renderScanWarnings(scan, input, program) {
+    const tag = deepCleanBodyTag(input.processingSemantics?.aiXmlScopeTag);
+    return `
+        ${scan.missingBodyCount > 0 ? `
+            <div class="blai-deep-clean-scan-warning">
+                <p role="status"><strong>${formatCount(scan.missingBodyCount)} 条聊天消息</strong>未找到完整且非空的 &lt;${deepCleanSafeHtml(tag)}&gt; 正文，将跳过 AI 改写。程序规则仍会生效</p>
+                <button id="blai-deep-clean-adjust-scope" class="blai-deep-clean-secondary-action" type="button">返回调整范围</button>
+            </div>` : ''}
+        ${scan.emptyFallbackHitCount > 0 ? `
+            <div class="blai-deep-clean-scan-warning">
+                <p role="status"><strong>${formatCount(scan.emptyFallbackHitCount)} 次命中有删除风险</strong>
+                    ${program
+                        ? 'AI 改写规则的「程序回退候选」为空时，本地替换会删除命中的文字'
+                        : 'AI 改写失败或内容超限时，若「程序回退候选」为空，会删除命中的文字'}</p>
+            </div>` : ''}`;
+}
+
+export function renderDeepCleanScanResult(scanResult = {}) {
+    const input = deepCleanRuntimeState.deepCleanSelection?.run?.input || {};
+    const program = input.processingMode === 'program';
+    const direct = program && input.programApplyPolicy === 'direct';
+    const mode = program ? (direct ? '仅程序 · 直接应用' : '仅程序 · 批改后应用') : '程序 + AI · 逐批审核';
+    const hasHits = scanResult.affectedItemCount > 0;
+    const metrics = [
+        ['已扫描内容', scanResult.scannedItemCount, '项'],
+        ['命中规则的内容', scanResult.affectedItemCount, '项'],
+        ['命中内容总字数', scanResult.pendingCharacterCount, '字符'],
+    ];
+    const guidance = program ? '仅在本地处理，不会调用 AI'
+        : scanResult.aiHitCount > 0 ? '确认后才会按需调用 AI' : '未命中 AI 改写规则，不会调用 AI';
+    setDeepCleanWorkspaceHeader('', '扫描结果', '');
     $('#blai-deep-clean-content').removeAttr('data-deep-clean-progress-key').html(`
         <section class="blai-deep-clean-result" aria-label="深度清理扫描结果">
-            <header><h3>扫描完成</h3><p>仅显示本次扫描的规则命中情况，尚未处理或写入</p></header>
-            ${missing > 0 ? `
-                <div class="blai-deep-clean-scope-warning">
-                    <p role="status"><strong>${Number(missing)} 条聊天消息</strong>未找到完整且非空的 &lt;${deepCleanSafeHtml(tag)}&gt; 正文，将跳过 AI 改写。程序规则仍会生效</p>
-                    <button id="blai-deep-clean-adjust-scope" class="blai-deep-clean-secondary-action" type="button">返回调整范围</button>
-                </div>` : ''}
-            <div class="blai-deep-clean-scan-metrics">
-                ${metrics.map(([label, value]) => `<div><span>${deepCleanSafeHtml(label)}</span><strong>${Number(value) || 0}</strong></div>`).join('')}
-            </div>
-            <section class="blai-deep-clean-scan-categories" aria-labelledby="blai-deep-clean-scan-categories-title">
-                <h3 id="blai-deep-clean-scan-categories-title">受影响内容项</h3>
-                ${categories.map(([key, label]) => `<div><span>${deepCleanSafeHtml(label)}</span><strong>${Number(affectedByType[key]) || 0}</strong></div>`).join('')}
-            </section>
+            <header>
+                <div class="blai-deep-clean-option-heading">
+                    <h3>扫描完成</h3>
+                    ${renderOptionHelpButton('scan', '扫描结果')}
+                    <span>${mode}</span>
+                </div>
+                <p role="status">${hasHits ? `<span>尚未写入任何内容。</span><span>${guidance}</span>` : '未发现需要清理的内容'}</p>
+                <small id="blai-deep-clean-scan-help" hidden>
+                    <span><b>已扫描内容</b> 角色卡字段、消息的每个版本、世界书条目、人设和 Shujuku 单元格分别计为一项</span>
+                    <span><b>命中规则的内容</b> 同一项命中多次也只计一次，受保护的内容会在处理时跳过</span>
+                    <span><b>命中内容总字数</b> 按命中项的完整原文统计，包含未命中的部分，不代表实际修改字数或 AI 用量</span>
+                    <span><b>规则命中明细</b> 每次匹配都计数，同一项可以命中多条规则</span>
+                </small>
+            </header>
+            ${renderMetrics(metrics, '扫描统计')}
+            ${hasHits ? renderScanBreakdown(scanResult, program) : ''}
+            ${renderScanWarnings(scanResult, input, program)}
             <div class="blai-deep-clean-actions">
-                <button id="blai-deep-clean-stop" class="blai-deep-clean-secondary-action" type="button">停止</button>
-                <button id="blai-deep-clean-process-program" class="blai-deep-clean-primary-action" type="button">${directProgramApply ? '开始处理并直接应用' : '开始处理审核批次'}</button>
+                ${hasHits ? `<p>${direct ? '跳过审核，按批保存。建议先备份' : '逐批审核，点击「正式应用本批修改」后才会保存'}</p>` : ''}
+                <button id="blai-deep-clean-dismiss-scan" class="blai-deep-clean-secondary-action" type="button">${hasHits ? '取消' : '关闭'}</button>
+                ${hasHits ? `<button id="blai-deep-clean-process-program" class="blai-deep-clean-primary-action" type="button">${direct ? '开始处理并保存' : '开始处理并审核'}</button>` : ''}
             </div>
         </section>
     `);
 }
 
-function renderMetrics(metrics, label) {
-    return `<dl class="blai-deep-clean-completion-metrics" aria-label="${label}">
-        ${metrics.map(([name, value]) => `<div><dt>${name}</dt><dd>${value == null ? '—' : Number(value).toLocaleString('zh-CN')}</dd></div>`).join('')}
-    </dl>`;
+function renderMetrics(metrics, label, className = 'blai-deep-clean-metrics') {
+    const rows = metrics.map(([name, value, unit]) => {
+        const count = value == null && !unit ? '—' : formatCount(value);
+        return `<div><dt>${name}</dt><dd>${count}${unit ? ' ' + unit : ''}</dd></div>`;
+    });
+    return `<dl class="${className}" aria-label="${label}">${rows.join('')}</dl>`;
 }
 
 function renderFailedResources(units) {

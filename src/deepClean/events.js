@@ -130,6 +130,10 @@ $(document).off('click', '#blai-deep-clean-scan').on('click', '#blai-deep-clean-
     }
 });
 
+$(document).off('click', '#blai-deep-clean-dismiss-scan').on('click', '#blai-deep-clean-dismiss-scan', () => {
+    if (deepCleanRuntimeState.deepCleanPhase === 'scan-result') requestDeepCleanStop(closeDeepCleanWorkspace);
+});
+
 $(document).off('click', '#blai-deep-clean-adjust-scope').on('click', '#blai-deep-clean-adjust-scope', () => {
     const selection = returnToDeepCleanSelection();
     if (!selection) return;
@@ -290,7 +294,7 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
 
 // A mouse preview lasts until pointer leave. An explicit click keeps the help
 // open until the next click, focus change or Escape, including on touch screens.
-for (const option of ['batch', 'scope']) {
+for (const option of ['batch', 'scope', 'scan']) {
     const help = '#blai-deep-clean-' + option + '-help';
     const toggle = help + '-toggle';
     const showHelp = (button, visible) => {

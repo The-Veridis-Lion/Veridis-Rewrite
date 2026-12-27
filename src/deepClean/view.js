@@ -5,7 +5,7 @@ import { getAiXmlScopeTag } from '../aiRewrite/matching.js';
 import { deepCleanAiBatchLimits, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
 import { deepCleanBodyTag } from './scan.js';
 import { offerDeepCleanTourFirstUse } from '../ui/tour.js';
-import { deepCleanSafeHtml, deepCleanWideLayout, setDeepCleanClosableHeader } from './workspaceView.js';
+import { deepCleanSafeHtml, deepCleanWideLayout, renderOptionHelpButton, setDeepCleanClosableHeader } from './workspaceView.js';
 
 export { openDeepCleanInitialSelection, closeDeepCleanWorkspace } from './workspaceView.js';
 export {
@@ -170,13 +170,6 @@ export function formatDeepCleanBatchHint(selection, aiSettings) {
         return `使用「AI → 请求设置 → 单次条目」，当前上限为 ${maxItemsPerRequest} 个目标，不另限内容条数`;
     }
     return `${batchOptions[mode].advice}，最多 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标`;
-}
-
-function renderOptionHelpButton(option, label) {
-    const id = `blai-deep-clean-${option}-help`;
-    return `<button id="${id}-toggle" class="blai-deep-clean-help-toggle" type="button" aria-label="${label}说明" aria-expanded="false" aria-controls="${id}">
-        <i class="fas fa-circle-question" aria-hidden="true"></i>
-    </button>`;
 }
 
 function renderAiBatchOption(selection, aiSettings) {

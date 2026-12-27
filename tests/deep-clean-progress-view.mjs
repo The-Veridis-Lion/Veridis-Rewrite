@@ -82,11 +82,11 @@ test('the scan checkpoint clears progress and reflects the frozen apply policy',
         deepCleanRuntimeState.deepCleanSelection = { run };
         renderDeepCleanScanProgress({ stage: 'summarize' });
         assert.ok(content.getAttribute('data-deep-clean-progress-key'));
-        renderDeepCleanScanResult({ scannedItemCount: 2, affectedByType: { Character: 1 } });
+        renderDeepCleanScanResult({ scannedItemCount: 2, affectedItemCount: 1, programHitCount: 1, affectedByType: { Character: 1 } });
         assert.equal(content.getAttribute('data-deep-clean-progress-key'), null);
         assert.equal($('#blai-deep-clean-title').text(), '扫描结果');
-        assert.match(content.html, /角色卡内容<\/span><strong>1<\/strong>/u);
-        assert.match(content.html, direct ? /开始处理并直接应用/u : /开始处理审核批次/u);
+        assert.match(content.html, /角色卡内容<\/dt><dd>1 项<\/dd>/u);
+        assert.match(content.html, direct ? /开始处理并保存/u : /开始处理并审核/u);
     }
 });
 

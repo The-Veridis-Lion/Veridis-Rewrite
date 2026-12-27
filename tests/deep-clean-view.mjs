@@ -167,6 +167,9 @@ test('a scan with no matching rules still offers a safe return for missing tags 
         scanResult,
     } };
     renderDeepCleanScanResult(scanResult);
+    assert.match(content.html, /未发现需要清理的内容/u);
+    assert.match(content.html, /id="blai-deep-clean-dismiss-scan"[^>]*>关闭/u);
+    assert.doesNotMatch(content.html, /blai-deep-clean-process-program|开始处理|命中内容分布|<details/u);
     assert.match(content.html, /2 条聊天消息<\/strong>[^<]*&lt;story&gt;[^<]*跳过 AI 改写/u);
     assert.match(content.html, /id="blai-deep-clean-adjust-scope"[^>]*>返回调整范围/u);
     bindDeepCleanEvents();
@@ -180,10 +183,33 @@ test('a scan with no matching rules still offers a safe return for missing tags 
     assert.doesNotMatch(content.html, /返回调整范围|跳过 AI 改写/u);
 });
 
-for (const option of ['batch', 'scope']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
+test('dismissing a scan releases its frozen run without interrupting a later processing phase', t => {
+    const { handlers } = installViewFixture(t);
+    const workspace = document.querySelector('#blai-deep-clean-workspace');
+    workspace.classList = { contains: () => false };
+    workspace.style = {};
+    bindDeepCleanEvents();
+    const dismiss = handlers.get('click:#blai-deep-clean-dismiss-scan');
+    for (const affectedItemCount of [0, 1]) {
+        const lifecycle = { run: { scanResult: { affectedItemCount } } };
+        deepCleanRuntimeState.deepCleanSelection = lifecycle;
+        workspace.style.display = 'grid';
+        deepCleanRuntimeState.deepCleanPhase = 'batch-processing';
+        dismiss();
+        assert.equal(deepCleanRuntimeState.deepCleanSelection, lifecycle);
+        assert.equal(workspace.style.display, 'grid');
+        deepCleanRuntimeState.deepCleanPhase = 'scan-result';
+        dismiss();
+        assert.equal(deepCleanRuntimeState.deepCleanSelection, null);
+        assert.equal(workspace.style.display, 'none');
+    }
+});
+
+for (const option of ['batch', 'scope', 'scan']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
     const fixture = installViewFixture(t);
     const selection = { ...makeSelection(), processingMode: 'program-ai', aiBatchMode: 'balanced' };
     const { content } = fixture.render(selection);
+    if (option === 'scan') renderDeepCleanScanResult({ affectedItemCount: 1 });
     const writes = content.htmlWrites;
     const selector = '#blai-deep-clean-' + option + '-help';
     const toggle = fixture.register(selector + '-toggle', 'button');

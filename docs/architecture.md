@@ -183,7 +183,7 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/deepClean/summary.js` | 应用单元与跨批汇总（C-17）。仅累计统计、失败及超限编号和回执，不保留旧候选或审核会话 | `getDeepCleanUnitBatchStage`、`shouldAbortDeepCleanDirectApply`、`deriveDeepCleanCompletionSummary` |
 | `src/deepClean/diagnostics.js` | 安全字段投影、本地读写和清除，保留最近成功与两次失败（P-11） | `projectDeepCleanSafeDiagnostic`、`recordDeepCleanSuccess`、`recordDeepCleanFailure` |
 | `src/deepClean/view.js` | 本次运行设置和资源选择。勾选同步四页签、总数和扫描按钮，搜索局部刷新 | `renderDeepCleanInitialSelection`、`updateDeepCleanSelectionProjection` |
-| `src/deepClean/workspaceView.js` | 工作区开闭、标题、内容项标识和文本转义 | `openDeepCleanInitialSelection`、`setDeepCleanWorkspaceHeader`、`deepCleanBatchIdentity` |
+| `src/deepClean/workspaceView.js` | 工作区开闭、标题、共用问号、内容项标识和文本转义 | `openDeepCleanInitialSelection`、`setDeepCleanWorkspaceHeader`、`renderOptionHelpButton`、`deepCleanBatchIdentity` |
 | `src/deepClean/progressView.js` | 扫描、处理与保存共用步骤视图，按冻结顺序合并相邻同源标题，缓存批次列表。运行、阶段、批次或字段不匹配时重建进度 | `renderDeepCleanScanProgress`、`renderDeepCleanBatchProgress`、`renderDeepCleanLookaheadProgress`、`renderDeepCleanApplyProgress` |
 | `src/deepClean/reviewView.js` | 按冻结顺序显示审核项与下一批摘要。仅「对照」可编辑，翻页不改变应用范围 | `renderDeepCleanReview` |
 | `src/deepClean/resultView.js` | 扫描结果与结束页。完成、停止和异常共用回执视图，失败资源直接显示，完成后可展开 AI 统计（C-17） | `renderDeepCleanScanResult`、`showDeepCleanInitialSelectionError`、`renderDeepCleanStopped`、`renderDeepCleanComplete` |
@@ -327,7 +327,11 @@ index.js（唯一直接导入宿主模块的组合根）
 
 仅发送 XML 正文时，`aiPlanning.js` 先在完整 Program 候选上计算提示词保护范围，再将保护范围和改写目标一起映射到各正文段。即使外层标签位于截取范围之外，`locked_context` 也会遮蔽受保护的内容。
 
-扫描复用 AI 匹配器的 XML 解析结果，`missingBodyCount` 只统计允许 AI 处理但未找到正文的非空聊天消息。仅在有此提醒的 `scan-result` 阶段允许返回。返回时以新的选择对象恢复资源目录、勾选和本次选项，丢弃上次扫描结果。再次扫描须重新预检、冻结和读取正文。开始处理后释放返回所需的选择快照（C-18）。
+扫描结果按冻结输入说明处理和保存方式。主统计按扫描项数、命中项数和命中项完整原文的 `length` 之和展示，同一项只累计一次。角色卡内嵌世界书随角色卡统计，各 Swipe 分别计项。规则明细按原文匹配次数统计，保留重叠匹配和受保护项的原有计数。实际改动与写入以处理结果和回执为准。
+
+`emptyFallbackHitCount` 复用本次 AI 规则匹配，统计未设程序回退候选或候选含空项的命中次数，排除处理时跳过的 EJS、MVU 项。扫描不抽取随机候选，不预演替换。仅程序在本地替换，程序 + AI 在改写失败或请求超限回退时才有此风险。风险次数不预测最终删除次数，也不参与分批、审核或写入。
+
+扫描复用 AI 匹配器的 XML 解析结果，`missingBodyCount` 只统计允许 AI 处理但未找到正文的非空聊天消息。仅在有此提醒的 `scan-result` 阶段允许返回。返回时以新的选择对象恢复资源目录、勾选和本次选项，丢弃上次扫描结果。再次扫描须重新预检、冻结和读取正文。开始处理后释放返回所需的选择快照（C-18）。零命中也保留缺标签提醒。取消或关闭扫描结果时走停止流程释放快照，不启动处理。
 
 `selection.js` 冻结规则集与提示词。两条改写路径均用 `normalizeAiGenerationSettings` 取当前 AI 参数。深度清理将参数与连接冻结在 `aiConnection` 中，后续不重读表单。多条请求保留每项完整来源。
 

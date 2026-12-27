@@ -1,14 +1,79 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveDeepCleanCompletionSummary } from '../src/deepClean/summary.js';
+import { deepCleanRuntimeState } from '../src/deepClean/state.js';
 import {
     renderDeepCleanComplete,
     renderDeepCleanScanProgress,
+    renderDeepCleanScanResult,
     renderDeepCleanStopped,
     showDeepCleanInitialSelectionError,
 } from '../src/deepClean/view.js';
 import { renderDiagnostics } from '../src/diagnostics/view.js';
 import { installViewFixture } from './helpers/deep-clean-view.mjs';
+
+const scanCounts = {
+    scannedItemCount: 1234, affectedItemCount: 12, pendingCharacterCount: 34567,
+    affectedByType: { Character: 1, Message: 5, Persona: 2, 'World Book': 3, Shujuku: 1 },
+    programHitCount: 20, aiHitCount: 1001,
+};
+
+test('the scan checkpoint has three metrics, a single help button and collapsed raw rule counts', t => {
+    const { content } = installViewFixture(t);
+    deepCleanRuntimeState.deepCleanSelection = { run: { input: { processingMode: 'program-ai' } } };
+    renderDeepCleanScanResult(scanCounts);
+    const { html } = content;
+    const metrics = html.match(/<dl [^>]*aria-label="扫描统计">([\s\S]*?)<\/dl>/u)[1];
+    assert.deepEqual([...metrics.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/gu)].map(match => match.slice(1)), [
+        ['已扫描内容', '1,234 项'], ['命中规则的内容', '12 项'], ['命中内容总字数', '34,567 字符'],
+    ]);
+    assert.equal(html.match(/class="blai-deep-clean-help-toggle"/gu).length, 1);
+    assert.match(html, /aria-expanded="false" aria-controls="blai-deep-clean-scan-help"/u);
+    assert.match(html, /id="blai-deep-clean-scan-help" hidden>[\s\S]*只计一次[\s\S]*完整原文[\s\S]*实际修改/u);
+    const details = html.match(/<details(.*?)>([\s\S]*?)<\/details>/u);
+    assert.doesNotMatch(details[1], /open/u);
+    assert.match(details[2], /<summary>规则命中明细[\s\S]*程序替换规则[\s\S]*20 次[\s\S]*AI 改写规则[\s\S]*1,001 次/u);
+    assert.match(html, /命中内容分布[\s\S]*角色卡内容[\s\S]*聊天消息[\s\S]*用户人设[\s\S]*世界书[\s\S]*Shujuku/u);
+    assert.doesNotMatch(html, /受影响项目|AI 原始匹配|待处理字符|删除风险|停止/u);
+    renderDeepCleanScanResult({ ...scanCounts, aiHitCount: 0 });
+    assert.match(content.html, /未命中 AI 改写规则，不会调用 AI/u);
+    assert.doesNotMatch(content.html, /合并处理|请求次数|删除风险/u);
+});
+
+test('scan guidance and visible empty fallback warnings distinguish local replacement from AI failure', t => {
+    const { content } = installViewFixture(t);
+    for (const [processingMode, programApplyPolicy, label] of [
+        ['program', 'direct', '仅程序 · 直接应用'],
+        ['program', 'review', '仅程序 · 批改后应用'],
+        ['program-ai', 'direct', '程序 + AI · 逐批审核'],
+    ]) {
+        deepCleanRuntimeState.deepCleanSelection = { run: { input: { processingMode, programApplyPolicy } } };
+        renderDeepCleanScanResult({ ...scanCounts, emptyFallbackHitCount: 2 });
+        const { html } = content;
+        const visible = html.replace(/<details[\s\S]*?<\/details>|<small[^>]+hidden>[\s\S]*?<\/small>|<[^>]+>/gu, '');
+        assert.ok(visible.includes(label));
+        assert.match(visible, /尚未写入/u);
+        assert.match(visible, /2 次命中[\s\S]*删除风险[\s\S]*程序回退候选[\s\S]*删除命中的文字/u);
+        assert.match(html, /id="blai-deep-clean-dismiss-scan"[^>]*>取消/u);
+        if (processingMode === 'program') {
+            assert.match(visible, /不会调用 AI/u);
+            assert.match(html, /AI 改写规则（本地替换）/u);
+            assert.doesNotMatch(visible, /改写失败|超限/u);
+        } else {
+            assert.match(visible, /确认后[\s\S]*AI[\s\S]*改写失败或内容超限/u);
+            assert.match(html, /合并[\s\S]*请求次数/u);
+            assert.doesNotMatch(html, /AI 改写规则（本地替换）/u);
+        }
+        if (processingMode === 'program' && programApplyPolicy === 'direct') {
+            assert.match(visible, /按批保存[\s\S]*备份[\s\S]*开始处理并保存/u);
+        } else {
+            assert.match(visible, /审核[\s\S]*开始处理并审核/u);
+            assert.doesNotMatch(visible, /直接应用|备份/u);
+        }
+        renderDeepCleanScanResult({ ...scanCounts, emptyFallbackHitCount: 0 });
+        assert.doesNotMatch(content.html, /删除风险/u);
+    }
+});
 
 test('an interrupted run shows prior writes, failed resources and missing receipts only for that run', t => {
     const { content } = installViewFixture(t);

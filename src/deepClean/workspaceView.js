@@ -6,6 +6,13 @@ export function deepCleanSafeHtml(value) {
     return safeHtml(String(value ?? ''));
 }
 
+export function renderOptionHelpButton(option, label) {
+    const id = `blai-deep-clean-${option}-help`;
+    return `<button id="${id}-toggle" class="blai-deep-clean-help-toggle" type="button" aria-label="${label}说明" aria-expanded="false" aria-controls="${id}">
+        <i class="fas fa-circle-question" aria-hidden="true"></i>
+    </button>`;
+}
+
 // Match the 51em container query in clean.css, including the user's font scale.
 export function deepCleanWideLayout() {
     const content = $('#blai-deep-clean-content')[0];
