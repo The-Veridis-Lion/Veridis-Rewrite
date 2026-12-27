@@ -32,7 +32,7 @@
 | 已删除功能防回归 | [产品边界](development.md#产品边界与隐私) | C-20，P-16 | `removed-features`、`luker-host` |
 | 共享工具 | `util/primitives.js`、`regex.js`、`ui/html.js` | [共享入口](#共享工具与-canonical-入口) | `util-primitives` |
 | UI 弹窗/字号/主题 | `ui/modal.js`、`inlineHelp.js`、`shell.js`、`tools.js`、`notifications.js`、`theme.js`、`fontScale.js`、`styles/*`，共享层级、控件和预设栏见 `styles/foundation.css` | C-23、P-26，P-19（仅相关事件时） | `ui-markup`、`ai-markup`、`ui-layers`、`ui-flows`、`event-bindings`、`ui-contrast`、`ui-motion`、`font-scale`、`theme-surfaces`、`theme`、`rules-focus` |
-| 界面导览 | `ui/tour.js`、`ui/shell.js`、深度清理动态视图 | C-23；P-19（仅相关事件时） | `guided-tour`、`ui-flows`、`ui-layers`、`theme` |
+| 界面导览 | `ui/tour.js`、`ui/tourContent.js`、`ui/shell.js`、深度清理动态视图 | C-23；P-19（仅相关事件时） | `guided-tour`、`ui-flows`、`ui-layers`、`theme` |
 | 测试宿主与异步工具 | `tests/helpers/host.mjs`、`globals.mjs`、`async.mjs` | [隔离与等待](testing.md#新增测试规范) | `host-fixtures`，再跑受影响的用例 |
 | 开发文档 | [文档地图](README.md#文档地图) | [校验范围](README.md#校验) | `docs-integrity` |
 
@@ -54,7 +54,7 @@ index.js（唯一直接导入宿主模块的组合根）
     ┌───────────┼────────────┬──────────────┬───────────────┐
     ▼           ▼            ▼              ▼               ▼
  rules/*     aiRewrite/*    chat/*         diff/*        deepClean/*
- 规则执行     AI 编排/传输   净化/写入/保存  阶段记录/透视   扫描/Review/写入
+ 规则执行     AI 编排/传输   改写/写入/保存  阶段记录/透视   扫描/Review/写入
     │           │            │              │               │
     └───────────┴────────────┴──────────────┴───────────────┘
                                    │
@@ -156,12 +156,12 @@ index.js（唯一直接导入宿主模块的组合根）
 
 | 路径 | 职责 | 关键入口 |
 |---|---|---|
-| `src/chat/cleanse.js` | 普通消息终稿净化、全局维护、Diff 按钮前置 | `cleanseMessageDataAtIndex`、`performIncrementalCleanse`、`performGlobalChatMaintenance` |
+| `src/chat/cleanse.js` | 普通消息终稿改写、全局维护、Diff 按钮前置 | `cleanseMessageDataAtIndex`、`performIncrementalCleanse`、`performGlobalChatMaintenance` |
 | `src/chat/messageBranch.js` | 分支 key 解析、消息/Swipe 原子写入、Swipe extra 的 `display_text` 镜像 | `getMessageDiffBranchKey`、`commitCurrentMessageText`、`syncCurrentSwipeExtra` |
 | `src/chat/persistence.js` | 增量保存队列、合并、身份守卫、单次重试、integrity 观测、卸载 flush | `queueIncrementalChatSave`、`queueIncrementalChatSaveAfterHostSwipeSlot`、`flushIncrementalChatSave` |
 | `src/chat/display.js` | 宿主消息 DOM 刷新、扩展兼容补偿和延迟渲染/更新通知的身份复核 | `refreshMessageDisplay` |
 | `src/diff/messageMeta.js` | 每分支阶段记录、canonical 校验、`aiUnchanged`、裁剪、旧元数据迁移 | `getMessageDiffMeta`、`writeMessageDiffProgram`、`writeMessageDiffAiStage`、`pruneChatDiffMetadata` |
-| `src/diff/state.js`、`events.js` | 查看器状态、阶段选择、撤回、重新净化、手动 AI | `getDiffComparisonForMessage`、`refreshDiffViewer`、`bindDiffEvents`、`recleanseDiffMessageAtIndex` |
+| `src/diff/state.js`、`events.js` | 查看器状态、阶段选择、撤回、重新改写、手动 AI | `getDiffComparisonForMessage`、`refreshDiffViewer`、`bindDiffEvents`、`recleanseDiffMessageAtIndex` |
 | `src/diff/compare.js` | Myers diff、差异渲染、未修改目标投影 | `getTextDiffOperations`、`renderDiffDocument` |
 | `src/diff/sentenceBlocks.js` | 仅用于显示的逐句/段落切块与引号边界，不改变 AI 目标句语义 | `splitDisplayIntoSentenceUnits`、`splitDisplayIntoParagraphUnits` |
 | `src/diff/search.js` | 正文搜索、UTF-16 偏移还原与临时高亮 | `findSearchHitMarks`、`clearSearchMarks`、`clearSearchState` |
@@ -227,10 +227,10 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/ui/shell.js` | 面板与页面切换。按 `--doc-height` 或 `100dvh` 及安全区布局，Esc 与关闭共用未保存检查 | `setupUI`、`openPurifierWindow`、`showResponsivePage` |
 | `src/ui/modal.js` | 焦点、快捷键隔离和滚动锁。`onRequestClose` 处理返回，`onClose` 回调，`onDispose` 清理关闭或重置时的等待任务。工作区禁用背景关闭。返回顺序见 P-19 | `openModal`、`closeModal`、`closeAllModals` |
 | `src/ui/notifications.js` | 普通 toast 与共享确认队列，每次只显示并结算一个请求，程序关闭时取消全部等待 | `showToast`、`confirmAction`、`showRiskConfirmModal` |
-| `src/ui/tour.js` | 主窗口与深度清理导览，独立处理 Esc、Tab 并恢复焦点，预览不启动处理 | `offerMainTourFirstUse`、`offerDeepCleanTourFirstUse`、`bindTourEvents`、`closeGuidedTour` |
+| `src/ui/tour.js`、`tourContent.js` | 主窗口完整与按页导览、独立深度清理导览。按页复用完整步骤，页名来自 `shell.js`。首次与重看分开，仅首次写已有的 `guidedTourSeen` 标志。Esc、Tab、Luker 返回只操作当前导览，关闭恢复入口焦点。教学数据固定，提示只读界面开关，不加载聊天、启动处理或写入资源 | `offerMainTourFirstUse`、`offerDeepCleanTourFirstUse`、`bindTourEvents`、`closeGuidedTour` |
 | `src/ui/theme.js` | 主界面、弹层与通知共用主题入口（C-23） | `applyThemeMode`、`bindThemeEvents` |
 | `src/ui/html.js`、`motion.js`、`fontScale.js` | HTML 转义、减少动效、双字号 | `safeHtml`、`prefersReducedMotion`、`normalizeUiFontScale` |
-| `src/ui/inlineHelp.js` | 规则、AI 配置、净化、设置和深度清理共用的行内问号。静态插槽和动态标题复用同一按钮，样式由 `styles/foundation.css` 提供，弹窗负责 Esc 和 Luker 返回优先级 | `renderInlineHelpButton`、`bindInlineHelp`、`bindInlineHelpSlots`、`dismissInlineHelp` |
+| `src/ui/inlineHelp.js` | 规则配置、AI 配置、改写配置、设置和深度清理共用的行内问号。静态插槽和动态标题复用同一按钮，样式由 `styles/foundation.css` 提供，弹窗负责 Esc 和 Luker 返回优先级 | `renderInlineHelpButton`、`bindInlineHelp`、`bindInlineHelpSlots`、`dismissInlineHelp` |
 | `src/ui/tools.js` | 设置页绑定与保留数量说明、AI 配置和 Shujuku 接口就绪提示、旧版维护可见性。仅投影视图，不请求模型、探查脚本或读写数据库 | `bindToolsHelp`、`refreshToolsAvailability` |
 | `src/ui/personaProtection.js` | 同步宿主人设抽屉与插件内的人设保护开关 | `syncPersonaDescriptionProtectionControl` |
 | `src/diagnostics/deepCleanView.js` | 深度清理记录按结束时间倒序展示，分列 AI 处理和保存回执，按原存储位置关联安全 JSON | `deepCleanPanel` |
@@ -242,25 +242,25 @@ index.js（唯一直接导入宿主模块的组合根）
 以下约束用于防止数据损坏和重复实现。
 
 1. **宿主导入只在 `index.js`。** `src/**` 通过 `host/appContext` / `host/context` 读取宿主，不直接 import SillyTavern 文件。
-2. **普通聊天正文写入只允许 `chat/messageBranch.js`。** AI 写回、净化、Diff 撤回都调用 `commitCurrentMessageText` 或 `setCurrentSwipeText`。深度清理的冻结分支写入是明确例外。
+2. **普通聊天正文写入只允许 `chat/messageBranch.js`。** AI 写回、改写、Diff 撤回都调用 `commitCurrentMessageText` 或 `setCurrentSwipeText`。深度清理的冻结分支写入是明确例外。
 3. **普通聊天保存只允许 `chat/persistence.js` 入队。** 其他模块不得直接调用 `saveChat`。深度清理独立走 `/api/chats/save`，保留 `force: false` 和宿主版本检查。写前重读不能替代服务端原子版本校验。
 4. **Diff 阶段元数据只允许 `diff/messageMeta.js` 写入。** 新字段必须同时更新 canonical 校验、读取、比较、迁移、裁剪和 Swipe 重编号。
 5. **Program 规则只允许 `rules/engine.js` 执行。** AI 匹配、深度清理、DOM 预览和流式预览都必须复用同一编译/替换语义。
 
-   - 规则页的「检查规则命中」只走 `inspectLatestAiRuleHits` 的 `inspectOnly` 分支。选定消息和 Swipe 后复用手动取文，先检查程序规则，再判断 AI 正文范围。缺少完整标签不丢弃程序结果。可展示规则索引和合并统计，不回传消息正文、提示词、请求参数或模型凭据。
+   - 规则配置页的「检查规则命中」只走 `inspectLatestAiRuleHits` 的 `inspectOnly` 分支。选定消息和 Swipe 后复用手动取文，先检查程序规则，再判断 AI 正文范围。缺少完整标签不丢弃程序结果。可展示规则索引和合并统计，不回传消息正文、提示词、请求参数或模型凭据。
    - 单条「测试匹配」只在编辑弹窗内用样例。按原样例逐项匹配，重叠取前，仅用首候选示意，不抽签、不执行串联替换、不更改运行缓存。两种检查均不请求模型、不写消息、不落盘。
 
-6. **生成与模型列表分开选路。** 普通改写、深度清理和测试连接由 `aiRewrite/generation.js` 选路。Luker 或存在 `CultivationRuleRouter` 时用 `isolatedRequest.js` 的 quiet 代理，其余走 TavernHelper（C-28）。`modelList.js` 仅在 Luker 用代理，其他宿主经助手 `getModelList`。手填例外见[供应商与请求参数](#供应商与请求参数)。助手发现统一经 `integrations/tavernHelper.js`。禁止 UI、诊断或深度清理直连服务。
+6. **生成与模型列表分开选路。** 日常改写、深度清理和测试连接由 `aiRewrite/generation.js` 选路。Luker 或存在 `CultivationRuleRouter` 时用 `isolatedRequest.js` 的 quiet 代理，其余走 TavernHelper（C-28）。`modelList.js` 仅在 Luker 用代理，其他宿主经助手 `getModelList`。手填例外见[供应商与请求参数](#供应商与请求参数)。助手发现统一经 `integrations/tavernHelper.js`。禁止 UI、诊断或深度清理直连服务。
 7. **深度清理资源写入只允许 `deepClean/apply/*` 的 unit。** 不得在扫描、Review 或 UI 中直接写世界书/人设/角色/聊天。
 8. **Shujuku 持久结构只允许 `src/shujuku/**` 解释。** 上层只消费单元格读取/写入结果。
 9. **UI 仅投影与转发。** 两宿主的输入框按钮只管理 `#blai-composer-button-bar`，启动、开关和表单重建均不访问脚本库。点击直接进入手动改写流程。仅在用户确认旧版维护后才可清理匹配的自有脚本（P-23）。
-10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。普通净化调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次异常记录，不含模型名。两类安全导出均不得读取页面正文或 AI 请求记录。
+10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。程序替换调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次异常记录，不含模型名。两类安全导出均不得读取页面正文或 AI 请求记录。
 
-    **AI 请求记录单独处理。** 通信仅存内存，不自动上传。普通改写遮蔽地址、密钥、请求头与附加参数。深度清理只取实际尝试的提示词，按最终校验记成功、部分成功或失败，仅成功保留回复。普通改写收到非空回复后还需校验，不能由请求推断应用或保存成功。界面按请求开始时间倒序展示，等待中的请求单独计数。导出使用原有 v1 类型 `ai-context` 和 `deep-clean-ai-context`。确认前说明来源、条数和隐私风险，确认后核对来源与记录身份。`getAiCommunicationExportRecords` 沿用完成顺序，最新在前，仅提取时间、耗时、状态、可用诊断字段、原始提示词、原始回复或安全错误，排除请求配置、任务标识、原始异常和宿主 API 错误正文。
+    **AI 请求记录单独处理。** 通信仅存内存，不自动上传。日常改写遮蔽地址、密钥、请求头与附加参数。深度清理只取实际尝试的提示词，按最终校验记成功、部分成功或失败，仅成功保留回复。日常改写收到非空回复后还需校验，不能由请求推断应用或保存成功。界面按请求开始时间倒序展示，等待中的请求单独计数。导出使用原有 v1 类型 `ai-context` 和 `deep-clean-ai-context`。确认前说明来源、条数和隐私风险，确认后核对来源与记录身份。`getAiCommunicationExportRecords` 沿用完成顺序，最新在前，仅提取时间、耗时、状态、可用诊断字段、原始提示词、原始回复或安全错误，排除请求配置、任务标识、原始异常和宿主 API 错误正文。
 
 ### 供应商与请求参数
 
-「净化」管理日常改写开关、自动触发与全局正文标签（P-30）。`scope/view.js` 按当前启用的 AI 子规则汇总空候选风险，按合集与子规则索引去重，不抽取候选。「AI 配置」保存当前连接与参数，写入具名 API 预设需显式操作。预设差异只展示字段名。
+「改写配置」管理日常改写开关、自动触发与全局正文标签（P-30）。`scope/view.js` 按当前启用的 AI 子规则汇总空候选风险，按合集与子规则索引去重，不抽取候选。「AI 配置」保存当前连接与参数，写入具名 API 预设需显式操作。预设差异只展示字段名。
 
 刷新列表和测试连接独立于日常开关。测试先检查配置和宿主能力，用户确认后才发一条固定示例，要求返回非空 `probe`。不读取聊天或规则提示词，不进入终稿、保存或 AI 请求正文记录。请求沿用当前参数和超时，配置变更时取消旧测试，忽略迟到结果。拉取列表成功不能替代生成验证。
 
@@ -298,14 +298,14 @@ index.js（唯一直接导入宿主模块的组合根）
 
 按钮同步失败仅警告。守卫内异常使状态回到 `idle`，下次触发可重试。重试不重新发起迁移，也不重复绑定同一事件源（P-19）。
 
-### 2. Program 终稿净化
+### 2. Program 终稿改写
 
 宿主消息事件 → `finalizeGenerationMessage`（`host/lifecycleEvents.js`）→ 核对分支及用户编辑 → 更新旧阶段并询问 `markAiRewriteFinalCleanseReady`：
 
 - 目标失效或用户已改动正文时，保留原有 Diff，丢弃本次自动任务。
 - 校验通过且 AI 不拥有终稿时，`performIncrementalCleanse` → `applyScopedReplacements` → `commitCurrentMessageText` → 写 Program 阶段元数据 → 裁剪 → 有变化时合并入队（C-10）。
 - 流式 `applyStreamingProgram` 仅预览，同帧合并取最新完整正文，缺少 `requestAnimationFrame` 则同步。AI 范围检测逐次执行。`isFinal` 撤销待绘帧，终帧保留宿主正文。
-- Luker 自动续写中间轮的 `suppressEmit` 限制该轮末帧只做预览。续写沿用同一消息和 Swipe，换用新的生成会话与流式处理器。末轮以宿主拼接的完整正文为准，随后收到的 `MESSAGE_RECEIVED` 不重复净化（P-01）。
+- Luker 自动续写中间轮的 `suppressEmit` 限制该轮末帧只做预览。续写沿用同一消息和 Swipe，换用新的生成会话与流式处理器。末轮以宿主拼接的完整正文为准，随后收到的 `MESSAGE_RECEIVED` 不重复改写（P-01）。
 
 ### 3. 自动 AI 改写
 
@@ -315,7 +315,7 @@ index.js（唯一直接导入宿主模块的组合根）
 
 两条路径都经 `scheduleAiRewriteForMessage` 认领请求 → `renderPrompt` → `requestAiRewrite` → `parseAiResponse` → 边界检查和必要的二次纠正 → `applyAcceptedRewrites` 或回退。
 
-等 `finalCleanse` 后按 C-04、C-05 复核归属和目标。只有 AI 范围丢失而终稿仍有效时，交给 `performIncrementalCleanse` 独立净化。
+等 `finalCleanse` 后按 C-04、C-05 复核归属和目标。只有 AI 范围丢失而终稿仍有效时，交给 `performIncrementalCleanse` 独立改写。
 
 ### 4. 手动 AI 改写
 
@@ -329,7 +329,7 @@ index.js（唯一直接导入宿主模块的组合根）
 - **渲染**　逐句、片段、全文只改变显示。重复选中当前模式不比较。缓存未命中时按请求创建 Worker，完成、失败或取消即终止。返回后重建输入，按 C-29 复核。深度清理审核复用 Worker 调度获取差异操作。
 - **定位**　切块前按阶段和连续改动起点分组。来源计数和导航只取可见组，同一替换的 `del/ins` 共计一次，保留各自坐标。
 - **搜索**　仅在单个正文文本节点内匹配，排除标题、空态和查询提示。小写转换扩长时映回原文 UTF-16 偏移再加临时 `<mark>`。搜索按命中定位，「仅匹配」控制块显隐。关闭或重绘时清理查询、高亮与隐藏状态，切换模式保留来源。
-- **撤回**　仅当正文仍等于 `programMes` 时允许。移出窗口可裁剪比较文本，须保留撤回标记。重新净化见 C-07，迁移、缓存失效和 Swipe 删除见 [陷阱索引](pitfalls.md#陷阱索引) P-15。
+- **撤回**　仅当正文仍等于 `programMes` 时允许。移出窗口可裁剪比较文本，须保留撤回标记。重新改写见 C-07，迁移、缓存失效和 Swipe 删除见 [陷阱索引](pitfalls.md#陷阱索引) P-15。
 
 ### 6. 深度清理
 
@@ -355,7 +355,7 @@ index.js（唯一直接导入宿主模块的组合根）
 
 审核会话只在工作区显示对应项时按索引去重计数，每批独立。查看状态不代表同意修改，也不筛选写入项。有未查看项时先确认，取消保留当前审核状态。确认返回后复核会话，整项重选还要复核当前索引，避免过期操作影响新内容。
 
-「原始内容」和「净化结果」分别取冻结原文与初始候选，「保存预览」和写入共用审核结果。首次手动修改某段时才保留其初始文本片段。整项重选恢复未变化段及两侧候选，再统一选中原文或净化结果，手动删空或切到另一侧也需确认。重选不重新运行规则或 AI。
+「原始内容」和「改写结果」分别取冻结原文与初始候选，「保存预览」和写入共用审核结果。首次手动修改某段时才保留其初始文本片段。整项重选恢复未变化段及两侧候选，再统一选中原文或改写结果，手动删空或切到另一侧也需确认。重选不重新运行规则或 AI。
 
 `selection.js` 冻结规则集与提示词。两条改写路径均用 `normalizeAiGenerationSettings` 取当前 AI 参数。深度清理将参数与连接冻结在 `aiConnection` 中，后续不重读表单。多条请求保留每项完整来源。
 
@@ -394,10 +394,10 @@ Program、AI 和回退共用槽位检查。新 Swipe 数组已扩展、槽仍为
 | C-04 | 终稿唯一归属以实际提交为准。部分保留不重复写回，失败或取消交还 Program，用户已编辑则放弃旧任务 | `aiRewrite/finalization.js`、`host/lifecycleEvents.js` | `tests/finalization.mjs`、`tests/finalization-requests.mjs`、`tests/finalization-progress.mjs` |
 | C-05 | 写回前必须校验消息、分支、当前正文和前一阶段；任一不符即 stale | `aiRewrite/apply.js`、`aiRewrite/task.js` | `tests/finalization.mjs`、`tests/boundary-writeback.mjs` |
 | C-06 | 用户编辑后自动任务必须 stale；不能只靠宿主尾部追加判断 | `host/lifecycleEvents.js`、`aiRewrite/task.js` | `tests/finalization.mjs`、`tests/finalization-requests.mjs` |
-| C-07 | 撤回后跳过普通净化和 AI 改写。用户主动重新净化以当前正文为源，成功写入新阶段后解除当前分支及旧版消息级保护 | `diff/messageMeta.js`、`diff/events.js`、`chat/cleanse.js`、`aiRewrite/targets.js` | `tests/unchanged-targets.mjs`、`tests/diff-modal-cache-integration.mjs`、`tests/finalization.mjs`、`tests/manual-rebase.mjs` |
+| C-07 | 撤回后跳过程序替换和 AI 改写。用户主动重新改写以当前正文为源，成功写入新阶段后解除当前分支及旧版消息级保护 | `diff/messageMeta.js`、`diff/events.js`、`chat/cleanse.js`、`aiRewrite/targets.js` | `tests/unchanged-targets.mjs`、`tests/diff-modal-cache-integration.mjs`、`tests/finalization.mjs`、`tests/manual-rebase.mjs` |
 | C-08 | 保存队列按聊天身份合并与守卫：不同聊天不得互相覆盖或静默丢弃；延迟 Swipe 保存纳入 flush；失败最多重试一次；卸载 flush | `chat/persistence.js` | `tests/persistence.mjs`、`tests/host-order.mjs` |
 | C-09 | Luker 新 Swipe 槽未物化时只能写 `mes`，保存要等宿主填充 | `chat/messageBranch.js`、`chat/persistence.js` | `tests/host-order.mjs` |
-| C-10 | 增量净化或 AI 写回合并裁剪结果，每次操作最多入队一次。独立调整保留窗口时，裁剪有变化可自行入队 | `chat/cleanse.js`、`aiRewrite/apply.js`、`diff/retention.js` | `tests/incremental-save-count.mjs`（统计插件发起的模拟保存） |
+| C-10 | 增量改写或 AI 写回合并裁剪结果，每次操作最多入队一次。独立调整保留窗口时，裁剪有变化可自行入队 | `chat/cleanse.js`、`aiRewrite/apply.js`、`diff/retention.js` | `tests/incremental-save-count.mjs`（统计插件发起的模拟保存） |
 | C-11 | EJS 模板内容必须跳过；任意完整 `<% ... %>` 都算模板 | `deepClean/contentItems.js`、`deepClean/programProcessing.js` | `tests/deep-clean-summary.mjs` |
 | C-12 | Program、AI、Diff 直接使用各自编译器校验过的正则。简易规则统一由 `compileSimpleTargetPattern` 拒绝空匹配。`\|` 和未闭合的 `{` 按字面匹配，`?` 保留可选量词语义 | `rules/engine.js`、`rules/regex.js` | `tests/rules-input.mjs` |
 | C-13 | 正则移除 sticky `y` 并补齐 `g`。编译时拒绝匹配空串或在探测文本上产生零宽匹配的规则。运行时仍须跳过零宽替换并标记追踪结果无效 | `rules/regex.js`、`rules/engine.js` | `tests/rules-input.mjs` |
@@ -406,7 +406,7 @@ Program、AI 和回退共用槽位检查。新 Swipe 数组已扩展、槽仍为
 | C-16 | V1 迁移只写一次。按迁移快照与回执版本重读整分支并复核实时聊天。指纹不符或 400/409 停止，其他保存失败最多重试一次。已迁移但修改未确认须提示核对 | `deepClean/apply/chat.js`、`shujuku/deepClean/v1.js` | `tests/deep-clean-v1-retry.mjs` |
 | C-17 | AI 计划组结果、实际调用与最终写入分开统计。按程序候选判定 AI 是否改动，不依赖审核和保存结果。超限、鉴权跳过和恢复见 P-11。直接应用遇整批写入全失败时中止。停止或异常时按跨批回执汇总，无回执项不得推算为保留原文 | `deepClean/aiProcessing.js`、`deepClean/summary.js`、`deepClean/lifecycle.js` | `tests/deep-clean-execution.mjs`、`tests/deep-clean-summary.mjs`、`tests/deep-clean-progress-view.mjs`、`tests/deep-clean-result-view.mjs` |
 | C-18 | 取消或替换初始选择时中止目录读取和预检。冻结前核对选择，各阶段与每次保存前复核运行归属，含 V1 迁移与重试。旧任务不得继续写入或更新工作区 | `deepClean/selection.js`、`deepClean/state.js`、`deepClean/lifecycle.js`、`deepClean/apply/*` | `tests/deep-clean-summary.mjs`、`tests/deep-clean-selection.mjs`、`tests/deep-clean-write-safety.mjs`、`tests/deep-clean-write-lifecycle.mjs`、`tests/deep-clean-v1-retry.mjs` |
-| C-19 | 规则集只存规则和提示词，导入导出递归清除规则内的 API 预设字段。连接、模型、采样与请求限制归 API 预设，旧规则集生成参数移除而不转入。`aiRewrite.xmlScopeTag` 属于全局净化设置，旧 API 预设范围仅供迁移和对照（P-30）。自动绑定依次查角色、补全预设、全局默认，可分别解绑。当前工作配置与具名快照独立，手动切换、导入、备份、恢复及删除须在确认后复核来源和目标。切换保护见 P-20 | `settings/migration.js`、`presets/model.js`、`presets/events.js`、`presets/bindings.js`、`presets/application.js`、`aiRewrite/apiPresets.js` | `tests/presets.mjs`、`tests/preset-save-state.mjs`、`tests/ai-settings.mjs` |
+| C-19 | 规则集只存规则和提示词，导入导出递归清除规则内的 API 预设字段。连接、模型、采样与请求限制归 API 预设，旧规则集生成参数移除而不转入。`aiRewrite.xmlScopeTag` 属于全局改写配置，旧 API 预设范围仅供迁移和对照（P-30）。自动绑定依次查角色、补全预设、全局默认，可分别解绑。当前工作配置与具名快照独立，手动切换、导入、备份、恢复及删除须在确认后复核来源和目标。切换保护见 P-20 | `settings/migration.js`、`presets/model.js`、`presets/events.js`、`presets/bindings.js`、`presets/application.js`、`aiRewrite/apiPresets.js` | `tests/presets.mjs`、`tests/preset-save-state.mjs`、`tests/ai-settings.mjs` |
 | C-20 | 已移除的 TauriTavern、匿名反馈、版本检查、manifest helper 不得重新出现 | 产品边界 | `tests/removed-features.mjs`、`tests/luker-host.mjs` |
 | C-21 | Swipe extra 同步只允许镜像或删除 `display_text`，不得覆盖其他扩展的分支字段 | `chat/messageBranch.js` | `tests/message-branch.mjs` |
 | C-22 | 用户或角色的渲染通知与 `MESSAGE_UPDATED` 共用延迟调度，渲染通知优先。发送前复核聊天、消息、Swipe、正文和生成身份。过期跳过发送，监听器失败也要释放显示 | `chat/display.js` | `tests/display-notification-identity.mjs` |
@@ -416,7 +416,7 @@ Program、AI 和回退共用槽位检查。新 Swipe 数组已扩展、槽仍为
 | C-26 | 内置提示词按位置判定，事实、意愿与实指保护优先，存疑处保留。普通、深度清理及边界纠正请求都要遵守保留例外。升级时递增 `aiRewritePromptProtocolVersion` 并保留旧文本，按规范化全文分别匹配基础版与带附加约束版。未决自定义提示词须一次性确认 | `settings/defaults.js`、`settings/migration.js`、`presets/model.js`、`presets/builtinPrompt.js`、`aiRewrite/planning.js`、`aiRewrite/boundaryRepair.js` | `tests/ai-prompt.mjs`、`tests/builtin-preset.mjs`、`tests/boundary-writeback.mjs` |
 | C-27 | `默认规则集` 禁删禁改名。新装激活，缺失补建。自动升级须匹配原厂提示词、无本预设草稿。规则已是新版时只补版本号，替换旧规则须核验原厂摘要。手动恢复需确认，可分别备份已保存内容和草稿。详见[推荐规则升级](development.md#推荐规则升级) | `presets/builtin.js`、`settings/migration.js`、`presets/events.js`、`presets/view.js` | `tests/builtin-preset.mjs`、`tests/preset-save-state.mjs` |
 | C-28 | 助手须具备 `generateRaw` 和 `stopGenerationById`。后台请求静默且 ID 独立非空，仅传输层按 ID 取消一次。测试连接用 `veridis-ai-rewrite-probe-*`。后台停止不影响主流式，Luker 不探测也不等待助手 | `aiRewrite/connectionTest.js`、`aiRewrite/generation.js`、`integrations/tavernHelper.js`、`host/lifecycleEvents.js` | `tests/ai-transport.mjs`、`tests/sillytavern-lifecycle.mjs`、`tests/tavern-helper-boundary.mjs`、`tests/ai-model-list.mjs` |
-| C-29 | 改动明细的搜索、筛选和手改展示不写消息或阶段。缓存复用与异步结果须匹配消息、分支、模式、来源和完整比较输入。派生 HTML 仅存内存 | `diff/state.js`、`diff/events.js`、`diff/search.js`、`diff/renderCache.js` | `tests/diff-search-viewer.mjs`、`tests/diff-modal-cache-integration.mjs`、`tests/diff-render-cache.mjs` |
+| C-29 | 改写明细的搜索、筛选和手改展示不写消息或阶段。缓存复用与异步结果须匹配消息、分支、模式、来源和完整比较输入。派生 HTML 仅存内存 | `diff/state.js`、`diff/events.js`、`diff/search.js`、`diff/renderCache.js` | `tests/diff-search-viewer.mjs`、`tests/diff-modal-cache-integration.mjs`、`tests/diff-render-cache.mjs` |
 
 ## 共享工具与 canonical 入口
 
