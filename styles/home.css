@@ -124,6 +124,7 @@
 }
 
 .blai-subrule-mode-hint {
+    text-wrap: balance;
     padding: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -1173,6 +1174,10 @@
     margin-top: 10px;
     font-size: .93em;
     overflow-wrap: anywhere;
+}
+
+#blai-purifier-popup #blai-builtin-update p {
+    text-wrap: balance;
 }
 
 #blai-purifier-popup #blai-builtin-summary {

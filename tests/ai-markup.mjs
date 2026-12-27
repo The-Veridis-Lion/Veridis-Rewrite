@@ -95,15 +95,22 @@ test('AI fields avoid the legacy mobile select width cap and keep a dropdown ind
     assert.match(aiCss, /\.blai-ai-settings select\s*\{[^}]*appearance:\s*auto/u);
 });
 
-test('all generation and request fields explain their effect on hover and focus', () => {
+test('all numeric controls share accessible descriptions with the parameter dialog without focus popups', () => {
     const section = aiPage.slice(aiPage.indexOf(tagById('blai-ai-generation-section', aiPage)));
+    const descriptions = contents(tagById('blai-ai-generation-modal-body'));
+    assert.equal(descriptions.match(/<dt>/gu)?.length, generationFields.length);
     const hints = new Map();
     for (const [, label, content] of section.matchAll(/(<label\b[^>]*>)(.*?)<\/label>/gsu)) {
         const input = content.match(/<input\b[^>]*>/u)?.[0];
         if (!input || attribute(input, 'type') !== 'number') continue;
         const field = attribute(input, 'id').replace(/^blai-ai-/u, '');
-        const hint = attribute(label, 'title');
+        assert.doesNotMatch(label + input, /\btitle=/u);
+        const term = content.match(/class="blai-ai-control-label">([^<]+)/u)[1];
+        const definition = assertControl(attribute(input, 'aria-describedby'), 'dd', {}, descriptions);
+        assert.ok(descriptions.slice(0, descriptions.indexOf(definition)).trimEnd().endsWith('<dt>' + term + '</dt>'), field);
+        const hint = contents(definition);
         assert.ok(hint?.trim(), field);
+        assert.doesNotMatch(hint, /。$/u);
         hints.set(field, hint);
     }
     assert.deepEqual(new Set(hints.keys()), new Set(generationFields));
@@ -111,7 +118,8 @@ test('all generation and request fields explain their effect on hover and focus'
     assert.match(hints.get('max-retries'), /0.*深度清理.*不自动恢复/u);
     assert.match(hints.get('max-items'), /目标.*跟随 AI 配置/u);
     assert.match(hints.get('max-context'), /普通改写.*字符/u);
-    assert.match(aiCss, /\.blai-ai-control\[title\]:focus-within::after\s*\{[^}]*content:\s*attr\(title\)/u);
+    assert.doesNotMatch(aiCss, /content:\s*attr\(title\)/u);
+    assert.doesNotMatch(readFileSync(new URL('../src/aiRewrite/settingsEvents.js', import.meta.url), 'utf8'), /label\[title\]/u);
 });
 
 test('unreferenced AI component styles stay removed', () => {

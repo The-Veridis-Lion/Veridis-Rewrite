@@ -112,17 +112,17 @@ function applyRegexTargetValidationError(error) {
 
 const subruleModeUIMap = {
     simple: {
-        hint: '适合批量覆盖相近表达，支持 {} 组合和 * 通配。',
+        hint: '适合批量覆盖相近表达，支持 {} 组合和 * 通配',
         targetPlaceholder: "简易语法 (每行一条)\n? 让前一个字符可选\n例如：{宛若,如同}{神明,恶魔}?",
         replacementPlaceholder: '替换项（每行一条）',
     },
     text: {
-        hint: '按普通词组逐项替换，适合稳定短语，长词会优先处理。',
+        hint: '按普通词组逐项替换，适合稳定短语，长词会优先处理',
         targetPlaceholder: "被替换词汇 (逗号/空格分隔)\n例如：嘴角勾起, 并不存在",
         replacementPlaceholder: '替换项（逗号或空格分隔）',
     },
     regex: {
-        hint: '适合复杂匹配，可在本地替换模板中引用捕获组。',
+        hint: '适合复杂匹配，可在本地替换模板中引用捕获组',
         targetPlaceholder: "正则匹配规则 (每行一条)\n支持裸模式 foo|bar 或 /foo|bar/gmu",
         replacementPlaceholder: '替换模板（每行一条，可用 $1、\\n）\n点“按行识别”后加入下方替换项',
         regexEditPlaceholder: "正在编辑替换项；可用 $1、\\n\n点“更新替换项”保存修改",
@@ -196,14 +196,14 @@ function applySubruleRewriteModeUI() {
     const isAiMode = rewriteMode === 'ai';
     $('#blai-modal-sub-rep-label').text(isAiMode ? '流式预览 / 程序回退候选' : '替换为');
     $('#blai-modal-sub-rep-hint').text(isAiMode
-        ? '不会把候选列表发送给 AI。多项时本地随机选一项。留空时，流式预览和程序回退会删除命中的文字。'
-        : '有多项时，每次命中随机选一项。留空会删除命中的文字。');
+        ? '不会把候选列表发送给 AI。多项时本地随机选一项。留空时，流式预览和程序回退会删除命中的文字'
+        : '有多项时，每次命中随机选一项。留空会删除命中的文字');
     $('#blai-modal-sub-rewrite-hint').text(isAiMode
-        ? '命中片段、上下文和改写要求会发给选定的 AI 接口。流式预览只用于临时显示。'
-        : '沿用当前本地替换逻辑，生成结束后直接写入消息数据。');
+        ? '命中片段、上下文和改写要求会发给选定的 AI 接口。流式预览只用于临时显示'
+        : '沿用当前本地替换逻辑，生成结束后直接写入消息数据');
     $('#blai-modal-sub-ai-prompt-field').prop('hidden', !isAiMode);
     $('#blai-modal-sub-ai-prompt').prop('disabled', !isAiMode);
-    $('#blai-modal-sub-ai-prompt-hint').text('通用风格由规则集提示词控制。若同一目标命中的所有规则都留空，内置提示词会要求 AI 保留原文。');
+    $('#blai-modal-sub-ai-prompt-hint').text('通用风格由规则集提示词控制。若同一目标命中的所有规则都留空，内置提示词会要求 AI 保留原文');
 }
 
 export function bindRuleEvents() {

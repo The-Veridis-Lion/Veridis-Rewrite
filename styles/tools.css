@@ -155,6 +155,7 @@
 }
 
 #blai-purifier-popup .blai-tools-binding-note {
+    text-wrap: balance;
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -215,7 +216,7 @@
     color: var(--text-secondary);
     font-size: calc(13px * var(--blai-ui-font-scale, 1));
     line-height: 1.5;
-    text-wrap: pretty;
+    text-wrap: balance;
 }
 
 #blai-purifier-popup .blai-tools-font-scale-row {

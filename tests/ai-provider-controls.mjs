@@ -116,7 +116,7 @@ test('Bailian allows verified workspace hosts and restores the old site when the
     ui.input('#blai-ai-api-key', 'fixture');
     ui.input('#blai-ai-model-manual', 'qwen4-max', 'change');
     ui.input('#blai-ai-thinking-mode', 'xhigh', 'change');
-    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考 极高/u);
+    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考\u00a0极高/u);
     entry = 'llm-other.cn-beijing.maas.aliyuncs.com';
     const cancel = ui.input(site, 'workspace', 'change');
     ui.click('#blai-risk-confirm-cancel');
@@ -138,7 +138,7 @@ test('both Google templates distinguish off, minimal and model-specific effort m
         ui.input('#blai-ai-model-manual', 'gemini-2.5-flash', 'change');
         assert.deepEqual(ui.thinkingModes, ['default', 'none', 'low', 'medium', 'high']);
         ui.input('#blai-ai-thinking-mode', 'none', 'change');
-        assert.match(ui.field('#blai-ai-sampling-preview').text, /思考 关闭|项目 ID/u);
+        assert.match(ui.field('#blai-ai-sampling-preview').text, /思考\u00a0关闭|项目 ID/u);
         ui.input('#blai-ai-model-manual', 'gemini-3-flash-preview', 'change');
         assert.deepEqual(ui.thinkingModes, ['default', 'minimal', 'low', 'medium', 'high']);
         ui.input('#blai-ai-model-manual', 'gemini-3-pro-preview', 'change');
@@ -198,6 +198,7 @@ test('Doubao accepts a manual endpoint ID and adjusts reasoning choices for know
     await ui.input('#blai-ai-provider', 'volcengine', 'change');
     assert.equal(settings.aiRewrite.baseUrl, 'https://ark.cn-beijing.volces.com/api/v3');
     assert.match(ui.field('#blai-ai-provider-protocol').text, /Coding Plan/u);
+    assert.doesNotMatch(ui.field('#blai-ai-provider-protocol').text, /。$/u);
     ui.input('#blai-ai-model-manual', 'doubao-seed-2-2-turbo-261215', 'change');
     assert.deepEqual(ui.thinkingModes, ['default', 'none', 'enabled', 'low', 'high', 'max']);
     ui.input('#blai-ai-thinking-mode', 'max', 'change');
@@ -207,6 +208,7 @@ test('Doubao accepts a manual endpoint ID and adjusts reasoning choices for know
     ui.input('#blai-ai-model-manual', 'ep-20260401-abcde', 'change');
     assert.equal(settings.aiRewrite.model, 'ep-20260401-abcde');
     assert.match(ui.field('#blai-ai-thinking-help').text, /接入点/u);
+    assert.doesNotMatch(ui.field('#blai-ai-thinking-help').text, /。$/u);
 });
 
 test('Grok offers only model-specific effort levels and never reuses a key on the alternate site', async t => {
@@ -233,7 +235,7 @@ test('OpenAI official selector refreshes efforts and clears unsupported selectio
     ui.input('#blai-ai-model-manual', 'gpt-5.4', 'change');
     assert.deepEqual(ui.thinkingModes, ['default', 'none', 'low', 'medium', 'high', 'xhigh']);
     ui.input('#blai-ai-thinking-mode', 'xhigh', 'change');
-    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考 极高/u);
+    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考\u00a0极高/u);
     ui.input('#blai-ai-model-manual', 'o3-mini', 'change');
     assert.deepEqual(ui.thinkingModes, ['default', 'low', 'medium', 'high']);
     assert.equal(settings.aiRewrite.thinkingMode, 'default');
@@ -253,7 +255,7 @@ test('MiniMax shows shared subscription sites and only offers thinking controls 
     ui.input('#blai-ai-model-manual', 'MiniMax-M4', 'change');
     assert.deepEqual(ui.thinkingModes, ['default', 'low', 'medium', 'high', 'xhigh', 'max']);
     ui.input('#blai-ai-thinking-mode', 'medium', 'change');
-    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考 中/u);
+    assert.match(ui.field('#blai-ai-sampling-preview').text, /思考\u00a0中/u);
     ui.input('#blai-ai-model-manual', 'MiniMax-M4-Highspeed', 'change');
     ui.input('#blai-ai-api-key', 'sk-cp-' + 'fixture', 'change');
     assert.match(ui.field('#blai-ai-sampling-preview').text, /仅支持按量/u);
@@ -367,12 +369,13 @@ test('custom profiles show the matched format and keep settings in the API prese
     ui.input('#blai-ai-model-manual', 'proxy/deepseek-v4-pro', 'change');
     ui.input(profile, 'auto', 'change');
     assert.match(ui.field('#blai-ai-custom-help').text, /DeepSeek/);
+    assert.doesNotMatch(ui.field('#blai-ai-custom-help').text, /。$/u);
     assert.deepEqual(ui.field(thinking).options.map(option => option.value), ['default', 'none', 'low', 'high', 'max']);
     ui.input(thinking, 'max', 'change');
     ui.input('#blai-ai-json-mode', 'prompt', 'change');
     ui.input('#blai-ai-custom-token-field', 'max_completion_tokens', 'change');
     ui.input('#blai-ai-max-tokens', '2500', 'change');
-    assert.match(ui.field('#blai-ai-sampling-preview').text, /Max Completion Tokens 2500/u);
+    assert.match(ui.field('#blai-ai-sampling-preview').text, /Max\u00a0Completion\u00a0Tokens\u00a02500/u);
     await ui.click('#blai-ai-api-preset-new');
     ui.input(profile, 'anthropic', 'change');
     assert.equal(ui.field('.blai-ai-json-option').hidden, true);

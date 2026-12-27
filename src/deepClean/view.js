@@ -54,7 +54,7 @@ function renderDeepCleanResourceList({ items, selectionKeys, keyName, detailFor,
             detail: detailFor(item),
             kind,
         })).join('')
-        : '<p class="blai-deep-clean-empty">没有匹配的资源。</p>';
+        : '<p class="blai-deep-clean-empty">没有匹配的资源</p>';
 }
 
 const deepCleanResourceTabs = ['character', 'chat', 'persona', 'world-book'];
@@ -99,7 +99,7 @@ function renderDeepCleanResourcePanel(options) {
     const { kind, title, items, selectionKeys, keyName, searchName, detailFor, hasCurrentSearchSelectionActions } = options;
     if (options.protectedPersona) {
         return `<section id="blai-deep-clean-persona-panel" class="blai-deep-clean-resource-panel" data-deep-clean-resource-panel="persona" role="tabpanel" aria-labelledby="blai-deep-clean-persona-tab">
-            <p class="blai-deep-clean-empty">已开启「保护人设描述」，本次深度清理将跳过所有人设。</p>
+            <p class="blai-deep-clean-empty">已开启「保护人设描述」，本次深度清理将跳过所有人设</p>
         </section>`;
     }
     const query = deepCleanSearchValue(searchName);
@@ -154,9 +154,9 @@ export function updateDeepCleanSelectionProjection(selection, { kind = deepClean
 }
 
 const batchOptions = {
-    conservative: { label: '保守', advice: '适合经常截断或漏改的情况。' },
-    stable: { label: '稳定（推荐）', advice: '适合日常清理。' },
-    balanced: { label: '均衡', advice: '适合能稳定生成长回复的模型。' },
+    conservative: { label: '保守', advice: '经常截断或漏改时选用' },
+    stable: { label: '稳定（推荐）', advice: '适合日常清理' },
+    balanced: { label: '均衡', advice: '适合能稳定生成长回复的模型' },
     preset: { label: '跟随 AI 配置' },
 };
 
@@ -165,27 +165,32 @@ export function formatDeepCleanBatchHint(selection, aiSettings) {
     const batch = deepCleanAiBatchLimits[mode];
     if (!batch) {
         const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
-        return `使用「AI → 请求设置 → 单次条目」，当前为 ${maxItemsPerRequest} 个改写目标，内容条数不另设上限。`;
+        return `使用「AI → 请求设置 → 单次条目」，当前上限为 ${maxItemsPerRequest} 个目标，不另限内容条数`;
     }
-    return `${batchOptions[mode].advice}每次最多合并 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标。`;
+    return `${batchOptions[mode].advice}，最多 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标`;
 }
 
 function renderAiBatchOption(selection, aiSettings) {
     const mode = resolveDeepCleanAiBatchMode(selection);
     const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
     return `
-        <label class="blai-deep-clean-option">
-            <span>单次 AI 请求规模</span>
-            <select class="blai-deep-clean-select" data-deep-clean-option="aiBatchMode" aria-label="单次 AI 请求规模" aria-describedby="blai-deep-clean-batch-hint blai-deep-clean-batch-help">
+        <div class="blai-deep-clean-option">
+            <div class="blai-deep-clean-batch-heading">
+                <label for="blai-deep-clean-batch-size">单次 AI 请求规模</label>
+                <button id="blai-deep-clean-batch-help-toggle" type="button" aria-label="单次 AI 请求规模说明" aria-expanded="false" aria-controls="blai-deep-clean-batch-help">
+                    <i class="fas fa-circle-question" aria-hidden="true"></i>
+                </button>
+            </div>
+            <select id="blai-deep-clean-batch-size" class="blai-deep-clean-select" data-deep-clean-option="aiBatchMode" aria-label="单次 AI 请求规模" aria-describedby="blai-deep-clean-batch-hint">
                 ${Object.entries(deepCleanAiBatchLimits).map(([id, batch]) => {
                     const size = batch ? `${batch.maxItems} 条 / ${batch.maxTargets} 个目标` : `${maxItemsPerRequest} 个目标`;
                     return `<option value="${id}"${mode === id ? ' selected' : ''}>${batchOptions[id].label} · ${size}</option>`;
                 }).join('')}
             </select>
             <small id="blai-deep-clean-batch-hint" aria-live="polite">${deepCleanSafeHtml(formatDeepCleanBatchHint(selection, aiSettings))}</small>
-            <small id="blai-deep-clean-batch-help">一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，截断或出错风险越高。插件会根据文本长度和输出上限提前分组。</small>
-            <small id="blai-deep-clean-sampling-preview">${deepCleanSafeHtml(formatAiSamplingPreview(aiSettings))}</small>
-        </label>`;
+            <small id="blai-deep-clean-batch-help" hidden>一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，截断或出错风险越高。插件会根据文本长度和输出上限提前分组</small>
+            <small id="blai-deep-clean-sampling-preview">${deepCleanSafeHtml(formatAiSamplingPreview(aiSettings, { keepValuesTogether: true }))}</small>
+        </div>`;
 }
 
 function renderMode(selection, name, label, choices) {
@@ -223,7 +228,7 @@ function renderRunSettings(selection, settings, open) {
                 ${renderMode(selection, 'processingMode', '处理模式', [['program', '仅程序'], ['program-ai', '程序 + AI']])}
                 ${program ? `
                     ${renderMode(selection, 'programApplyPolicy', '应用方式', [['direct', '直接应用'], ['review', '批改后应用']])}
-                    <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份。' : '每批处理后进入审核，可调整结果。'}</p>
+                    <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份' : '每批处理后进入审核，可调整结果'}</p>
                 ` : `
                     ${renderAiBatchOption(selection, settings.aiRewrite)}
                     <fieldset class="blai-deep-clean-option"><legend>消息 AI 范围</legend>
@@ -232,7 +237,7 @@ function renderRunSettings(selection, settings, open) {
                             <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="whole-message" aria-pressed="${selection.messageAiScope === 'whole-message'}">整条消息</button>
                         </div>
                     </fieldset>`}
-                <p class="blai-deep-clean-note"><i class="fas fa-circle-info" aria-hidden="true"></i>仅本次运行生效，不更改全局设置。</p>
+                <p class="blai-deep-clean-note"><i class="fas fa-circle-info" aria-hidden="true"></i>仅本次运行生效，不更改全局设置</p>
             </div>
         </details>
     </aside>`;
@@ -265,11 +270,11 @@ export function renderDeepCleanInitialSelection(selection, settings = {}) {
                         ${tabs.map(([kind, label, count]) => `<button id="blai-deep-clean-${kind}-tab" type="button" role="tab" data-deep-clean-resource-tab="${kind}" aria-controls="blai-deep-clean-${kind}-panel" aria-selected="${activeTab === kind}">${label}<span>${count}</span></button>`).join('')}
                     </div>
                     ${renderDeepCleanResourcePanel({ ...deepCleanResourcePanelOptions(selection, activeTab), kind: activeTab })}
-                    ${activeTab === 'chat' ? `<p class="blai-deep-clean-note"><i class="fas fa-database" aria-hidden="true"></i>${selection.inventory.current.groupChat ? '不纳入群聊。' : ''}Shujuku 随所选聊天分支一起处理，无需单独选择。</p>` : ''}
+                    ${activeTab === 'chat' ? `<p class="blai-deep-clean-note"><i class="fas fa-database" aria-hidden="true"></i>${selection.inventory.current.groupChat ? '不纳入群聊。' : ''}Shujuku 随所选聊天分支一起处理，无需单独选择</p>` : ''}
                 </main>
             </div>
             <footer class="blai-deep-clean-selection-actions">
-                <p><i class="fas fa-shield-halved" aria-hidden="true"></i>先扫描所选资源，确认前不会写入数据。</p>
+                <p><i class="fas fa-shield-halved" aria-hidden="true"></i>先扫描所选资源，确认前不会写入数据</p>
                 <button id="blai-deep-clean-close" class="blai-deep-clean-secondary-action" type="button">取消并关闭</button>
                 <button id="blai-deep-clean-scan" class="blai-deep-clean-primary-action" type="button" ${totalSelected ? '' : 'disabled'}>开始深度清理<i class="fas fa-arrow-right" aria-hidden="true"></i></button>
             </footer>

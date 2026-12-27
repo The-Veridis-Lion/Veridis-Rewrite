@@ -12,7 +12,7 @@ const labels = {
     frequency_penalty: '频率惩罚', presence_penalty: '存在惩罚', repetition_penalty: '重复惩罚',
 };
 
-export function formatAiSamplingPreview(aiSettings = {}) {
+export function formatAiSamplingPreview(aiSettings = {}, { keepValuesTogether = false } = {}) {
     const issue = getAiConnectionIssue(aiSettings);
     if (issue) return issue;
     try {
@@ -42,6 +42,8 @@ export function formatAiSamplingPreview(aiSettings = {}) {
             if (Number.isSafeInteger(budget)) parts.push('思考预算 ' + budget);
             else if (mode && mode !== 'default') parts.push('思考 ' + thinkingLabels[mode]);
         }
+        // Keep each label, value and following separator together in narrow panels.
+        if (keepValuesTogether) return parts.map(part => part.replaceAll(' ', '\u00a0')).join('\u00a0· ');
         return parts.join(' · ');
     } catch (error) {
         if (error instanceof RangeError) return error.message;

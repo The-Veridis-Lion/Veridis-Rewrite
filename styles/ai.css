@@ -190,6 +190,7 @@ body #toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > 
 }
 
 #blai-ai-prompt-modal .blai-ai-prompt-modal-title p {
+    text-wrap: balance;
     margin: 0 !important;
     color: var(--text-secondary) !important;
     font-size: calc(12px * var(--blai-ui-font-scale, 1)) !important;
@@ -404,6 +405,8 @@ body #toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > 
 }
 
 #blai-purifier-popup .blai-ai-summary {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     margin-top: 16px;
     display: flex;
     align-items: center;
@@ -420,17 +423,16 @@ body #toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > 
     justify-content: space-between;
 }
 
-#blai-purifier-popup .blai-ai-settings small,
-#blai-purifier-popup .blai-ai-control[title]:focus-within::after {
+#blai-ai-sampling-preview {
+    word-break: keep-all;
+}
+
+#blai-purifier-popup .blai-ai-settings small {
+    text-wrap: balance;
     color: var(--text-secondary);
     font-size: calc(13px * var(--blai-ui-font-scale, 1));
     font-weight: 400;
     line-height: 1.5;
-}
-
-#blai-purifier-popup .blai-ai-control[title]:focus-within::after {
-    content: attr(title);
-    overflow-wrap: anywhere;
 }
 
 #blai-purifier-popup .blai-ai-settings summary {
@@ -555,6 +557,7 @@ body #toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > 
 }
 
 #blai-purifier-popup.blai-app-shell .blai-ai-warning {
+    text-wrap: balance;
     margin: 12px 0 0 !important;
     padding: 8px 10px !important;
     border-left: 2px solid var(--status-danger) !important;
@@ -684,6 +687,7 @@ body #toast-container > .blai-ai-rewrite-toast.blai-ai-rewrite-progress-toast > 
 }
 
 #blai-ai-generation-modal :is(p, dd) {
+    text-wrap: balance;
     color: var(--text-secondary);
     margin-top: 4px;
     overflow-wrap: anywhere;

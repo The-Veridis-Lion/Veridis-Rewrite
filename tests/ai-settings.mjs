@@ -84,7 +84,7 @@ test('API presets own generation limits and switching profiles leaves the rule p
         ui.input('#blai-ai-' + field, String(value), 'change');
         assert.equal(badge.text, '已保存');
     }
-    assert.match(preview.text, /Max Tokens 3100/u);
+    assert.match(preview.text, /Max\u00a0Tokens\u00a03100/u);
     assert.equal(apiSelect.selectedOptions[0].text, 'test');
     assert.equal(ui.field('#blai-ai-api-preset-state').text, '未保存');
     await ui.click('#blai-ai-api-preset-save');
@@ -99,16 +99,16 @@ test('API presets own generation limits and switching profiles leaves the rule p
     await ui.input('#blai-ai-api-preset', 'other', 'change');
     assert.equal(settings.aiRewrite.promptTemplate, 'custom prompt');
     assert.equal(badge.text, '未保存');
-    assert.match(preview.text, /Max Tokens 接口默认/u);
+    assert.match(preview.text, /Max\u00a0Tokens\u00a0接口默认/u);
     assert.equal(ui.field('#blai-ai-timeout').value, 120);
     await ui.input('#blai-ai-api-preset', 'test', 'change');
     assert.equal(ui.field('#blai-ai-timeout').value, 45);
     assert.equal(ui.field('#blai-ai-max-retries').value, 0);
-    assert.match(preview.text, /Max Tokens 3100/u);
+    assert.match(preview.text, /Max\u00a0Tokens\u00a03100/u);
     ui.input('#blai-ai-additional-parameters', '{"max_tokens":500}');
-    assert.match(preview.text, /Max Tokens 500/u);
+    assert.match(preview.text, /Max\u00a0Tokens\u00a0500/u);
     ui.input('#blai-ai-excluded-parameters', 'max_tokens');
-    assert.match(preview.text, /Max Tokens 接口默认/u);
+    assert.match(preview.text, /Max\u00a0Tokens\u00a0接口默认/u);
 });
 
 test('committing normalized fields reflects stored values and switching API presets keeps a clean ruleset', async t => {

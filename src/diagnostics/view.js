@@ -49,7 +49,7 @@ function aiContextPanel() {
             </div>
             <div id="blai-ai-monitor-output" class="blai-diagnostics-list" aria-label="AI 上下文"></div>
             <footer>
-                <p><i class="fas fa-lock" aria-hidden="true"></i>仅操作当前来源。导出文件可能包含提示词、聊天正文和 AI 回复，分享前请检查。</p>
+                <p><i class="fas fa-lock" aria-hidden="true"></i>仅操作当前来源。导出文件可能包含提示词、聊天正文和 AI 回复，分享前请检查</p>
                 <div class="blai-diagnostics-actions">
                     <button id="blai-ai-monitor-export" type="button"><i class="fas fa-download" aria-hidden="true"></i>导出上下文</button>
                     <button id="blai-ai-monitor-clear" type="button" class="blai-diagnostics-clear"><i class="fas fa-trash-can" aria-hidden="true"></i>清除上下文</button>
@@ -143,7 +143,7 @@ function deepCleanPanel(slots = {}) {
             </header>
             <div class="blai-diagnostics-list">${records || '暂无深度清理记录'}</div>
             <footer>
-                <p><i class="fas fa-shield-halved" aria-hidden="true"></i>只导出最近两次失败，不含成功记录、模型名和资源名称。</p>
+                <p><i class="fas fa-shield-halved" aria-hidden="true"></i>只导出最近两次失败，不含成功记录、模型名和资源名称</p>
                 <div class="blai-diagnostics-actions">
                     <button id="blai-diagnostics-export-failures" type="button"${slots.latestFailure || slots.previousFailure ? '' : ' disabled'}><i class="fas fa-download" aria-hidden="true"></i>导出失败记录</button>
                     <button id="blai-diagnostics-clear-deep-clean" type="button" class="blai-diagnostics-clear"${records ? '' : ' disabled'}><i class="fas fa-trash-can" aria-hidden="true"></i>清除本地诊断</button>

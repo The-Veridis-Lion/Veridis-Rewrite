@@ -120,9 +120,9 @@ function renderReviewItem(session, total, position) {
     const protection = deepCleanProtectionLabel(item);
     const hints = {
         original: '扫描时的原文',
-        cleaned: '初始净化结果，不含手动修改。',
-        final: '当前最终结果，包含手动修改。',
-        review: '<span class="is-old">原文</span><span class="is-new">净化后</span>点选要保留的文字，可直接编辑。',
+        cleaned: '初始净化结果，不含手动修改',
+        final: '当前最终结果，包含手动修改',
+        review: '<span class="is-old">原文</span><span class="is-new">净化后</span>点选要保留的文字，可直接编辑',
     };
     return `
         <header class="blai-deep-clean-panel-head">
@@ -148,7 +148,7 @@ export function renderDeepCleanReview(session, lookaheadProgress = null) {
     if (!session) return;
     const total = session.reviewItemIndexes.length;
     const position = total ? getDeepCleanReviewPosition(session, session.currentItemIndex) : -1;
-    const body = total ? renderReviewItem(session, total, position) : '<p class="blai-deep-clean-empty">本批没有需要审核的文本变更。</p>';
+    const body = total ? renderReviewItem(session, total, position) : '<p class="blai-deep-clean-empty">本批没有需要审核的文本变更</p>';
     if (!body) return;
     setDeepCleanRunningHeader(true);
     $('#blai-deep-clean-live').text(`审核 ${position + 1} / ${total}`);
@@ -159,7 +159,7 @@ export function renderDeepCleanReview(session, lookaheadProgress = null) {
                 <aside id="blai-deep-clean-lookahead" class="blai-deep-clean-panel blai-deep-clean-batch-summary" aria-live="polite">${deepCleanLookaheadHtml(lookaheadProgress)}</aside>
             </div>
             <footer class="blai-deep-clean-selection-actions blai-deep-clean-review-apply">
-                <p><i class="fas fa-layer-group" aria-hidden="true"></i>本批共 ${total} 个审核项，将一并应用。</p>
+                <p><i class="fas fa-layer-group" aria-hidden="true"></i>本批共 ${total} 个审核项，将一并应用</p>
                 <button id="blai-deep-clean-apply" type="button"><i class="fas fa-check" aria-hidden="true"></i> 正式应用本批修改</button>
             </footer>
         </section>

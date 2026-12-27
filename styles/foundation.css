@@ -193,6 +193,7 @@
 }
 
 .blai-legacy-warning-text {
+    text-wrap: balance;
     margin-top: 2px !important;
     font-size: calc(12px * var(--blai-ui-font-scale, 1)) !important;
     line-height: 1.35 !important;

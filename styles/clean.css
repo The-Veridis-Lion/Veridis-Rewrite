@@ -48,6 +48,7 @@
 }
 
 .blai-scope-tag-field-help {
+    text-wrap: balance;
     color: var(--text-secondary) !important;
     font-size: calc(14px * var(--blai-ui-font-scale, 1)) !important;
     line-height: 1.45 !important;
@@ -246,7 +247,7 @@
     color: var(--text-secondary);
     font-size: calc(13px * var(--blai-ui-font-scale, 1));
     line-height: 1.55;
-    text-wrap: pretty;
+    text-wrap: balance;
 }
 
 #blai-purifier-popup .blai-clean-page svg {
@@ -729,6 +730,7 @@
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-empty {
+    text-wrap: balance;
     color: var(--text-secondary);
     font-size: calc(12px * var(--blai-ui-font-scale, 1));
     line-height: 1.55;
@@ -882,11 +884,48 @@
     border: 0;
 }
 
-#blai-deep-clean-workspace :is(.blai-deep-clean-option > span, legend) {
+#blai-deep-clean-workspace :is(.blai-deep-clean-option > span, .blai-deep-clean-batch-heading, legend) {
     display: block;
     padding: 0;
     margin-bottom: 7px;
     font-weight: 650;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-batch-heading {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-block: -4px 3px;
+}
+
+#blai-deep-clean-batch-help-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--dc-secondary);
+    font: inherit;
+    cursor: pointer;
+}
+
+#blai-deep-clean-batch-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--dc-subtle);
+    color: var(--text-main);
+}
+
+#blai-deep-clean-batch-help-toggle:focus-visible {
+    outline: 2px solid var(--accent-color);
+}
+
+#blai-deep-clean-batch-help:not([hidden]) {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--dc-subtle);
 }
 
 #blai-deep-clean-workspace :is(.blai-deep-clean-select, .blai-deep-clean-input) {
@@ -910,10 +949,23 @@
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-option small {
-    display: block;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     margin-top: 6px;
     font-size: .91em;
     color: var(--dc-secondary);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-option small:not([hidden]) {
+    display: block;
+}
+
+#blai-deep-clean-sampling-preview {
+    word-break: keep-all;
+}
+
+#blai-deep-clean-workspace :is(.blai-deep-clean-policy, .blai-deep-clean-note, .blai-deep-clean-selection-actions p, .blai-deep-clean-review-hint) {
+    text-wrap: balance;
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-policy {
@@ -1429,6 +1481,7 @@
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-result > header p {
+    text-wrap: balance;
     margin-top: 6px;
     color: var(--text-secondary);
     font-size: calc(12px * var(--blai-ui-font-scale, 1));

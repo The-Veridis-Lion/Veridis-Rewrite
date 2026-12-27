@@ -37,7 +37,11 @@ const numericFields = {
 };
 
 function syncSamplingPreview(aiSettings) {
-    $('#blai-ai-sampling-preview').text(formatAiSamplingPreview(aiSettings));
+    $('#blai-ai-sampling-preview').text(formatAiSamplingPreview(aiSettings, { keepValuesTogether: true }));
+}
+
+function setHelpText(selector, text) {
+    $(selector).text((text || '').replace(/。$/u, ''));
 }
 
 export function bindAiSettingsEvents() {
@@ -83,7 +87,7 @@ export function bindAiSettingsEvents() {
         $('.blai-ai-custom-option').prop('hidden', !custom);
         $('#blai-ai-custom-profile').val(customProfileId(aiSettings));
         $('#blai-ai-custom-token-field').val(customTokenField(aiSettings));
-        if (custom) $('#blai-ai-custom-help').text('当前匹配「' + customProfiles[profile.id] + '」。只调整请求参数，保留地址、密钥和模型 ID。'
+        if (custom) setHelpText('#blai-ai-custom-help', '当前匹配「' + customProfiles[profile.id] + '」。只调整请求参数，保留地址、密钥和模型 ID。'
             + (usePrompt ? '使用提示词约束 JSON。' : ''));
         $('.blai-ai-json-option').prop('hidden', !provider.jsonOutput || usePrompt);
         const { modes, help } = getThinkingOptions(aiSettings);
@@ -94,7 +98,7 @@ export function bindAiSettingsEvents() {
         $('#blai-ai-thinking-mode').empty().append(options).val(mode).prop('disabled', modes.length < 2);
         const fallback = aiSettings.thinkingMode && mode !== aiSettings.thinkingMode;
         if (fallback) $('#blai-ai-thinking-details').prop('open', true);
-        $('#blai-ai-thinking-help').text(fallback ? '当前接口不支持已保存的强度，使用接口默认值。' + help : help);
+        setHelpText('#blai-ai-thinking-help', fallback ? '当前接口不支持已保存的强度，使用接口默认值。' + help : help);
     };
     const syncConnectionUI = (aiSettings) => {
         const provider = getAiProvider(aiSettings.providerId);
@@ -112,7 +116,7 @@ export function bindAiSettingsEvents() {
             sites.appendChild(option);
         }
         $('#blai-ai-endpoint').empty().append(sites).val(aiSettings.baseUrl);
-        $('#blai-ai-endpoint-help').text(provider.endpointHelp || '');
+        setHelpText('#blai-ai-endpoint-help', provider.endpointHelp);
         const vertex = provider.id === 'vertexai';
         const project = vertex && aiSettings.vertexAuth !== 'express';
         $('.blai-ai-vertex-option').prop('hidden', !vertex);
@@ -128,7 +132,7 @@ export function bindAiSettingsEvents() {
         const details = [provider.apiName, protocol];
         if (!provider.jsonOutput) details.push('提示词约束 JSON');
         if (provider.credentialHint) details.push(provider.credentialHint);
-        $('#blai-ai-provider-protocol').text(details.filter(Boolean).join(' · '));
+        setHelpText('#blai-ai-provider-protocol', details.filter(Boolean).join(' · '));
         $('#blai-ai-base-url').prop('readOnly', provider.id !== 'custom').val(aiSettings.baseUrl);
         setApiKeyVisible(false);
         $('#blai-ai-api-key').val(aiSettings.apiKey);
@@ -199,16 +203,6 @@ export function bindAiSettingsEvents() {
         closeModal('#blai-ai-prompt-modal');
     };
     const openParameterHelp = () => {
-        const body = document.getElementById('blai-ai-generation-modal-body');
-        const items = document.createDocumentFragment();
-        for (const control of document.querySelectorAll('#blai-ai-settings .blai-ai-parameter-grid label[title]')) {
-            const name = document.createElement('dt');
-            const description = document.createElement('dd');
-            name.textContent = control.querySelector('.blai-ai-control-label').textContent;
-            description.textContent = control.title;
-            items.append(name, description);
-        }
-        body.replaceChildren(items);
         openModal('#blai-ai-generation-modal', {
             focusSelector: '#blai-ai-generation-modal-close',
             onDispose: () => $('#blai-ai-generation-open').attr('aria-expanded', 'false'),

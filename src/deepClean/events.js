@@ -278,6 +278,38 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
     updateDeepCleanSelectionProjection(setDeepCleanFinalSelection(kind, next), { kind });
 });
 
+// A mouse preview lasts until pointer leave. An explicit click keeps the help
+// open until the next click, focus change or Escape, including on touch screens.
+const batchHelpToggle = '#blai-deep-clean-batch-help-toggle';
+const showBatchHelp = (button, visible) => {
+    $(button).attr('aria-expanded', String(visible));
+    $('#blai-deep-clean-batch-help').prop('hidden', !visible);
+    if (!visible) $(button).removeAttr('data-blai-local-escape');
+};
+$(document).off('pointerenter', batchHelpToggle).on('pointerenter', batchHelpToggle, function(event) {
+    if (event.pointerType === 'mouse') showBatchHelp(this, true);
+});
+$(document).off('pointerleave', batchHelpToggle).on('pointerleave', batchHelpToggle, function() {
+    if (this.getAttribute('data-blai-local-escape') === null) showBatchHelp(this, false);
+});
+$(document).off('click', batchHelpToggle).on('click', batchHelpToggle, function() {
+    const pin = this.getAttribute('data-blai-local-escape') === null;
+    if (pin) {
+        this.focus({ preventScroll: true });
+        $(this).attr('data-blai-local-escape', '');
+    }
+    showBatchHelp(this, pin);
+});
+$(document).off('focusout', batchHelpToggle).on('focusout', batchHelpToggle, function() {
+    showBatchHelp(this, false);
+});
+$(document).off('keydown', batchHelpToggle).on('keydown', batchHelpToggle, function(event) {
+    if (event.key !== 'Escape' || this.getAttribute('aria-expanded') !== 'true') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    showBatchHelp(this, false);
+});
+
 $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-clean-option]', function() {
     const option = String($(this).attr('data-deep-clean-option') || '');
     const selection = setDeepCleanLocalOption(option, $(this).val());

@@ -66,9 +66,11 @@ test('AI request size recommends stable, explains the active limits and preserve
         return select;
     };
     change('processingMode', 'program-ai');
-    assert.match(content.html, /Max Tokens 4500/u);
+    assert.match(content.html, /Max\u00a0Tokens\u00a04500/u);
     assert.match(content.html, /aria-label="单次 AI 请求规模"/u);
-    assert.match(content.html, /aria-describedby="blai-deep-clean-batch-hint blai-deep-clean-batch-help"/u);
+    assert.match(content.html, /aria-describedby="blai-deep-clean-batch-hint"/u);
+    assert.match(content.html, /<label for="blai-deep-clean-batch-size">单次 AI 请求规模<\/label>\s*<button [^>]*aria-expanded="false"[^>]*aria-controls="blai-deep-clean-batch-help"[^>]*>\s*<i [^>]*fa-circle-question/u);
+    assert.match(content.html, /<small id="blai-deep-clean-batch-help" hidden>/u);
     assert.match(content.html, /一条内容.*多个.*每段算一个目标.*截断.*输出上限/u);
     assert.match(content.html, /id="blai-deep-clean-batch-hint"[^>]*>[^<]*10 条内容[^<]*20 个目标/u);
     assert.match(content.html, /value="conservative"[^>]*>保守.*5 条.*10 个目标/u);
@@ -82,8 +84,10 @@ test('AI request size recommends stable, explains the active limits and preserve
     change('aiBatchMode', 'conservative');
     assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'conservative');
     assert.match(hint.text, /5 条.*10 个目标/u);
+    assert.doesNotMatch(hint.text, /。$/u);
     change('aiBatchMode', 'preset');
     assert.match(hint.text, /AI → 请求设置 → 单次条目.*7 个.*目标/u);
+    assert.doesNotMatch(hint.text, /。$/u);
     const input = freezeDeepCleanInput(selection);
     assert.equal(input.aiBatchMode, 'preset');
     change('aiBatchMode', 'balanced');
@@ -93,7 +97,7 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.equal(content.htmlWrites, contentWrites);
     change('processingMode', 'program-ai');
     assert.match(content.html, /value="balanced" selected>均衡.*20 条.*40 个目标/u);
-    assert.match(content.html, /Max Tokens 4500/u);
+    assert.match(content.html, /Max\u00a0Tokens\u00a04500/u);
     assert.match(content.html, /跟随 AI 配置.*7 个目标/u);
     change('aiBatchMode', 'unknown');
     assert.equal(freezeDeepCleanInput(selection).aiBatchMode, 'balanced');
@@ -105,6 +109,47 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.equal(presets.small.aiRewrite.maxItemsPerRequest, 2);
     assert.equal(input.aiBatchMode, 'preset');
     assert.equal(input.aiConnection.maxItemsPerRequest, 7);
+});
+
+test('request size help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
+    const fixture = installViewFixture(t);
+    const selection = { ...makeSelection(), processingMode: 'program-ai', aiBatchMode: 'balanced' };
+    const { content } = fixture.render(selection);
+    const writes = content.htmlWrites;
+    const toggle = fixture.register('#blai-deep-clean-batch-help-toggle', 'button');
+    const help = fixture.register('#blai-deep-clean-batch-help', 'small');
+    help.properties.hidden = true;
+    bindDeepCleanEvents();
+    const fire = (type, event = {}) => fixture.handlers.get(type + ':#blai-deep-clean-batch-help-toggle').call(toggle, event);
+    const visible = state => {
+        assert.equal(help.properties.hidden, !state);
+        assert.equal(toggle.getAttribute('aria-expanded'), String(state));
+    };
+    fire('pointerenter', { pointerType: 'touch' });
+    assert.equal(help.properties.hidden, true);
+    fire('pointerenter', { pointerType: 'mouse' });
+    visible(true);
+    fire('pointerleave');
+    visible(false);
+    fire('pointerenter', { pointerType: 'mouse' });
+    fire('click');
+    fire('pointerleave');
+    visible(true);
+    fire('click');
+    visible(false);
+    fire('click');
+    visible(true);
+    assert.notEqual(toggle.getAttribute('data-blai-local-escape'), null);
+    let stopped = false;
+    fire('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+    assert.equal(stopped, true);
+    assert.equal(toggle.getAttribute('data-blai-local-escape'), null);
+    visible(false);
+    fire('click');
+    fire('focusout');
+    visible(false);
+    assert.equal(content.htmlWrites, writes);
+    assert.equal(selection.aiBatchMode, 'balanced');
 });
 
 test('深度清理 uses the same name for the workspace, tour, ruleset and scan action', t => {

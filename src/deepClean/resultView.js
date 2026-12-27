@@ -31,7 +31,7 @@ export function renderDeepCleanScanResult(scanResult = {}) {
     );
     $('#blai-deep-clean-content').removeAttr('data-deep-clean-progress-key').html(`
         <section class="blai-deep-clean-result" aria-label="深度清理扫描结果">
-            <header><h3>扫描完成</h3><p>结果仅描述冻结内容中的当前规则命中；尚未处理或写入。</p></header>
+            <header><h3>扫描完成</h3><p>仅显示本次扫描的规则命中情况，尚未处理或写入</p></header>
             <div class="blai-deep-clean-scan-metrics">
                 ${metrics.map(([label, value]) => `<div><span>${deepCleanSafeHtml(label)}</span><strong>${Number(value) || 0}</strong></div>`).join('')}
             </div>

@@ -10,6 +10,20 @@ const shellCss = readStyle('shell');
 const homeCss = readStyle('home');
 const toolsCss = readStyle('tools');
 
+test('short setting explanations balance their lines and omit terminal full stops', () => {
+    for (const name of ['ai', 'clean', 'tools']) {
+        const panel = page(name);
+        assert.doesNotMatch(panel, /。<\/(?:p|small)>/u, name);
+    }
+    assert.match(readStyle('ai'), /\.blai-ai-settings small\s*\{[^}]*text-wrap:\s*balance/u);
+    assert.match(readStyle('clean'), /\.blai-deep-clean-option small\s*\{[^}]*text-wrap:\s*balance/u);
+    for (const [style, id] of [['ai', 'ai'], ['clean', 'deep-clean']]) {
+        const rule = readStyle(style).split('#blai-' + id + '-sampling-preview {')[1]?.split('}')[0];
+        assert.match(rule, /word-break:\s*keep-all/u);
+    }
+    assert.match(toolsCss, /\.blai-tools-setting-copy p\s*\{[^}]*text-wrap:\s*balance/u);
+});
+
 test('the replacement field is labelled and linked to its mode-specific hint', () => {
     assertControl('blai-modal-sub-rep-label', 'label', { for: 'blai-modal-sub-rep' });
     assertControl('blai-modal-sub-rep', 'textarea', { 'aria-describedby': 'blai-modal-sub-rep-hint' });
