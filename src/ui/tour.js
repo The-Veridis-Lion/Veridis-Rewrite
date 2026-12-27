@@ -1,4 +1,5 @@
-import { showResponsivePage } from './shell.js';
+import { pageTitles, showResponsivePage } from './shell.js';
+import { mainSteps, deepCleanSteps } from './tourContent.js';
 import { safeHtml as escapeHtml } from './html.js';
 import { getAppContext } from '../host/appContext.js';
 import { extensionName } from '../settings/defaults.js';
@@ -34,28 +35,6 @@ function activeNavigationTarget() {
         : document.querySelector('#blai-purifier-popup .rail');
 }
 
-function toolsPageTourTarget() {
-    return isPhone()
-        ? document.querySelector('#blai-purifier-popup .bottom-nav [data-page-target="tools"]')
-        : document.querySelector('#blai-purifier-popup .rail [data-page-target="tools"]');
-}
-
-function currentRulesetTourTarget() {
-    return document.querySelector('#blai-preset-select')?.closest('.blai-home-dataset-row');
-}
-
-function ruleToolsTourTarget() {
-    return document.querySelector('#blai-open-new-rule-btn')?.closest('.blai-home-toolbar');
-}
-
-function deepCleanLaunchTourTarget() {
-    return document.querySelector('#blai-deep-clean-btn')?.closest('.blai-clean-danger-content');
-}
-
-function deepCleanOptionTourTarget(name) {
-    return document.querySelector(`[data-deep-clean-option="${name}"]`)?.closest('.blai-deep-clean-option');
-}
-
 function createThemedTourLayer() {
     const theme = document.getElementById('blai-purifier-popup')?.getAttribute('data-theme');
     if (!['auto', 'light', 'dark'].includes(theme)) {
@@ -81,6 +60,7 @@ function tourError(operation, error) {
     } catch (themeError) {
         throw new Error(`${operation}，且无法显示错误信息：${themeError.message}`);
     }
+    activeTour = { phase: 'error', launcher };
     layer.innerHTML = `<section class="blai-tour-card blai-modal-card blai-tour-centered" role="alertdialog" aria-modal="true" aria-labelledby="blai-tour-error-title"><p class="blai-tour-kicker">导览无法继续</p><h2 id="blai-tour-error-title">${escapeHtml(operation)}</h2><p>${escapeHtml(error instanceof Error ? error.message : error)}</p><div class="blai-tour-actions"><button type="button" data-tour-action="close-error">关闭</button></div></section>`;
     layer.querySelector('button')?.focus();
     layer.addEventListener('click', (event) => {
@@ -90,49 +70,88 @@ function tourError(operation, error) {
 }
 
 function requiredTarget(step) {
-    if (step.previewTarget) return document.querySelector(step.previewTarget);
-    const target = typeof step.target === 'function' ? step.target() : document.querySelector(step.target);
+    const target = step.target === 'navigation' ? activeNavigationTarget() : document.querySelector(step.target);
     if (!target) throw new Error(`无法定位「${step.title}」所需的界面目标。`);
-    return target;
+    return step.group ? target.closest(step.group) || target : target;
 }
 
-const mainSteps = [
-    { title: 'AI八股智能替换 的四个区域', badge: '基础', body: '在「规则」管理规则集，在「AI 配置」配置模型和生成参数。「净化」管理标签范围和深度清理，「设置」提供绑定、诊断和第三方集成。', target: activeNavigationTarget },
-    { page: 'overview', title: '当前规则集', badge: '基础', body: '这里显示当前查看和使用的净化规则集。\n\n新安装默认启用内置「默认规则集」；它不能删除或重命名，部分风格规则默认关闭，可按需启用。', target: currentRulesetTourTarget },
-    { page: 'overview', title: '导入规则集', badge: '基础', body: '导入规则集会带入规则和提示词，你的 API 预设和生成参数保持不变。', target: '#blai-preset-import' },
-    { page: 'overview', title: '编辑规则', badge: '基础', body: '点「新建规则组」添加规则。点组名或开关可启停整组，点条数展开规则。编辑后依次点「应用到规则组」「应用规则组」。\n\n规则和规则集提示词的修改立即生效。未保存时点「更新规则集」保留修改，或点「另存为」保存副本。「批量管理」可同时操作多组。', target: ruleToolsTourTarget },
-    { page: 'ai', title: 'AI 配置', badge: '按需', body: '在「API 连接」选择供应商并填写密钥，刷新模型列表或手填模型 ID。自定义连接还需填写 Base URL。主动测试连接会发送内置示例，可能产生费用。', target: '#blai-ai-connection-title' },
-    { page: 'ai', title: '生成参数', badge: '高级', body: '当前配置自动保存。如需将修改写入已选的 API 预设，点击「更新预设」。切换规则集不会改变这些参数。', target: '#blai-ai-generation-section' },
-    { page: 'clean', title: '标签净化范围', badge: '可选', body: '「跳过标签内」保护所选标签的内容。「仅处理标签内」只净化这些内容。两种模式共用标签列表。\n\n没有启用标签时，前者不限制范围，后者不会净化。在「日常 AI 改写」设置启用、自动触发和正文范围。默认只改写 <content> 内的命中片段，也可选择整条消息。点击「检查最近回复的净化范围」可在本地查看哪些标签和规则生效。', target: '#blai-clean-scope-title' },
-    { page: 'clean', title: '深度清理', badge: '高级', body: '批量处理已有的聊天分支、角色卡、用户人设、世界书和关联数据。选择范围和扫描不会修改内容，确认直接应用后会按批保存。\n\n第一次打开深度清理时会显示独立导览。', target: deepCleanLaunchTourTarget },
-    { page: 'tools', title: '设置', badge: '按需', body: '规则集依次按角色绑定、酒馆对话补全预设绑定、全局默认自动切换。切换不影响 AI 连接和模型。\n\n在这里还可以显示 AI 改写按钮、调整字号和开启 Shujuku 自动净化。本页设置自动保存，规则集和 API 预设需单独保存。', target: toolsPageTourTarget },
-    { page: 'tools', title: '改动明细保留数量', badge: '按需', body: '默认保留最近 3 条可追踪回复的明细。点消息旁的「改动明细」查看差异，符合条件时可撤回净化。\n\n调小会清理范围外的历史明细，调大无法恢复。此设置不改变净化范围或 AI 读取的上下文。', target: 'label[for="blai-diff-limit-input"]' },
-    { page: 'tools', title: '诊断中心', badge: '排查问题', body: '一个入口集中查看运行日志、AI 请求记录和深度清理记录。\n\n「AI 请求记录」可切换普通改写和深度清理，分别查看、导出或清除最近的通信。导出文件可能包含私人内容，请谨慎分享。', target: '.blai-tools-diagnostics-section' },
-    { title: 'AI八股智能替换 界面导览完成', body: '「规则」管理规则集\n「AI 配置」配置模型和生成参数\n「净化」管理标签范围和深度清理\n「设置」管理绑定、诊断和第三方集成', centered: true, finish: '完成导览' },
-];
+const routes = ['overview', 'ai', 'clean', 'tools'];
+const icons = ['list-check', 'microchip', 'filter', 'sliders'];
 
-const deepCleanSteps = [
-    { title: '深度清理的两种处理路径', body: '深度清理可以全部在本地处理，也可以使用 AI 改写并逐批审核。', centered: true, extra: '<div class="blai-tour-paths"><div><strong>程序处理</strong><span>基础净化规则集 → 仅程序 → 直接应用 → 扫描确认 → 处理并保存</span><small>程序规则和 AI 改写规则都在本地处理。确认后按批保存，不经过审核。</small></div><div><strong>程序 + AI</strong><span>创作类规则集 → 程序 + AI → 扫描 → 处理 → 对照编辑 → 保存预览 → 保存本批修改</span><small>程序处理后按需调用 AI。可在「对照编辑」中选择要保留的文字或手动修改。</small></div></div>' },
-    { title: '选择资源', body: '在角色、聊天分支、User 设定和世界书中分别勾选。勾选角色不会自动选中聊天分支、人设或外部世界书。\n\n角色内嵌世界书随角色处理，Shujuku 随聊天分支处理。开始扫描前请核对各类数量。', target: '.blai-deep-clean-resource-tabs' },
-    { title: '深度清理规则集', body: '运行设置只用于本次清理，不会修改日常净化配置。深度清理使用所选规则集已保存的规则和提示词。切换规则集会保留本次选择的档位和 AI 生成参数。\n\n选择「程序 + AI」后，单次 AI 请求规模默认为「稳定」。选「跟随 AI 配置」时，目标数上限取自「AI 配置 → 请求设置 → 单次改写目标上限」。', target: () => deepCleanOptionTourTarget('presetName') },
-    { title: '处理模式与应用方式', body: '「仅程序」不会调用 AI。命中 AI 改写规则时，使用「程序回退候选」在本地替换。\n\n「直接应用」在扫描确认后按批保存，建议先备份。「批改后应用」可逐批审核再保存。\n\n「程序 + AI」按需调用 AI，逐批审核后保存。「聊天消息改写范围」默认选「仅正文标签内」。没有固定正文标签时，可选「整条消息」，标签外的内容也可能作为上下文发给 AI。', target: () => deepCleanOptionTourTarget('processingMode') },
-    { title: '扫描', body: '点击「开始深度清理」后，先在本地扫描，不会调用 AI 或写入内容。\n\n扫描结果按内容项统计。点问号查看统计说明，展开「规则命中明细」查看两类规则各命中了多少次。\n\n请留意删除风险。「程序回退候选」为空时，本地替换会删除命中的文字。AI 改写失败或内容超限时也可能触发回退。\n\n若有消息缺少正文标签，可点「返回调整范围」，保留资源选择并重新扫描。', target: '#blai-deep-clean-scan' },
-    { title: '内容审核', body: '「对照编辑」默认采用净化结果。点击划线文字可改选，也能直接编辑选中的文字和未改动的正文。\n\n「原始内容」和「净化结果」展示处理前后的全文。「保存预览」包含你的选择和修改。切换视图不会保存。\n\n要整项保留原文或重新采用净化结果，请在「对照编辑」中操作。手机上先点「更多操作」。\n\n「上一个」「下一个」只翻页。「保存本批修改」会处理本批所有修改，有未查看项时需再次确认。', preview: 'review', centered: true, finish: '完成深度清理导览' },
-];
+function rowList(rows, navigation = false) {
+    return '<dl class="blai-tour-rows">' + rows.map(([label, value], i) => {
+        const icon = navigation ? `<i aria-hidden="true" class="fas fa-${icons[i]}"></i>` : '';
+        return `<div><dt>${icon}${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+    }).join('') + '</dl>';
+}
 
-function previewHtml(kind) {
-    if (kind !== 'review') return '';
-    return `<div class="blai-tour-preview blai-tour-review-preview"><p class="blai-tour-preview-label">教学示例 · 不会读取或修改你的内容</p><div class="blai-tour-review-surface"><div class="blai-tour-review-main"><section class="blai-tour-review-area"><header class="blai-tour-review-head"><div><p>当前审核</p><strong>教学内容项 · 角色卡</strong></div><nav class="blai-tour-review-tabs" aria-label="教学示例审核视图"><span class="is-active">对照编辑</span><span>原始内容</span><span>净化结果</span><span>保存预览</span></nav></header><div class="blai-tour-review-document">她看向门口<del class="is-old">，停顿了一下</del><ins class="is-new">，随后移开视线</ins>。</div></section><aside class="blai-tour-review-lookahead"><strong>下一批</strong><span>正在准备……</span></aside></div><nav class="blai-tour-review-navigation"><span>上一个</span><strong>当前项 3 / 18</strong><span>下一个</span></nav><footer class="blai-tour-review-apply"><span>已查看 3 项 · <strong>未查看 15 项</strong></span><b>保存本批修改（18 项）</b></footer></div></div>`;
+const reviewExamples = {
+    review: ['对照编辑', '她<del>缓缓地</del><ins>轻轻</ins>推开了门。', '划线部分不保留。此示例另有一处手动修改'],
+    original: ['原始内容', '她缓缓地推开了门。', '仅查看原文，切换到这里不会恢复原文'],
+    cleaned: ['改写结果', '她推开了门。', '插件生成的结果，尚未加入手动修改'],
+    final: ['保存预览', '她轻轻推开了门。', '此处包含手动补上的「轻轻」'],
+};
+
+function reviewPreview(selected = 'review') {
+    const buttons = Object.entries(reviewExamples).map(([id, [label]]) =>
+        `<button type="button" data-tour-action="demo-${id}" aria-pressed="${id === selected}">${label}</button>`).join('');
+    const [, line, hint] = reviewExamples[selected];
+    return `<div class="blai-tour-preview">
+        <p class="blai-tour-preview-label">教学示例 · 可切换视图，不会保存</p>
+        <div class="blai-tour-review-tabs" role="group" aria-label="教学示例审核视图">${buttons}</div>
+        <div aria-live="polite"><p class="blai-tour-line">${line}</p><small>${hint}</small></div>
+    </div>`;
 }
 
 function cardHtml(step, index, total) {
-    const description = step.body.split('\n').map((line) => line ? `<p>${escapeHtml(line)}</p>` : '').join('');
-    return `<section class="blai-tour-card blai-modal-card ${step.centered || step.preview ? 'blai-tour-centered' : ''}" role="dialog" aria-modal="true" aria-labelledby="blai-tour-title"><div class="blai-tour-card-head"><span>步骤 ${index + 1} / ${total}</span>${step.badge ? `<b>${escapeHtml(step.badge)}</b>` : ''}</div><h2 id="blai-tour-title">${escapeHtml(step.title)}</h2><div class="blai-tour-copy">${description}</div>${step.extra || ''}${step.preview ? previewHtml(step.preview) : ''}<div class="blai-tour-actions"><button type="button" data-tour-action="previous" ${index === 0 ? 'disabled' : ''}>上一步</button>${step.finish ? `<button type="button" class="blai-tour-primary" data-tour-action="finish">${escapeHtml(step.finish)}</button>` : `<button type="button" class="blai-tour-primary" data-tour-action="next">下一步</button>`}<button type="button" data-tour-action="skip" aria-label="跳过并关闭导览">跳过</button></div></section>`;
+    const last = index + 1 === total;
+    const description = [step.body, step.hint?.()].filter(Boolean).join('\n').split('\n')
+        .map(line => line ? `<p>${escapeHtml(line)}</p>` : '').join('');
+    const finish = activeTour.kind === 'deep-clean' ? '完成深度清理导览' : '完成导览';
+    const canJump = last && activeTour.kind === 'main' && !step.page;
+    return `<section class="blai-tour-card blai-modal-card ${step.target ? '' : 'blai-tour-centered'}" role="dialog" aria-modal="true" aria-labelledby="blai-tour-title">
+        <div class="blai-tour-card-head"><span>步骤 ${index + 1} / ${total}</span><b>${pageTitles[step.page] || (activeTour.kind === 'deep-clean' ? '深度清理' : '使用导览')}</b></div>
+        <h2 id="blai-tour-title">${escapeHtml(step.title)}</h2>
+        <div class="blai-tour-copy">
+            ${step.rows ? rowList(step.rows, step.target === 'navigation') : ''}
+            ${description}
+            ${step.risk ? `<p class="blai-tour-risk"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> ${escapeHtml(step.risk)}</p>` : ''}
+            ${step.example ? `<div class="blai-tour-preview"><p class="blai-tour-preview-label">教学示例 · 仅供参考</p>${rowList(step.example)}</div>` : ''}
+            ${step.review ? reviewPreview() : ''}
+        </div>
+        <div class="blai-tour-actions">
+            ${index ? '<button type="button" data-tour-action="previous">上一步</button>' : ''}
+            ${canJump ? '<button type="button" data-tour-action="go-ai">前往 AI 配置</button>' : ''}
+            ${last ? `<button type="button" class="blai-tour-primary" data-tour-action="finish">${finish}</button>`
+        : '<button type="button" class="blai-tour-primary" data-tour-action="next">下一步</button><button type="button" data-tour-action="skip" aria-label="跳过并关闭导览">跳过</button>'}
+        </div>
+    </section>`;
 }
 
 function welcomeHtml(kind) {
-    const deepClean = kind === 'deep-clean';
-    return `<section class="blai-tour-card blai-modal-card blai-tour-centered" role="dialog" aria-modal="true" aria-labelledby="blai-tour-welcome-title"><p class="blai-tour-kicker">${deepClean ? '深度清理导览' : 'AI八股智能替换 导览'}</p><h2 id="blai-tour-welcome-title">第一次使用 ${deepClean ? '深度清理' : 'AI八股智能替换'}？</h2><div class="blai-tour-copy"><p>${deepClean ? '深度清理用于批量处理已有内容，包含程序处理、AI 改写和人工审查等处理路径。' : '导览说明 AI八股智能替换 的主要界面区域与相关设置。'}</p>${deepClean ? '<p>导览覆盖扫描和审查界面，不会运行深度清理或修改内容。</p>' : ''}</div><div class="blai-tour-actions"><button type="button" class="blai-tour-primary" data-tour-action="start">开始导览</button><button type="button" data-tour-action="direct">直接使用</button></div></section>`;
+    const deep = kind === 'deep-clean';
+    const body = deep ? '批量改写已有内容。导览只展示示例，不会启动扫描或保存修改。使用前请先备份'
+        : '处理重复用词、常见套话和不自然的表达。首次安装已启用默认规则集，无需配置 AI 即可使用程序替换';
+    return `<section class="blai-tour-card blai-modal-card blai-tour-centered" role="dialog" aria-modal="true" aria-labelledby="blai-tour-welcome-title">
+        <h2 id="blai-tour-welcome-title">${deep ? '深度清理导览' : '欢迎使用 AI八股智能替换'}</h2>
+        <div class="blai-tour-copy"><p>${body}</p></div>
+        <div class="blai-tour-actions"><button type="button" class="blai-tour-primary" data-tour-action="start">开始导览</button><button type="button" data-tour-action="direct">直接使用</button></div>
+    </section>`;
+}
+
+function showTourMenu(launcher) {
+    closeGuidedTour({ restore: false });
+    activeTour = { kind: 'main', phase: 'menu', launcher };
+    const layer = createThemedTourLayer();
+    const buttons = routes.map((route, i) => `<button type="button" data-tour-action="${route}"><i class="fas fa-${icons[i]}" aria-hidden="true"></i> ${pageTitles[route]}</button>`).join('');
+    layer.innerHTML = `<section class="blai-tour-card blai-modal-card blai-tour-centered" role="dialog" aria-modal="true" aria-labelledby="blai-tour-menu-title">
+        <h2 id="blai-tour-menu-title">选择导览</h2>
+        <div class="blai-tour-copy blai-tour-menu"><button class="blai-tour-primary" type="button" data-tour-action="all">完整导览</button>${buttons}</div>
+        <div class="blai-tour-actions"><button type="button" data-tour-action="skip">关闭</button></div>
+    </section>`;
+    layer.addEventListener('click', onTourClick);
+    document.addEventListener('keydown', onTourKeydown, true);
+    layer.querySelector('button')?.focus();
 }
 
 function removeLayer() {
@@ -162,8 +181,7 @@ function activeMainTourTarget(step) {
     const target = requiredTarget(step);
     if (activeTour?.kind !== 'main' || !step.page) return target;
     const activePage = document.querySelector('#blai-purifier-popup .page-panel.active');
-    const persistentSurface = target.closest('#blai-purifier-popup .bottom-nav, #blai-purifier-popup .blai-global-header, #blai-purifier-popup .rail');
-    if (target.closest('#blai-purifier-popup .page-panel') !== activePage && !persistentSurface) {
+    if (target.closest('#blai-purifier-popup .page-panel') !== activePage) {
         throw new Error(`「${step.title}」未定位到当前页面中的目标。`);
     }
     return target;
@@ -180,29 +198,25 @@ function phoneTourScrollOwner(target) {
     return null;
 }
 
-function scrollPhoneTourTargetIntoView(target, card) {
-    const scrollOwner = phoneTourScrollOwner(target);
-    if (!scrollOwner) return;
-    const targetRect = target.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const ownerRect = scrollOwner.getBoundingClientRect();
-    const padding = 12;
-    let visibleTop = ownerRect.top + padding;
-    let visibleBottom = Math.min(ownerRect.bottom - padding, cardRect.top - padding);
-    if (visibleBottom <= visibleTop) {
-        visibleTop = Math.max(ownerRect.top + padding, cardRect.bottom + padding);
-        visibleBottom = ownerRect.bottom - padding;
-    }
-    if (visibleBottom <= visibleTop) return;
-    const visibleHeight = visibleBottom - visibleTop;
-    const delta = targetRect.height > visibleHeight
-        ? (targetRect.bottom <= visibleTop || targetRect.top >= visibleBottom
-            ? targetRect.top - visibleTop
-            : 0)
-        : (targetRect.top < visibleTop
-            ? targetRect.top - visibleTop
-            : (targetRect.bottom > visibleBottom ? targetRect.bottom - visibleBottom : 0));
-    if (delta) scrollOwner.scrollTop += delta;
+function targetBounds(target, step) {
+    const rect = target.getBoundingClientRect();
+    // The master switch and automatic trigger are adjacent rows, outside the warning area.
+    const end = step.through && document.getElementById(step.through)?.closest('.blai-ai-setting-row');
+    if (!end) return rect;
+    const bottom = end.getBoundingClientRect().bottom;
+    return { left: rect.left, right: rect.right, top: rect.top, bottom, width: rect.width, height: bottom - rect.top };
+}
+
+function scrollPhoneTourTargetIntoView(target, step) {
+    const owner = phoneTourScrollOwner(target);
+    if (!owner) return;
+    const rect = targetBounds(target, step);
+    const bounds = owner.getBoundingClientRect();
+    // Align to the nearer edge before measuring the card. Its old position may belong to a different step.
+    const top = bounds.top + 10;
+    const bottom = bounds.bottom - 10;
+    const alignTop = rect.top + rect.bottom < top + bottom;
+    owner.scrollTop += alignTop ? rect.top - top : rect.bottom - bottom;
 }
 
 function clamp(value, minimum, maximum) {
@@ -250,7 +264,10 @@ export function calculateTourPopoverPlacement(targetRect, popoverRect, viewport,
         .map((side) => popoverCandidate(side, exclusion, popover, viewport, viewportMargin));
     const placement = candidates.find((candidate) => candidate.fits);
     if (placement) return { ...placement, constrained: false };
-    const fallback = candidates.reduce((best, candidate) => candidate.primarySpace > best.primarySpace ? candidate : best);
+    // A narrow horizontal gutter cannot fit the controls. Prefer a scrollable card above or below.
+    const usable = candidates.filter(({ side, primarySpace }) =>
+        side === 'top' || side === 'bottom' || primarySpace >= Math.min(260, popover.width));
+    const fallback = usable.reduce((best, candidate) => candidate.primarySpace > best.primarySpace ? candidate : best);
     return {
         ...fallback,
         constrained: true,
@@ -292,16 +309,19 @@ function positionActiveTour() {
     const card = layer?.querySelector('.blai-tour-card');
     const step = activeTour.steps[activeTour.index];
     if (!layer || !card) return;
-    const target = step.previewTarget ? requiredTarget(step) : (!step.centered && !step.preview ? activeMainTourTarget(step) : null);
-    if (!target) return;
-    if (isPhone()) scrollPhoneTourTargetIntoView(target, card);
-    const rect = target.getBoundingClientRect();
+    if (!step.target) return;
+    const target = activeMainTourTarget(step);
+    if (isPhone()) scrollPhoneTourTargetIntoView(target, step);
+    else target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const rect = targetBounds(target, step);
     const pad = 8;
     const spotlight = layer.querySelector('.blai-tour-spotlight');
-    spotlight.style.left = `${Math.max(0, rect.left - pad)}px`;
-    spotlight.style.top = `${Math.max(0, rect.top - pad)}px`;
-    spotlight.style.width = `${Math.min(window.innerWidth, rect.width + pad * 2)}px`;
-    spotlight.style.height = `${Math.min(window.innerHeight, rect.height + pad * 2)}px`;
+    const left = Math.max(0, rect.left - pad);
+    const top = Math.max(0, rect.top - pad);
+    spotlight.style.left = `${left}px`;
+    spotlight.style.top = `${top}px`;
+    spotlight.style.width = `${Math.max(0, Math.min(window.innerWidth, rect.right + pad) - left)}px`;
+    spotlight.style.height = `${Math.max(0, Math.min(window.innerHeight, rect.bottom + pad) - top)}px`;
     positionTourPopover(card, rect);
 }
 
@@ -311,17 +331,15 @@ function renderActiveTourStep() {
     if (step.page) showResponsivePage(step.page);
     const layer = document.getElementById('blai-tour-layer');
     layer.innerHTML = '<div class="blai-tour-spotlight" aria-hidden="true"></div>' + cardHtml(step, index, steps.length);
-    const target = step.previewTarget ? requiredTarget(step) : (!step.centered && !step.preview ? activeMainTourTarget(step) : null);
-    layer.classList.toggle('blai-tour-has-spotlight', Boolean(target));
-    if (target && !isPhone()) target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    layer.classList.toggle('blai-tour-has-spotlight', Boolean(step.target));
     positionActiveTour();
-    layer.querySelector('[data-tour-action="next"], [data-tour-action="finish"], [data-tour-action="previous"]:not(:disabled)')?.focus();
-    return target;
+    layer.querySelector('.blai-tour-primary')?.focus({ preventScroll: true });
 }
 
-function startTour(kind, launcher, firstUse) {
-    removeLayer();
-    const steps = kind === 'main' ? mainSteps : deepCleanSteps;
+function startTour(kind, launcher, firstUse, route = 'all') {
+    closeGuidedTour({ restore: false });
+    const steps = kind === 'deep-clean' ? deepCleanSteps
+        : route === 'all' ? mainSteps : mainSteps.filter(step => step.page === route);
     activeTour = {
         kind,
         steps,
@@ -340,7 +358,10 @@ function startTour(kind, launcher, firstUse) {
 }
 
 function finishOrSkip() {
-    if (activeTour?.firstUse) markGuidedTourSeen(activeTour.kind);
+    if (activeTour?.firstUse) {
+        markGuidedTourSeen(activeTour.kind);
+        if (activeTour.kind === 'main') showResponsivePage('overview');
+    }
     closeGuidedTour();
 }
 
@@ -371,6 +392,24 @@ function onTourKeydown(event) {
 function onTourClick(event) {
     const action = event.target.closest('[data-tour-action]')?.getAttribute('data-tour-action');
     try {
+        if (activeTour.phase === 'menu' && (action === 'all' || routes.includes(action))) {
+            startTour('main', activeTour.launcher, false, action);
+            return;
+        }
+        if (action?.startsWith('demo-') && activeTour.steps?.[activeTour.index]?.review) {
+            const selected = action.slice(5);
+            if (!Object.hasOwn(reviewExamples, selected)) return;
+            const layer = document.getElementById('blai-tour-layer');
+            const preview = layer.querySelector('.blai-tour-preview');
+            preview.outerHTML = reviewPreview(selected);
+            layer.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+            return;
+        }
+        if (action === 'go-ai') {
+            finishOrSkip();
+            showResponsivePage('ai');
+            return;
+        }
         if (action === 'previous' && activeTour.index > 0) { activeTour.index -= 1; renderActiveTourStep(); return; }
         if (action === 'next') { activeTour.index += 1; renderActiveTourStep(); return; }
         if (action === 'start') { startTour(activeTour.kind, activeTour.launcher, true); return; }
@@ -411,7 +450,7 @@ export function offerDeepCleanTourFirstUse() {
 
 export function bindTourEvents() {
     $(document).off('click', '#blai-tour-help').on('click', '#blai-tour-help', function() {
-        try { startTour('main', this, false); } catch (error) { tourError('AI八股智能替换 界面导览无法开始', error); }
+        try { showTourMenu(this); } catch (error) { tourError('AI八股智能替换 界面导览无法开始', error); }
     });
     $(document).off('click', '#blai-deep-clean-tour-help').on('click', '#blai-deep-clean-tour-help', function() {
         try { startTour('deep-clean', this, false); } catch (error) { tourError('深度清理导览无法开始', error); }
