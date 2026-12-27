@@ -130,6 +130,58 @@ test('a new run resets the batch mode and freezes only the manual choice for thi
     assert.equal(Object.hasOwn(settings.aiRewrite, 'aiBatchMode'), false);
 });
 
+test('scan counts each matching item once, keeps raw hits and warns only about eligible empty fallbacks', async t => {
+    const input = { processingMode: 'program', preset: { rules: [{ subRules: [
+        { targets: ['甲'], replacements: ['丙'] },
+        { targets: ['乙'], rewriteMode: 'ai', replacements: [] },
+        { targets: ['丁'], rewriteMode: 'ai', replacements: ['戊', '己'] },
+    ] }] } };
+    const message = { kind: 'assistant-swipe', programEligible: true, aiEligible: true };
+    const originalText = '乙<content>甲甲乙乙乙丁</content>'.padEnd(1000, '。');
+    const items = [{ ...message, originalText }, { ...message, originalText: '乙<content>无</content>' }];
+    const random = t.mock.method(Math, 'random', () => 0);
+    for (const processingMode of ['program', 'program-ai']) {
+        const scan = await scanDeepCleanContentItems({ ...input, processingMode }, items);
+        assert.equal(scan.scannedItemCount, 2);
+        assert.deepEqual(scan.affectedItemIndexes, [0]);
+        assert.equal(scan.affectedItemCount, 1);
+        assert.equal(scan.affectedByType.Message, 1);
+        assert.equal(scan.pendingCharacterCount, 1000);
+        assert.equal(scan.programHitCount, 2);
+        assert.equal(scan.aiHitCount, 4);
+        assert.equal(scan.emptyFallbackHitCount, 3);
+        assert.equal(random.mock.callCount(), 0);
+    }
+    const scan = await scanDeepCleanContentItems(input, items);
+    assert.deepEqual(processDeepCleanProgramCandidates(input, items, scan), [
+        { itemIndex: 0, programCandidate: originalText.replace('甲甲乙乙乙丁', '丙丙戊') },
+    ]);
+    assert.equal(random.mock.callCount(), 1);
+});
+
+test('empty fallback warnings exclude protected, ineligible, disabled and out-of-scope matches', async () => {
+    const preset = { rules: [{ subRules: [
+        { targets: ['A'], rewriteMode: 'ai' },
+        { targets: ['B'], rewriteMode: 'ai', replacements: [''] },
+        { targets: ['C'], rewriteMode: 'ai', replacements: ['ok', ''] },
+        { targets: ['D'], rewriteMode: 'ai', enabled: false },
+        { targets: ['E'], replacements: [] },
+        { targets: ['F'], rewriteMode: 'ai', replacements: ['ok'] },
+    ] }] };
+    const item = { kind: 'user-message', originalText: '<content>ABC</content>', programEligible: true, aiEligible: true };
+    for (const processingMode of ['program', 'program-ai']) {
+        const input = { processingMode, preset };
+        const safe = await scanDeepCleanContentItems(input, [
+            { ...item, protectionReason: 'ejs' },
+            { ...item, protectionReason: 'mvu' },
+            { ...item, programEligible: processingMode !== 'program', aiEligible: processingMode !== 'program-ai' },
+            { ...item, originalText: 'ABC<content>DEF</content>' },
+        ]);
+        assert.equal(safe.emptyFallbackHitCount, 0);
+        assert.equal((await scanDeepCleanContentItems(input, [item])).emptyFallbackHitCount, 3);
+    }
+});
+
 const scopeRules = [{ subRules: [{ targets: ['X'], replacements: ['Y'], rewriteMode: 'ai' }] }];
 
 test('switching back to program mode cannot widen local AI fallback matching or change the XML setting', async t => {

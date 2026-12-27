@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate as settle } from 'node:timers/promises';
 import { planDeepCleanAiRequests, renderDeepCleanAiRequest } from '../src/deepClean/aiPlanning.js';
+import { scanDeepCleanContentItems } from '../src/deepClean/scan.js';
+import { planDeepCleanBatch, processDeepCleanBatch } from '../src/deepClean/batches.js';
 import { executeDeepCleanAiRequests, resolveDeepCleanFinalProposedText } from '../src/deepClean/aiProcessing.js';
 import {
     getDeepCleanReviewItemIndexes, resolveDeepCleanReviewedText, selectDeepCleanReviewBlock, setDeepCleanReviewCurrentItem,
@@ -26,6 +28,30 @@ function recoveryRun(sources, maxRetries = 2) {
     run.aiRequestPlan = planDeepCleanAiRequests(run);
     return run;
 }
+
+test('an empty fallback scan warning leaves AI successes intact and deletion applies only on failure or oversize', async t => {
+    installFakeHost({ t });
+    let calls = 0;
+    t.after(installTavernHelper(async () => {
+        calls++;
+        return '{"item-0-hit-1":"成功。"}';
+    }));
+    const large = '丙X。'.padEnd(50_000, 'a');
+    const { input, contentItems } = planningRun(['甲X。', '乙X。', large]);
+    input.aiConnection = aiConnection({ maxRetries: 0 });
+    input.preset.rules = [{ subRules: [{ targets: ['X'], rewriteMode: 'ai', replacements: [] }] }];
+    const scanResult = await scanDeepCleanContentItems(input, contentItems);
+    assert.equal(scanResult.emptyFallbackHitCount, 3);
+    assert.equal(calls, 0);
+    const run = { input, contentItems, scanResult };
+    const { processedRun } = await processDeepCleanBatch(run, planDeepCleanBatch(run, 0), { shouldStop: () => false });
+    assert.equal(calls, 1);
+    assert.deepEqual(processedRun.aiFailedItemIndexes, [1]);
+    assert.deepEqual(processedRun.aiRequestPlan.oversizedItemIndexes, [2]);
+    assert.equal(resolveDeepCleanFinalProposedText(processedRun, 0), '成功。');
+    assert.equal(resolveDeepCleanFinalProposedText(processedRun, 1), '乙。');
+    assert.equal(resolveDeepCleanFinalProposedText(processedRun, 2), large.replace('X', ''));
+});
 
 test('one recovery per failed group, two extra calls across all batches of the same frozen input', async t => {
     installFakeHost({ t });

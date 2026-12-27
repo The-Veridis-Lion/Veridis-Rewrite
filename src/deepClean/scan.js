@@ -70,6 +70,7 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
     const affectedItemIndexes = [];
     let programHitCount = 0;
     let aiHitCount = 0;
+    let emptyFallbackHitCount = 0;
     let missingBodyCount = 0;
     const checkBodies = input.processingMode === 'program-ai' && resolveDeepCleanMessageScope(input) === 'body';
     const countMissingBody = (segments, source) => {
@@ -92,13 +93,21 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
                 || (input.processingMode === 'program-ai' && item?.aiEligible === true);
             // Reuse the matcher's parsed scope. Zero rule hits alone do not imply a missing tag.
             const checkBody = checkBodies && isMessage(item) && !item.protectionReason;
-            const aiHits = scanAiRules
-                ? collectDeepCleanAiMatches(input, item, compiledSemantics, settings, checkBody ? countMissingBody : undefined).length
-                : 0;
-            const affected = programHits > 0 || aiHits > 0;
+            const aiMatches = scanAiRules
+                ? collectDeepCleanAiMatches(input, item, compiledSemantics, settings, checkBody ? countMissingBody : undefined)
+                : [];
+            // Count raw hits at risk, not predicted deletions. Never draw a random candidate during scan.
+            if (!item?.protectionReason) {
+                for (const { replacements } of aiMatches) {
+                    if (!replacements?.length || replacements.some(value => value == null || value === '')) {
+                        emptyFallbackHitCount++;
+                    }
+                }
+            }
+            const affected = programHits > 0 || aiMatches.length > 0;
 
             programHitCount += programHits;
-            aiHitCount += aiHits;
+            aiHitCount += aiMatches.length;
             if (affected) {
                 affectedItemIndexes.push(itemIndex);
                 affectedByType[categoryForItem(item)]++;
@@ -118,6 +127,7 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
         affectedItemCount: affectedItemIndexes.length,
         programHitCount,
         aiHitCount,
+        emptyFallbackHitCount,
         missingBodyCount,
         pendingCharacterCount,
         affectedByType,
