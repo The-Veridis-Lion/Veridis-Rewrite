@@ -24,9 +24,9 @@ function resolveNativeAnchors(swipeBlock) {
     return horizontal && vertical ? { horizontal, vertical } : null;
 }
 
-function syncBottomOffset(button, anchors) {
+function syncBottomOffset(button, anchors, messageNode) {
     const apply = () => {
-        if (button.isConnected === false || !anchors) return;
+        if (button.isConnected === false || button.parentElement !== messageNode) return;
         const buttonRect = button.getBoundingClientRect();
         const horizontal = anchors.horizontal.getBoundingClientRect();
         const vertical = anchors.vertical.getBoundingClientRect();
@@ -52,34 +52,38 @@ function createBottomButton(index) {
     return button;
 }
 
-export function placeBottomDiffButton({
-    messageNode, contentBlock, swipeBlock, index, shouldShow, showBottomButton, existingBottom, row,
-}) {
-    if (!shouldShow || !showBottomButton) {
+export function placeBottomDiffButton({ messageNode, index, shouldShow, showBottomButton }) {
+    const swipeBlock = messageNode.querySelector('.swipeRightBlock');
+    const existingBottom = messageNode.querySelector('.blai-diff-btn-bottom');
+    const row = messageNode.querySelector('.blai-diff-bottom-row');
+    if (!swipeBlock || !shouldShow || !showBottomButton) {
         existingBottom?.remove();
-        if (row && !row.querySelector('.blai-diff-btn-bottom')) row.remove();
+        row?.remove();
         return;
     }
 
     const anchors = resolveNativeAnchors(swipeBlock);
-    if (anchors) {
+    // Swipe and .mes_block can be siblings in a horizontal flex root. Only the
+    // content column can host a full-width row without shrinking the message.
+    const contentBlock = !anchors && messageNode.querySelector(':scope > .mes_block');
+    let target = messageNode;
+    if (contentBlock) {
+        target = row || document.createElement('div');
+        target.className = 'blai-diff-bottom-row blai-diff-bottom-row--standalone';
+        if (target.parentElement !== contentBlock) contentBlock.appendChild(target);
+    } else {
         row?.remove();
-        const button = existingBottom || createBottomButton(index);
-        if (button.parentElement !== messageNode) messageNode.appendChild(button);
-        button.setAttribute('data-index', String(index));
-        syncBottomOffset(button, anchors);
-        return;
     }
 
-    const standaloneRow = row || document.createElement('div');
-    standaloneRow.className = 'blai-diff-bottom-row blai-diff-bottom-row--standalone';
-    if (!standaloneRow.parentElement) contentBlock.appendChild(standaloneRow);
-    else if (standaloneRow.isConnected === false) contentBlock.appendChild(standaloneRow);
     const button = existingBottom || createBottomButton(index);
-    if (button.parentElement !== standaloneRow) standaloneRow.appendChild(button);
+    if (button.parentElement !== target) target.appendChild(button);
     button.setAttribute('data-index', String(index));
-    button.style.removeProperty('--blai-diff-swipe-offset');
-    button.style.removeProperty('--blai-diff-bottom-offset');
+    if (anchors) {
+        syncBottomOffset(button, anchors, messageNode);
+    } else {
+        button.style.removeProperty('--blai-diff-swipe-offset');
+        button.style.removeProperty('--blai-diff-bottom-offset');
+    }
 }
 
 export function isPlacementClassMutation(mutation) {

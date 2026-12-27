@@ -32,6 +32,7 @@
 | P-22 | 消息栏原生 button 会带出浏览器默认外观 | `diff-button-live` |
 | P-23 | SillyTavern 后台 AI 请求不得占用或干扰宿主生成状态 | `ai-transport`、`sillytavern-lifecycle`、`tavern-helper-boundary`、`composer-button`、`legacy-maintenance` |
 | P-24 | 滚动后点击规则组，透明复选框获得焦点使整窗滚出视口 | `rules-focus` |
+| P-25 | 净化结果保留多层时，旧楼层的改动明细按钮行挤窄正文 | `diff-button-live` |
 
 索引中的测试名均位于 `tests/`。正文保留证据和剩余风险；不要仅凭这一行的摘要修改防护条件。
 
@@ -260,6 +261,14 @@
 - **当前防护**　`styles/home.css` 给这三类标签设置 `position: relative`，让真实输入框随标签滚动。新增同类控件时检查输入框的 `offsetParent` 与标签位置。
 - **回归**　`tests/rules-focus.mjs` 检查标签定位与键盘焦点样式。按[手工验收矩阵](testing.md#手工验收矩阵)在列表深处点选，核对开关状态、外层窗口和列表的 `scrollTop`。静态测试无法验证浏览器的自动滚动。
 - **禁止捷径**　不要用 `display: none`、强制失焦或点击后重置整窗滚动来掩盖定位错误。
+
+## P-25 净化结果保留多层时旧楼层变成半宽
+
+- **现象**　显示尾部按钮，将“净化结果楼层数”调到 3。最新回复正常，前两条回复的工具栏、卡片和正文一起变窄。缩回 1 后，空按钮行仍可能占位。
+- **根因**　Luker 的 `.mes` 横向排列，`.mes_block` 和 `.swipeRightBlock` 是同级节点。最新层的 Swipe 可见，插件用绝对定位放置尾部按钮。旧层的箭头和计数隐藏后，插件把宽度为 100% 的独立行挂到 Swipe 的父节点，与正文列争用同一行宽度。移出范围时仅删除按钮会留下整行。
+- **当前防护**　`bottomEntryPlacement.js` 只把独立行放到消息直属的 `.mes_block` 末尾，避开 `.mes_text`。缺少该列时保留绝对定位按钮。重投时修正错位行，`view.js` 通过一次查询按先子后父的顺序清除过期按钮和空行，避免增加流式预览的页面扫描次数。
+- **禁止捷径**　不要用 Swipe 的父节点推断正文列，也不要改宿主的 flex 样式或强制显示 Swipe。隐藏控件仍可能有尺寸，须同时核对可见性。
+- **回归**　`tests/diff-button-live.mjs` 覆盖同级与嵌套 Swipe、楼层数 1 → 3 → 1、显隐切换和空行清理。合成 DOM 仅核对节点关系和偏移，实际宽度按[手工验收矩阵](testing.md#手工验收矩阵)核对。
 
 ## 维护这份手册
 

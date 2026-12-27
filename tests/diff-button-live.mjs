@@ -28,7 +28,13 @@ function makeElement(className = '', attributes = {}) {
         setAttribute(name, value) { this.attributes[name] = String(value); if (name === 'class') this.className = String(value); },
         getAttribute(name) { return Object.hasOwn(this.attributes, name) ? this.attributes[name] : null; },
         removeAttribute(name) { delete this.attributes[name]; },
-        appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+        appendChild(child) {
+            child.remove();
+            child.parentElement = this;
+            child.isConnected = this.isConnected;
+            this.children.push(child);
+            return child;
+        },
         insertBefore(child, reference) {
             child.parentElement = this;
             const position = this.children.indexOf(reference);
@@ -44,13 +50,16 @@ function makeElement(className = '', attributes = {}) {
             this.isConnected = false;
         },
         matches(selector) {
-            return selector.split(', ').some(part => part.startsWith('.')
-                ? this.className.split(/\s+/).includes(part.slice(1))
-                : part === '#' + this.id || part === this.tagName);
+            if (selector.includes(', ')) return selector.split(', ').some(part => this.matches(part));
+            if (selector === '.blai-diff-btn[data-index]') return this.matches('.blai-diff-btn') && this.getAttribute('data-index') !== null;
+            return selector.startsWith('.') ? this.className.split(/\s+/).includes(selector.slice(1))
+                : selector === '#' + this.id || selector === this.tagName;
         },
         closest(selector) { return this.matches(selector) ? this : this.parentElement?.closest?.(selector) || null; },
         querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; },
         querySelectorAll(selector) {
+            const directChild = ':scope > ';
+            if (selector.startsWith(directChild)) return this.children.filter(child => child.matches(selector.slice(directChild.length)));
             return this.children.flatMap(child => [child, ...child.querySelectorAll(selector)]).filter(child => child.matches(selector));
         },
         get classList() { return { contains: name => this.matches('.' + name) }; },
@@ -63,34 +72,32 @@ function makeElement(className = '', attributes = {}) {
     return node;
 }
 
-function makeChatFixture() {
-    const messageNode = makeElement('mes', { mesid: '0' });
-    const buttonArea = makeElement('mes_buttons');
+function makeMessageNode(index) {
+    const messageNode = makeElement('mes', { mesid: String(index) });
+    const contentBlock = messageNode.appendChild(makeElement('mes_block'));
+    const buttonArea = contentBlock.appendChild(makeElement('mes_buttons'));
+    const text = contentBlock.appendChild(makeElement('mes_text'));
     const editButton = makeElement('mes_edit');
-    const swipeBlock = makeElement('swipeRightBlock');
-    const swipeParent = makeElement('swipe_controls');
+    const swipeBlock = messageNode.appendChild(makeElement('swipeRightBlock'));
     const arrow = swipeBlock.appendChild(makeElement('swipe_right'));
     const counter = swipeBlock.appendChild(makeElement('swipes-counter'));
     Object.assign(swipeBlock, { rect: { left: 200, top: 300, right: 250, bottom: 320, width: 50, height: 20 } });
     Object.assign(arrow, { rect: { left: 230, top: 300, right: 250, bottom: 320, width: 20, height: 20 } });
     Object.assign(counter, { rect: { left: 200, top: 300, right: 225, bottom: 320, width: 25, height: 20 } });
     buttonArea.appendChild(editButton);
-    messageNode.appendChild(buttonArea);
-    messageNode.appendChild(swipeParent);
-    swipeParent.appendChild(swipeBlock);
+    return { messageNode, contentBlock, text, buttonArea, swipeBlock, arrow, counter };
+}
 
+function makeChatFixture() {
+    const message = makeMessageNode(0);
     const chatEl = makeElement('chat');
-    chatEl.appendChild(messageNode);
-    chatEl.querySelector = (selector) => {
-        if (/^\.mes\[(?:data-)?(?:mesid|messageid|data-message-id)="0"\]$/.test(selector)) return messageNode;
-        return null;
-    };
+    chatEl.appendChild(message.messageNode);
 
     const listeners = new Map();
     const documentStub = {
         getElementById(id) { return this.body.querySelector('#' + id); },
         querySelector: () => null,
-        querySelectorAll: () => [],
+        querySelectorAll(selector) { return this.body.querySelectorAll(selector); },
         createElement: (tagName) => Object.assign(makeElement(), { tagName: String(tagName).toUpperCase() }),
         addEventListener(type, handler) { listeners.set(type, handler); },
         emit(type, target, fields) { listeners.get(type)?.({ target, ...fields }); },
@@ -98,7 +105,7 @@ function makeChatFixture() {
     };
     const sheld = documentStub.body.appendChild(Object.assign(makeElement(), { id: 'sheld' }));
     sheld.appendChild(Object.assign(chatEl, { id: 'chat' }));
-    return { messageNode, buttonArea, swipeBlock, swipeParent, chatEl, sheld, document: documentStub };
+    return { ...message, chatEl, sheld, document: documentStub };
 }
 
 function installLiveChat(t, message = makeAssistantMessage('answer'), eventTypes = []) {
@@ -108,8 +115,11 @@ function installLiveChat(t, message = makeAssistantMessage('answer'), eventTypes
     const events = installHostEvents(t, eventTypes);
     t.after(installGlobals({ document: fixture.document, requestAnimationFrame: undefined }));
     t.after(installGlobals({
-        getComputedStyle: node => node.rect ? { display: 'block', visibility: 'visible', opacity: '1' }
-            : { display: 'none', visibility: 'hidden', opacity: '0' },
+        getComputedStyle: node => ({
+            display: node.rect ? 'block' : 'none',
+            visibility: node.hidden ? 'hidden' : 'visible',
+            opacity: node.hidden ? '0' : '1',
+        }),
     }));
     t.after(() => { streamingRuntimeState.isStreamingGeneration = false; });
     return { fixture, host, events, settings };
@@ -285,36 +295,123 @@ test('observer repositions after class-only Swipe changes while deferring stream
 
 test('bottom entry follows visible Swipe anchors and falls back to a standalone row', t => {
     const { fixture } = installLiveChat(t);
+    fixture.messageNode.appendChild(makeElement('swipe_controls')).appendChild(fixture.swipeBlock);
     ensureMessageDiffButton(0, fixture.messageNode);
     const nativeButton = fixture.messageNode.querySelector('.blai-diff-btn-bottom');
     assert.equal(nativeButton.parentElement, fixture.messageNode);
     assert.equal(nativeButton.tagName, 'BUTTON');
-    assert.equal(fixture.swipeParent.querySelector('.blai-diff-bottom-row'), null);
+    assert.equal(fixture.messageNode.querySelector('.blai-diff-bottom-row'), null);
 
     // Layout becomes available after insertion, before the scheduled second pass.
     nativeButton.offsetParent = fixture.messageNode;
     fixture.messageNode.rect = { right: 300, bottom: 360 };
     const offsets = new Map();
     nativeButton.style.setProperty = (name, value) => offsets.set(name, value);
+    nativeButton.style.removeProperty = name => offsets.delete(name);
     t.mock.timers.tick(1);
     assert.equal(offsets.get('--blai-diff-swipe-offset'), '108.0px');
     assert.equal(offsets.get('--blai-diff-bottom-offset'), '40.0px');
 
-    fixture.swipeBlock.querySelector('.swipe_right').rect = null;
-    fixture.swipeBlock.querySelector('.swipes-counter').rect = null;
+    // The previous frame's second pass may run after the reply loses its anchors.
     ensureMessageDiffButton(0, fixture.messageNode);
-    const row = fixture.swipeParent.querySelector('.blai-diff-bottom-row');
+    fixture.arrow.hidden = fixture.counter.hidden = true;
+    ensureMessageDiffButton(0, fixture.messageNode);
+    t.mock.timers.tick(1);
+    assert.equal(offsets.size, 0);
+    const row = fixture.contentBlock.querySelector('.blai-diff-bottom-row');
     assert.ok(row);
     assert.equal(row.querySelector('.blai-diff-btn-bottom'), nativeButton);
     assert.equal(nativeButton.parentElement, row);
 
     ensureMessageDiffButton(0, fixture.messageNode);
-    assert.equal(fixture.swipeParent.querySelectorAll('.blai-diff-btn-bottom').length, 1);
-    fixture.swipeBlock.querySelector('.swipe_right').rect = { left: 230, top: 300, right: 250, bottom: 320, width: 20, height: 20 };
-    fixture.swipeBlock.querySelector('.swipes-counter').rect = { left: 200, top: 300, right: 225, bottom: 320, width: 25, height: 20 };
+    assert.equal(fixture.messageNode.querySelectorAll('.blai-diff-btn-bottom').length, 1);
+    fixture.arrow.hidden = fixture.counter.hidden = false;
     ensureMessageDiffButton(0, fixture.messageNode);
     assert.equal(nativeButton.parentElement, fixture.messageNode);
-    assert.equal(fixture.swipeParent.querySelector('.blai-diff-bottom-row'), null);
+    assert.equal(fixture.messageNode.querySelector('.blai-diff-bottom-row'), null);
+});
+
+test('a 1 → 3 → 1 Diff window keeps standalone rows inside older replies and removes them on eviction', t => {
+    const { fixture, host, settings } = installLiveChat(t);
+    const replies = [fixture, makeMessageNode(1), makeMessageNode(2)];
+    for (const { messageNode } of replies.slice(1)) {
+        fixture.chatEl.appendChild(messageNode);
+        host.chat.push(makeAssistantMessage('reply'));
+    }
+    const older = replies.slice(0, 2);
+    for (const { arrow, counter } of older) {
+        // Hidden Swipe controls can still have non-zero client rectangles.
+        arrow.hidden = counter.hidden = true;
+    }
+    settings.diffTrackedMessageLimit = 1;
+    injectDiffButtons();
+    const latest = replies[2].messageNode;
+    const anchored = latest.querySelector('.blai-diff-btn-bottom');
+    assert.ok(anchored?.parentElement === latest);
+    for (const { messageNode } of older) assert.equal(messageNode.querySelector('.blai-diff-btn'), null);
+
+    settings.diffTrackedMessageLimit = 3;
+    injectDiffButtons();
+    injectDiffButtons();
+    for (const [index, { messageNode, contentBlock, text }] of older.entries()) {
+        const rows = messageNode.querySelectorAll('.blai-diff-bottom-row');
+        assert.equal(rows.length, 1);
+        assert.ok(rows[0].parentElement === contentBlock, 'a full-width row must not compete with .mes_block in the flex root');
+        assert.ok(contentBlock.children.at(-1) === rows[0]);
+        assert.equal(text.querySelector('.blai-diff-btn'), null);
+        assert.equal(rows[0].querySelector('.blai-diff-btn-bottom').getAttribute('data-index'), String(index));
+    }
+    assert.equal(latest.querySelector('.blai-diff-bottom-row'), null);
+    assert.equal(latest.querySelector('.blai-diff-btn-bottom'), anchored);
+
+    settings.diffTrackedMessageLimit = 1;
+    injectDiffButtons();
+    for (const { messageNode } of older) {
+        assert.equal(messageNode.querySelectorAll('.blai-diff-btn, .blai-diff-bottom-row').length, 0);
+    }
+    assert.equal(latest.querySelector('.blai-diff-btn-bottom'), anchored);
+});
+
+test('bottom projection repairs misplaced rows and never inserts a flex row without a content column', t => {
+    const { fixture } = installLiveChat(t);
+    const { messageNode, contentBlock, arrow, counter } = fixture;
+    arrow.hidden = counter.hidden = true;
+    const row = messageNode.appendChild(makeElement('blai-diff-bottom-row'));
+    ensureMessageDiffButton(0, messageNode);
+    assert.ok(row.parentElement === contentBlock);
+    const button = row.querySelector('.blai-diff-btn-bottom');
+    contentBlock.className = 'unknown-layout';
+    ensureMessageDiffButton(0, messageNode);
+    assert.equal(messageNode.querySelectorAll('.blai-diff-bottom-row').length, 0);
+    assert.ok(button?.parentElement === messageNode);
+    contentBlock.className = 'mes_block';
+    ensureMessageDiffButton(0, messageNode);
+    assert.ok(contentBlock.querySelector('.blai-diff-bottom-row')?.querySelector('.blai-diff-btn-bottom') === button);
+    messageNode.setAttribute('is_user', 'true');
+    ensureMessageDiffButton(0, messageNode);
+    assert.equal(messageNode.querySelectorAll('.blai-diff-btn, .blai-diff-bottom-row').length, 0);
+});
+
+test('a removed Swipe block and an orphaned standalone row leave no empty space', t => {
+    const { fixture, settings } = installLiveChat(t);
+    const { messageNode, swipeBlock, arrow, counter } = fixture;
+    arrow.rect = counter.rect = null;
+    injectDiffButtons();
+    assert.ok(messageNode.querySelector('.blai-diff-bottom-row'));
+    settings.showBottomDiffButton = false;
+    injectDiffButtons();
+    assert.equal(messageNode.querySelectorAll('.blai-diff-btn-bottom, .blai-diff-bottom-row').length, 0);
+    assert.ok(messageNode.querySelector('.blai-diff-btn-top'));
+    settings.showBottomDiffButton = true;
+    injectDiffButtons();
+    assert.ok(messageNode.querySelector('.blai-diff-bottom-row'));
+    swipeBlock.remove();
+    injectDiffButtons();
+    assert.equal(messageNode.querySelectorAll('.blai-diff-btn-bottom, .blai-diff-bottom-row').length, 0);
+    const stale = fixture.chatEl.appendChild(makeElement('mes', { mesid: '1' }));
+    stale.appendChild(makeElement('blai-diff-bottom-row'));
+    injectDiffButtons();
+    assert.equal(stale.querySelectorAll('.blai-diff-bottom-row').length, 0);
 });
 
 test('observer projects the button after a toolbar-only replacement', t => {
@@ -322,7 +419,7 @@ test('observer projects the button after a toolbar-only replacement', t => {
     const toolbarReplacement = makeElement('mes_edit');
     notify([{ target: fixture.buttonArea, addedNodes: [toolbarReplacement] }]);
     notify([{ target: fixture.messageNode, addedNodes: [makeElement('mes_buttons')] }]);
-    notify([{ target: fixture.swipeParent, addedNodes: [makeElement('swipeRightBlock')] }]);
+    notify([{ target: fixture.messageNode, addedNodes: [makeElement('swipeRightBlock')] }]);
     notify([{ target: fixture.buttonArea, addedNodes: [], removedNodes: [makeElement('blai-diff-btn')] }]);
     streamingRuntimeState.isStreamingGeneration = true;
     notify([{ target: fixture.messageNode, addedNodes: [makeElement('mes_buttons')] }]);
@@ -348,7 +445,7 @@ test('one projection shares a tracking window across nested messages and rebuilt
     const { fixture, settings, notify } = observeButtons(t, injectDiffButtons);
     let reads = 0;
     Object.defineProperty(settings, 'diffTrackedMessageLimit', { get() { reads++; return 1; } });
-    const fragment = makeElement();
+    const fragment = fixture.chatEl.appendChild(makeElement());
     fragment.appendChild(fixture.messageNode);
     notify([
         { target: fixture.chatEl, addedNodes: [fragment] },

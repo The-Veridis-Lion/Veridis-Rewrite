@@ -10,14 +10,9 @@ export function ensureMessageDiffButton(index, messageNode, trackedSet) {
     const { chat, extension_settings } = getAppContext();
     const msg = Array.isArray(chat) ? chat[index] : null;
 
-    if (!isAssistantMessage(msg) || !isTrackableMessageDomNode(messageNode)) {
-        messageNode.querySelectorAll?.('.blai-diff-btn').forEach(btn => btn.remove());
-        return;
-    }
-
-    const nodeIndex = resolveMessageIndexFromDomNode(messageNode);
-    if (nodeIndex !== index) {
-        messageNode.querySelectorAll?.('.blai-diff-btn').forEach(btn => btn.remove());
+    if (!isAssistantMessage(msg) || !isTrackableMessageDomNode(messageNode)
+        || resolveMessageIndexFromDomNode(messageNode) !== index) {
+        messageNode.querySelectorAll?.('.blai-diff-btn, .blai-diff-bottom-row').forEach(node => node.remove());
         return;
     }
 
@@ -58,31 +53,23 @@ export function ensureMessageDiffButton(index, messageNode, trackedSet) {
         }
     }
 
-    const swipeBlock = messageNode.querySelector('.swipeRightBlock');
-    if (swipeBlock) {
-        const parent = swipeBlock.parentNode;
-        const existingBottom = messageNode.querySelector('.blai-diff-btn-bottom');
-        const row = messageNode.querySelector('.blai-diff-bottom-row');
-        placeBottomDiffButton({
-            messageNode,
-            contentBlock: parent,
-            swipeBlock,
-            index,
-            shouldShow,
-            showBottomButton,
-            existingBottom,
-            row,
-        });
-    }
+    placeBottomDiffButton({ messageNode, index, shouldShow, showBottomButton });
 }
 
 function cleanupStrayDiffButtons(trackedSet) {
-    document.querySelectorAll('.blai-diff-btn[data-index]').forEach((button) => {
-        const index = Number(button.getAttribute('data-index'));
-        const mesNode = button.closest('.mes');
+    // Visit buttons before their containing rows in a single document scan.
+    const entries = document.querySelectorAll('.blai-diff-btn[data-index], .blai-diff-bottom-row');
+    for (let i = entries.length - 1; i >= 0; i--) {
+        const entry = entries[i];
+        if (entry.classList.contains('blai-diff-bottom-row')) {
+            if (!entry.children.length) entry.remove();
+            continue;
+        }
+        const index = Number(entry.getAttribute('data-index'));
+        const mesNode = entry.closest('.mes');
         const nodeIndex = resolveMessageIndexFromDomNode(mesNode);
-        if (!trackedSet.has(index) || nodeIndex !== index || !isTrackableMessageDomNode(mesNode)) button.remove();
-    });
+        if (!trackedSet.has(index) || nodeIndex !== index || !isTrackableMessageDomNode(mesNode)) entry.remove();
+    }
 }
 
 /**
