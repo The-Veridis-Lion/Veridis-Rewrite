@@ -1,4 +1,5 @@
 import { renderDiagnosticList, setDiagnosticCount } from '../diagnostics/records.js';
+import { describeRequest } from '../diagnostics/requestView.js';
 import { formatLocalLogTime } from './logTime.js';
 import { safeAiRequestError } from './debug.js';
 import { isHostApiErrorResponse } from './response.js';
@@ -6,8 +7,8 @@ import { formatAiFailureReason, getReasoningLimitHint, projectAiRequestDiagnosti
 
 const maxAiCommunicationRecords = 10;
 const redactedCredentialValue = '[REDACTED]';
-const rewriteLog = { records: [], revision: 0, pending: 0 };
-const deepCleanLog = { records: [], revision: 0, pending: 0 };
+const rewriteLog = { records: [], revision: 0, pending: 0, cancelled: false };
+const deepCleanLog = { records: [], revision: 0, pending: 0, cancelled: false };
 const recordSeparator = '━━━━━━━━━━━━━━━━━━━━━━━━';
 const visibleRequestFields = new Set([
     'type', 'chat_completion_source', 'source', 'custom_api', 'messages', 'ordered_prompts', 'role', 'content',
@@ -38,20 +39,35 @@ function refreshVisibleLog(source) {
     else syncSourceCount(document, source);
 }
 
-export function beginAiCommunication(requestJson, endpoint, source = 'rewrite') {
+export function beginAiCommunication(requestJson, endpoint, source = 'rewrite', signal) {
     const log = communicationLog(source);
     const revision = log.revision;
     const startedAt = Date.now();
+    let finished = false;
+    log.cancelled = false;
     log.pending++;
-    if (log.pending === 1 && !log.records.length) refreshVisibleLog(source);
-    return ({ response, error, diagnostics }) => {
+    refreshVisibleLog(source);
+    function finish(result) {
+        signal?.removeEventListener('abort', onStop);
         // Clearing the monitor must not cancel the underlying request or restore its old prompt.
-        if (revision !== log.revision) return;
+        if (finished || revision !== log.revision) return;
+        finished = true;
         log.pending--;
+        log.cancelled = !result;
+        // A stopped Deep Clean request has no validated reply, failure or exportable prompt.
+        if (!result) return refreshVisibleLog(source);
+        const { response, error, diagnostics } = result;
         const record = { startedAt, endedAt: Date.now(), requestJson, endpoint, source, diagnostics };
         if (error) recordAiCommunicationFailure({ ...record, error });
         else recordAiCommunicationSuccess({ ...record, response });
-    };
+    }
+    // Some hosts resolve their promise long after stop. Timeouts still have a failure receipt.
+    function onStop() {
+        if (signal.reason !== 'timeout') finish();
+    }
+    if (signal?.aborted) onStop();
+    else signal?.addEventListener('abort', onStop, { once: true });
+    return finish;
 }
 
 function appendAiCommunicationRecord({ startedAt, endedAt, requestJson, endpoint, context, source = 'rewrite', diagnostics }, outcome) {
@@ -89,6 +105,11 @@ export function recordAiCommunicationFailure(record) {
 
 export function getAiCommunicationRecords(source) {
     return communicationLog(source).records.slice();
+}
+
+export function hasAiCommunicationActivity(source = 'rewrite') {
+    const log = communicationLog(source);
+    return Boolean(log.records.length || log.pending || log.cancelled);
 }
 
 function readCommunicationPrompt(requestJson) {
@@ -179,22 +200,24 @@ export function renderAiCommunicationMonitor(documentRef = globalThis.document) 
     const source = getAiCommunicationSource(documentRef);
     syncSourceCount(documentRef, 'rewrite');
     syncSourceCount(documentRef, 'deep-clean');
-    const { records, pending } = communicationLog(source);
-    renderDiagnosticList(output, records, record => {
-        const success = record.status === 'succeeded';
-        return {
-            time: record.timestamp,
-            tone: success ? 'success' : 'warn',
-            status: communicationStatus(record),
-            brief: success ? '查看请求与回复' : record.error.message,
-            detail: () => communicationDetail(record),
-        };
-    }, pending ? '正在等待 AI 回复…' : '暂无通信记录。');
+    const { records, pending, cancelled } = communicationLog(source);
+    const waiting = documentRef.getElementById('blai-ai-monitor-pending');
+    const notice = pending ? `请求中 · ${pending} 次请求正在等待 AI 回复…` : cancelled ? '本次请求已取消' : '';
+    if (waiting) {
+        waiting.hidden = !notice;
+        waiting.textContent = notice;
+    }
+    const empty = notice ? (waiting ? '' : notice) : '暂无请求记录';
+    // Display by start time, including overlapping requests. The v1 download keeps its existing order.
+    const ordered = records.slice().sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    renderDiagnosticList(output, ordered, record =>
+        describeRequest(record, source === 'deep-clean', readCommunicationPrompt), empty);
 }
 
 export function clearAiCommunicationRecords(source = 'rewrite') {
     const log = communicationLog(source);
     log.revision++;
+    log.cancelled = false;
     log.pending = 0;
     log.records.length = 0;
     refreshVisibleLog(source);

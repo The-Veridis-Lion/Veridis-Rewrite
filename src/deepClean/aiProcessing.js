@@ -237,7 +237,7 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop }
                 failure = 'request_error';
                 // Keep the prompt in the private monitor only. Never attach the connection to the run summary.
                 const snapshot = snapshotAiCommunicationRequest({ ordered_prompts: requestConfig.ordered_prompts });
-                finishCommunication = beginAiCommunication(snapshot, '深度清理', 'deep-clean');
+                finishCommunication = beginAiCommunication(snapshot, '深度清理', 'deep-clean', signal);
                 aiAttemptCount++;
                 if (recovery) {
                     state.remainingRecoveries--;
@@ -272,7 +272,10 @@ export async function executeDeepCleanAiRequests(run, { onProgress, shouldStop }
                 if (deepCleanRuntimeState.deepCleanAiController === controller) deepCleanRuntimeState.deepCleanAiController = null;
             }
         }
-        if (shouldStop?.()) return null;
+        if (shouldStop?.()) {
+            finishCommunication?.();
+            return null;
+        }
         const failedItems = [];
         const invalidTargets = new Set();
         if (!entriesByItemIndex) {

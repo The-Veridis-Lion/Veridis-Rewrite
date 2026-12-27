@@ -2,6 +2,7 @@
 import { formatDeepCleanFailures } from '../deepClean/diagnostics.js';
 import { preWriteRejectionAdvice } from '../deepClean/writeErrors.js';
 import { getReasoningLimitHint } from './fields.js';
+import { aiAdvice } from './advice.js';
 import { formatLocalLogTime } from '../aiRewrite/logTime.js';
 import { thinkingLabels } from '../aiRewrite/thinking.js';
 import { safeHtml } from '../ui/html.js';
@@ -62,22 +63,6 @@ function describeRecord(record) {
     ].filter(([, value]) => value);
     const warning = stopped || interrupted || review || aiProblem || record.outcome === 'failure';
     return { title, warning, rejected, interrupted, stopped, aiProblem, program, legacy, review, saveRows, writeReasons };
-}
-
-function aiAdvice(s) {
-    const reasons = s.aiFailureCounts || {};
-    const tips = [];
-    if (reasons.http_401 || reasons.http_403 || reasons.auth_blocked) tips.push('请检查 API Key 和模型访问权限，鉴权失败后会跳过后续请求');
-    if (reasons.http_429) tips.push('接口可能限流，请降低请求频率，稍后再试');
-    if (reasons.timeout) tips.push('请减小单次 AI 请求规模或延长超时时间');
-    const hint = getReasoningLimitHint(s.recentAiFailures);
-    if (hint) tips.push(hint.replace(/。$/u, ''));
-    else if (reasons.output_truncated) tips.push('请减小单次 AI 请求规模，或在模型允许时提高输出上限');
-    if (reasons.missing_connection || reasons.configuration) tips.push('请检查 AI 连接和请求参数');
-    if (Object.keys(reasons).some(key => /^(invalid_|id_mismatch|target_mismatch|unsupported_response)/u.test(key))) {
-        tips.push('请检查接口和返回格式，尝试用「保守」档减少每次请求的目标数');
-    }
-    return tips.join('。') || '请在「AI 处理明细」中核对请求结果，再检查 AI 配置和服务状态';
 }
 
 function renderNotes(record, state) {

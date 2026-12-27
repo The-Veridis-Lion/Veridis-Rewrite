@@ -3,7 +3,8 @@
  */
 import { extensionName } from '../settings/defaults.js';
 import { logger } from '../log.js';
-import { renderDiagnosticList, setDiagnosticCount } from '../diagnostics/records.js';
+import { renderLogGroups } from '../diagnostics/logView.js';
+import { setDiagnosticCount } from '../diagnostics/records.js';
 import { formatLocalLogTime } from './logTime.js';
 import { formatAiFailureReason, safeDiagnosticModel, safeDiagnosticTime } from '../diagnostics/fields.js';
 
@@ -494,6 +495,14 @@ function groupDebugEvents(events) {
     for (const [index, event] of (Array.isArray(events) ? events : []).entries()) {
         const d = event.details || {};
         const id = d.generationId;
+        // Incremental saves can flush another task. Never attach them to a nearby generation.
+        if (event.stage === 'incremental-save' || event.stage === 'v1-migration-applied-mutation-failed') {
+            const save = make('');
+            save.save = true;
+            save.label = '聊天保存';
+            save.events.push(event);
+            continue;
+        }
         if (event.stage === 'generation-start-ignored') {
             if (event.details?.dryRun === true || event.details?.reason === 'dry-run') {
                 ignored ||= make('');
@@ -548,7 +557,7 @@ function groupDebugEvents(events) {
         const last = group.events.at(-1);
         return {
             title: `${group.id ? `改写记录 · ${group.id}` : (group.label || '历史记录缺少归属信息')} · ${formatLocalLogTime(first.time)}`,
-            named: Boolean(group.id || group.label),
+            id: group.id, label: group.label, save: group.save,
             events: group.events,
             order: positions.get(last),
         };
@@ -567,36 +576,13 @@ function formatDebugDisplayEvents(events) {
         .join('\n\n');
 }
 
-function eventBrief(stage, details) {
-    if (stage === 'incremental-save' && details.outcome === 'success') {
-        return details.hasPending ? '保存成功 · 仍有待存目标' : '保存成功';
-    }
-    const fields = ['messageId', 'source', 'branchKey', 'reason', 'status', 'outcome', 'result', 'attempt', 'index']
-        .filter(key => Object.hasOwn(details, key)).slice(0, 2);
-    return fields.map(key => `${debugDisplayLabels[key]} ${formatDebugDisplayValue(details[key], key)}`).join(' · ') || '查看详情';
-}
-
 export function renderRuntimeLog(output, events = getMergedAiRewriteDebugEvents()) {
     const groups = groupDebugEvents(events);
-    const ordered = groups.flatMap(group => group.events.reverse());
-    renderDiagnosticList(output, ordered, event => ({
-        time: event.time,
-        tone: event.level || 'info',
-        status: debugLevels[event.level] || '信息',
-        title: formatStageLabel(event.stage, event.details || {}) || event.stage || '未知事件',
-        brief: eventBrief(event.stage, event.details || {}),
-        detail: () => formatDebugDisplayEvent(event),
-    }), '暂无运行日志');
-    let offset = 0;
-    for (const group of groups) {
-        for (const [index] of group.events.entries()) {
-            const row = output.children[offset++];
-            const heading = index === 0 && (groups.length > 1 || group.named) ? group.title : '';
-            if (row.dataset.group !== heading) row.dataset.group = heading;
-        }
-    }
+    const visible = renderLogGroups(output, groups, events, formatStageLabel, formatDebugDisplayEvent);
+    const total = document.getElementById('blai-diagnostics-log-count');
     setDiagnosticCount(document, 'blai-diagnostics-log-count', events.length,
         ['blai-diagnostics-copy-log', 'blai-diagnostics-export-log', 'blai-diagnostics-clear-log']);
+    if (total && visible !== events.length) total.textContent = visible + ' / ' + events.length;
     const date = document.getElementById('blai-diagnostics-log-date');
     if (date) {
         const stamp = formatLocalLogTime(events.at(-1)?.time);

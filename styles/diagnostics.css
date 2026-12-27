@@ -155,9 +155,12 @@
 }
 
 #blai-diagnostics-workspace .blai-diagnostics-brief {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
 }
 
 #blai-diagnostics-workspace .blai-diagnostics-success {
@@ -180,7 +183,7 @@
     gap: 4px;
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-clean .blai-deep-clean-help-toggle {
+#blai-diagnostics-workspace .blai-diagnostics-panel .blai-deep-clean-help-toggle {
     min-width: 32px;
     padding: 0;
     color: var(--text-secondary);
@@ -193,7 +196,9 @@
     outline: 2px solid var(--accent-color);
 }
 
-#blai-diagnostics-deep-clean-help:not([hidden]),
+#blai-diagnostics-workspace small[id$="-help"]:not([hidden]),
+#blai-diagnostics-workspace .blai-diagnostics-entry p,
+#blai-ai-monitor-pending:not([hidden]),
 #blai-diagnostics-workspace .blai-diagnostics-record p {
     display: grid;
     gap: 6px;
@@ -322,7 +327,7 @@
 }
 
 #blai-diagnostics-workspace #blai-diagnostics-copy-log,
-#blai-ai-monitor-source input:checked + span {
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) input:checked + span {
     background: var(--accent-color);
     border-color: transparent;
     color: var(--bg-surface);
@@ -348,22 +353,39 @@
     padding-bottom: 4px;
 }
 
-#blai-ai-debug-log details[data-group]:not([data-group=""])::before {
-    content: attr(data-group);
-    display: block;
-    color: var(--text-secondary);
-    font-size: .88em;
-    font-weight: 600;
-    padding-top: 12px;
+#blai-diagnostics-workspace :is(.blai-diagnostics-log, .blai-diagnostics-context) {
+    container: blai-log / inline-size;
+    overflow-wrap: anywhere;
 }
 
-#blai-diagnostics-workspace #blai-ai-debug-log summary {
-    grid-template-columns: 7.5em 4.8em minmax(0, .95fr) minmax(0, 1.4fr) auto;
+#blai-diagnostics-workspace .blai-diagnostics-entry > summary {
+    grid-template-columns: 10em 6em minmax(0, .9fr) minmax(0, 1.5fr) auto;
     min-height: 49px;
 }
 
-#blai-ai-debug-log time {
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+#blai-diagnostics-workspace .blai-diagnostics-entry > div:not(:empty) {
+    padding: 5px 0 8px 12px;
+    border-left: 2px solid var(--blai-panel-line);
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-text > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-entry p {
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-entry pre {
+    max-height: min(16em, 42dvh);
+    margin-block: 0 6px;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-entry time {
+    white-space: nowrap;
 }
 
 #blai-diagnostics-workspace .blai-diagnostics-status {
@@ -382,7 +404,7 @@
     color: var(--accent-color);
 }
 
-#blai-ai-monitor-source {
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
@@ -392,21 +414,26 @@
     background: var(--bg-base);
 }
 
-#blai-ai-monitor-source label {
+#blai-diagnostics-log-filter {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 30em;
+}
+
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) label {
     display: grid;
     position: relative;
     margin: 0;
     cursor: pointer;
 }
 
-#blai-ai-monitor-source input {
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) input {
     position: absolute;
     inset: 0;
     opacity: 0;
     pointer-events: none;
 }
 
-#blai-ai-monitor-source label span {
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) label span {
     display: flex;
     gap: 8px;
     align-items: center;
@@ -417,21 +444,42 @@
     font-size: .94em;
 }
 
-#blai-ai-monitor-source input:focus-visible + span {
+:is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) input:focus-visible + span {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
 
-#blai-diagnostics-workspace #blai-ai-monitor-output summary {
-    grid-template-columns: auto 5.7em minmax(0, 1fr) auto;
-    min-height: 49px;
+#blai-diagnostics-workspace #blai-ai-monitor-output .blai-diagnostics-entry > summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-block: 12px;
+}
+
+#blai-ai-monitor-output .blai-diagnostics-status {
+    grid-area: 1 / 1;
+}
+
+#blai-ai-monitor-output .blai-diagnostics-brief {
+    grid-area: 2 / 1 / 3 / 3;
+}
+
+#blai-ai-monitor-output .blai-diagnostics-entry > summary > .fa-chevron-down {
+    grid-area: 1 / 3 / 3 / 4;
+}
+
+#blai-ai-monitor-pending:not([hidden]) {
+    margin-top: 8px;
+    color: var(--text-secondary);
+}
+
+#blai-ai-monitor-output:empty {
+    min-height: 0;
 }
 
 #blai-diagnostics-workspace .blai-diagnostics-context footer p i {
     color: var(--status-warning);
 }
 
-@container blai-diagnostics (max-width: 42em) {
+@container blai-log (max-width: 50em) {
     #blai-diagnostics-workspace .blai-diagnostics-log .blai-diagnostics-actions {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -439,18 +487,19 @@
         width: 100%;
     }
 
-    #blai-diagnostics-workspace .blai-diagnostics-log button {
+    #blai-diagnostics-workspace .blai-diagnostics-log .blai-diagnostics-actions button {
         gap: 4px;
         padding-inline: 2px;
     }
 
-    #blai-diagnostics-workspace #blai-ai-debug-log summary {
+    #blai-diagnostics-workspace #blai-ai-debug-log .blai-diagnostics-entry > summary {
         grid-template-columns: minmax(0, 1fr) auto auto;
         padding-block: 12px;
     }
 
     #blai-ai-debug-log strong {
-        grid-area: 1 / 1;
+        grid-column: 1;
+        grid-row: 1;
     }
 
     #blai-ai-debug-log .blai-diagnostics-status {
@@ -462,26 +511,77 @@
         grid-area: 2 / 2;
     }
 
-    #blai-ai-debug-log summary .fa-chevron-down {
+    #blai-ai-debug-log .blai-diagnostics-entry > summary > .fa-chevron-down {
         grid-area: 1 / 3 / 3 / 4;
     }
 }
 
-@container blai-diagnostics (max-width: 23em) {
-    #blai-diagnostics-workspace .blai-diagnostics-log button i {
+@container blai-log (max-width: 30em) {
+    #blai-ai-debug-log strong {
+        grid-area: 1 / 1 / 2 / 3;
+    }
+
+    #blai-ai-debug-log .blai-diagnostics-status {
+        grid-area: 2 / 1;
+        justify-self: start;
+    }
+
+    #blai-ai-debug-log .blai-diagnostics-brief:not(:empty) {
+        grid-area: 3 / 1 / 4 / 3;
+    }
+
+    #blai-ai-debug-log .blai-diagnostics-brief:empty {
         display: none;
     }
 
-    #blai-diagnostics-workspace #blai-ai-monitor-output summary {
-        grid-template-columns: auto 1fr auto;
+    #blai-diagnostics-workspace .blai-diagnostics-log .blai-diagnostics-actions button i {
+        display: none;
+    }
+
+    #blai-diagnostics-workspace .blai-diagnostics-entry > div:not(:empty) {
+        padding-left: 6px;
+    }
+}
+
+@container blai-log (max-width: 19em) {
+    #blai-diagnostics-workspace :is(#blai-ai-debug-log, #blai-ai-monitor-output) .blai-diagnostics-entry > summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 4px;
+    }
+
+    #blai-ai-debug-log .blai-diagnostics-entry > summary > .fa-chevron-down,
+    #blai-ai-monitor-output .blai-diagnostics-entry > summary > .fa-chevron-down {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    #blai-ai-debug-log strong {
+        grid-area: 1 / 1;
+    }
+
+    #blai-ai-debug-log time {
+        grid-area: 3 / 1 / 4 / 3;
+    }
+
+    #blai-ai-debug-log .blai-diagnostics-brief:not(:empty) {
+        grid-area: 4 / 1 / 5 / 3;
+    }
+
+    #blai-ai-monitor-output time {
+        grid-area: 2 / 1;
     }
 
     #blai-ai-monitor-output .blai-diagnostics-brief {
-        grid-area: 2 / 1 / 3 / 3;
+        grid-area: 3 / 1 / 4 / 3;
     }
 
-    #blai-ai-monitor-output .fa-chevron-down {
-        grid-area: 1 / 3 / 3 / 4;
+    #blai-ai-monitor-source label span {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    #blai-diagnostics-workspace .blai-diagnostics-log .blai-diagnostics-actions,
+    #blai-diagnostics-workspace #blai-diagnostics-log-filter {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -524,42 +624,6 @@
     }
 }
 
-@container blai-diagnostics (max-width: 17em) {
-    #blai-diagnostics-workspace .blai-diagnostics-log .blai-diagnostics-actions {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    #blai-diagnostics-workspace .blai-diagnostics-log button i {
-        display: inline-block;
-    }
-
-    #blai-diagnostics-workspace #blai-ai-debug-log summary {
-        grid-template-columns: auto 1fr auto;
-        column-gap: 6px;
-    }
-
-    #blai-ai-debug-log strong {
-        grid-column: 1 / 3;
-    }
-
-    #blai-ai-debug-log time {
-        grid-area: 2 / 1;
-    }
-
-    #blai-ai-debug-log .blai-diagnostics-status {
-        grid-area: 2 / 2;
-    }
-
-    #blai-ai-debug-log .blai-diagnostics-brief {
-        grid-area: 3 / 1 / 4 / 3;
-    }
-
-    #blai-ai-monitor-source label span {
-        flex-direction: column;
-        gap: 0;
-    }
-}
-
 @media (max-width: 600px) {
     #blai-diagnostics-workspace-content {
         padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
@@ -573,7 +637,7 @@
         padding-inline: 6px;
     }
 
-    #blai-ai-monitor-source label span,
+    :is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) label span,
     #blai-diagnostics-workspace .blai-diagnostics-panel button {
         min-height: 44px;
     }

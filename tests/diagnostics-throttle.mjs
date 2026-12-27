@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clearAiRewriteDebugLog, getAiRewriteDebugDisplayText, getAiRewriteRuntimeLog, recordAiRewriteDebug } from '../src/aiRewrite/debug.js';
+import { clearAiRewriteDebugLog, getAiRewriteDebugDisplayText, getAiRewriteRuntimeLog, recordAiRewriteDebug, renderRuntimeLog, getAiRewriteDebugLogText } from '../src/aiRewrite/debug.js';
 import { installGlobals } from './helpers/globals.mjs';
 import { extensionName } from '../src/settings/defaults.js';
 import { diagnosticList } from './helpers/diagnostics.mjs';
@@ -120,18 +120,24 @@ test('live diagnostics retain critical failures and agree with the log after ord
     recordAiRewriteDebug('parse-failed', { reason: 'invalid-rewrite-value' }, 'warn');
     for (let index = 0; index < 61; index++) recordAiRewriteDebug('test-throttle', { index });
     await Promise.resolve();
-    assert.equal(panel.children.length, 61);
-    const failure = panel.children.at(-1);
-    assert.match(failure.innerHTML, /警告.*响应校验失败/su);
-    const detail = failure.toggle(true);
+    const group = panel.children[0];
+    group.toggle(true);
+    assert.equal(group.children[1].children.length, 61);
+    const failure = group.section('响应校验失败');
+    assert.match(failure.innerHTML, /需检查.*响应校验失败/su);
+    assert.match(failure.toggle(true), /返回格式/);
+    const detail = failure.section('技术详情').toggle(true);
     assert.match(detail, /invalid-rewrite-value/);
     assert.ok(getAiRewriteDebugDisplayText().includes(detail));
     recordAiRewriteDebug('<unsafe>', { messageId: '<input>' });
     await Promise.resolve();
-    assert.equal(panel.children.at(-1), failure);
+    assert.equal(group.section('响应校验失败'), failure);
     assert.equal(failure.open, true);
     assert.doesNotMatch(panel.children[0].innerHTML, /<unsafe>|<input>/u);
-    assert.match(panel.children[0].innerHTML, /&lt;unsafe&gt;/u);
+    assert.match(group.textContent, /其他运行事件/u);
+    const unknown = group.section('其他运行事件');
+    unknown.toggle(true);
+    assert.match(unknown.section('技术详情').toggle(true), /<unsafe>/u);
     assert.equal(JSON.parse(store.get(criticalKey))[0].level, 'warn');
     assert.equal(getAiRewriteRuntimeLog().length, 61);
 });
@@ -144,11 +150,116 @@ test('diagnostic headings move to the latest event without changing the stored o
     recordAiRewriteDebug('generation-created', task);
     await Promise.resolve();
     const first = panel.children[0];
-    assert.match(first.dataset.group, /generation-1/);
+    assert.match(first.innerHTML, /自动改写/u);
+    first.toggle(true);
+    const stage = first.section('生成任务已创建');
+    stage.toggle(true);
     recordAiRewriteDebug('fetch-start', task);
     await Promise.resolve();
-    assert.match(panel.children[0].dataset.group, /generation-1/);
-    assert.equal(panel.children[1], first);
-    assert.equal(first.dataset.group, '');
+    assert.equal(panel.children[0], first);
+    assert.match(first.textContent, /开始请求/u);
+    assert.equal(first.section('生成任务已创建'), stage);
+    assert.equal(stage.open, true);
     assert.deepEqual(getAiRewriteRuntimeLog().map(event => event.stage), ['generation-created', 'fetch-start']);
+});
+
+test('log filters use semantic results, keep save receipts separate and never narrow the shared export', async t => {
+    installStorage(t);
+    const panel = diagnosticList(), count = {}, button = {};
+    const nodes = { 'blai-ai-debug-log': panel, 'blai-diagnostics-log-count': count, 'blai-diagnostics-export-log': button };
+    t.after(installGlobals({ document: { getElementById: id => nodes[id] } }));
+    const task = { generationId: 'generation-3', index: 36 };
+    recordAiRewriteDebug('generation-created', task);
+    recordAiRewriteDebug('request-error', { ...task, status: 401 }, 'warn');
+    recordAiRewriteDebug('incremental-save', { outcome: 'unconfirmed' });
+    recordAiRewriteDebug('fallback-applied', task, 'warn');
+    recordAiRewriteDebug('run-start', { index: 0 });
+    recordAiRewriteDebug('apply-skip', { reason: 'no-text-change' }, 'warn');
+    recordAiRewriteDebug('run-no-change', { reason: 'no-text-change' });
+    await Promise.resolve();
+    const original = getAiRewriteDebugLogText();
+    assert.equal(count.textContent, '7');
+    const [manual, automatic, saves] = panel.children;
+    assert.match(manual.innerHTML, /无需修改[\s\S]*手动改写.*第 0 层/u);
+    assert.match(automatic.innerHTML, /已回退[\s\S]*自动改写.*第 36 层/u);
+    assert.match(saves.innerHTML, /需检查[\s\S]*保存未确认/u);
+    assert.match(saves.toggle(true), /核对内容/u);
+    assert.match(saves.section('技术详情').toggle(true), /incremental-save/u);
+    assert.doesNotMatch(automatic.toggle(true), /generation-3|保存未确认|request-error/u);
+    assert.match(automatic.section('请求失败').toggle(true), /API Key.*权限/u);
+    panel.dataset.filter = 'attention';
+    renderRuntimeLog(panel);
+    assert.equal(panel.children.length, 2);
+    assert.doesNotMatch(panel.textContent, /手动改写/u);
+    assert.equal(saves.children[1].children.length, 2);
+    panel.dataset.filter = 'save';
+    renderRuntimeLog(panel);
+    assert.equal(panel.children.length, 1);
+    assert.match(panel.textContent, /保存未确认/u);
+    assert.equal(getAiRewriteDebugLogText(), original);
+    recordAiRewriteDebug('incremental-save', { outcome: 'failed' }, 'warn');
+    await Promise.resolve();
+    assert.match(panel.children[0].innerHTML, /保存失败/u);
+    assert.equal(JSON.parse(getAiRewriteDebugLogText()).length, 8);
+    clearAiRewriteDebugLog();
+    recordAiRewriteDebug('run-start');
+    await Promise.resolve();
+    assert.match(panel.textContent, /暂无.*保存/u);
+    assert.equal(button.disabled, false);
+});
+
+test('latest result wins over earlier warnings without claiming that an applied result was saved', t => {
+    installStorage(t);
+    const panel = diagnosticList();
+    t.after(installGlobals({ document: { getElementById: () => null } }));
+    const events = ['generation-created', 'request-error', 'retry', 'apply-success', 'run-success', 'popup-cleared']
+        .map(stage => ({ stage, details: { generationId: 'generation-2', appliedCount: 3, mode: 'ai' } }));
+    renderRuntimeLog(panel, events);
+    assert.match(panel.children[0].innerHTML, /已应用[\s\S]*3 个目标/u);
+    assert.doesNotMatch(panel.children[0].innerHTML, /已保存|保存成功|失败|undefined|null/u);
+    panel.dataset.filter = 'attention';
+    renderRuntimeLog(panel, events);
+    assert.match(panel.children[0].innerHTML, /已应用[\s\S]*1 条需关注/u);
+    assert.match(panel.children[0].toggle(true), /请求失败/u);
+    assert.doesNotMatch(panel.children[0].children[1].textContent, /改写已应用/u);
+    panel.dataset.filter = 'all';
+    renderRuntimeLog(panel, [{ stage: 'incremental-save', details: { outcome: 'discarded-chat-switch' } }]);
+    assert.match(panel.textContent, /聊天已切换/u);
+    renderRuntimeLog(panel, [{ stage: 'incremental-save', details: { outcome: 'unavailable' } }]);
+    assert.match(panel.textContent, /保存功能不可用/u);
+    renderRuntimeLog(panel, [{ stage: 'incremental-save', details: { outcome: 'success' } }]);
+    assert.match(panel.textContent, /保存已确认/u);
+});
+
+test('a later popup closure does not hide a skipped or failed write and its recovery advice', t => {
+    installStorage(t);
+    t.after(installGlobals({ document: { getElementById: () => null } }));
+    const panel = diagnosticList();
+    const task = { generationId: 'generation-2' };
+    const show = (stage, reason) => renderRuntimeLog(panel, [
+        { stage, level: 'warn', details: { ...task, reason } },
+        { stage: 'popup-cleared', details: task },
+    ]);
+    show('run-skip', 'generation-message-mismatch');
+    assert.match(panel.textContent, /已跳过.*目标消息不匹配/su);
+    show('run-apply-failed', 'item-locate-failed');
+    const group = panel.children[0];
+    assert.match(group.textContent, /失败.*未找到原改写片段/su);
+    group.toggle(true);
+    assert.match(group.section('改写未能应用').toggle(true), /请核对.*消息/u);
+});
+
+test('old events with missing fields and mixed task targets never invent a floor or expose raw summary values', t => {
+    installStorage(t);
+    t.after(installGlobals({ document: { getElementById: () => null } }));
+    const panel = diagnosticList();
+    const task = { generationId: 'generation-1' };
+    renderRuntimeLog(panel, [
+        { stage: 'run-start', details: { ...task, index: 7 } },
+        { stage: 'apply-success', details: { ...task, index: 9, mode: 'ai', unchangedCount: 3 } },
+        { stage: 'run-unchanged-targets', details: { ...task, unchangedCount: 3 } },
+        { stage: 'unknown', details: null },
+    ]);
+    assert.match(panel.textContent, /需检查.*部分目标保持原文/su);
+    assert.doesNotMatch(panel.textContent, /第 [79] 层|undefined|null|generation-1/u);
 });

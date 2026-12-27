@@ -34,7 +34,7 @@ function setup(t, host = 'Luker') {
         document: { querySelector: () => null }, window: { setTimeout() {} }, $: selector => {
             if (selector === '#blai-risk-confirm-text') return { text(value) { confirmations.push(value); } };
             if (selector === '#blai-risk-confirm-ok' || selector === '#blai-risk-confirm-cancel') {
-                return { on(_, handler) { handlers.set(selector, handler); } };
+                return { text() { return this; }, on(_, handler) { handlers.set(selector, handler); } };
             }
             return stub;
         },
@@ -65,7 +65,7 @@ function setup(t, host = 'Luker') {
         if (confirmations.length !== count) handlers.get(accept ? '#blai-risk-confirm-ok' : '#blai-risk-confirm-cancel')();
         return result;
     };
-    const change = id => handlers.get('change' + id)();
+    const change = (id, target) => handlers.get('change' + id).call(target);
     return { files, copies, messages, store, click, change, confirmations };
 }
 
@@ -137,7 +137,11 @@ test('confirming clears only runtime logs, including the visible output and pend
     assert.ok(diagnostic);
     recordAiRewriteDebug('run-start');
     await Promise.resolve();
-    assert.match(output.children[0].toggle(true), /run-start/);
+    const group = output.children[0];
+    group.toggle(true);
+    const step = group.section('开始改写');
+    step.toggle(true);
+    assert.match(step.section('技术详情').toggle(true), /run-start/);
     assert.equal(attributes.size, 1);
     recordAiRewriteDebug('request-group');
     await click('clear-log');
@@ -199,7 +203,12 @@ test('clearing AI context updates only its panel without touching either diagnos
     const first = output.children[0];
     assert.doesNotMatch(first.innerHTML, /fixture reply/);
     const expanded = first.toggle(true);
-    assert.match(expanded, /<fixture reply>/);
+    assert.doesNotMatch(expanded, /<fixture reply>/);
+    assert.match(first.innerHTML, /已收到回复/u);
+    const reply = first.section('AI 返回的内容');
+    assert.equal(reply.toggle(true), '<fixture reply>');
+    assert.doesNotMatch(reply.innerHTML, /fixture reply/u);
+    assert.equal(reply.toggle(false), '');
     assert.doesNotMatch(expanded, /【AI 请求记录 · 开始】|【本次请求记录 · 结束】/u);
     recordAiCommunicationSuccess({ startedAt: 1, endedAt: 3, requestJson: '{}', response: 'next' });
     assert.equal(output.children[1], first);
@@ -207,8 +216,8 @@ test('clearing AI context updates only its panel without touching either diagnos
     assert.equal(first.toggle(false), '');
     await click('#blai-ai-monitor-clear');
     assert.deepEqual(getAiCommunicationRecords(), []);
-    assert.match(output.textContent, /暂无通信记录/u);
-    assert.deepEqual(messages, ['AI 上下文已清空']);
+    assert.match(output.textContent, /暂无请求记录/u);
+    assert.deepEqual(messages, ['普通改写请求记录已清空']);
     assert.match(getAiRewriteDebugDisplayText(), /run-start/);
     assert.deepEqual([...store], before);
 });
@@ -287,7 +296,7 @@ test('AI context export keeps the newest ten records, then reports empty after c
     await click('#blai-ai-monitor-clear');
     await click('#blai-ai-monitor-export');
     assert.equal(files.length, 1);
-    assert.match(messages.at(-1), /暂无可导出的 AI 上下文/);
+    assert.match(messages.at(-1), /暂无可导出的普通改写请求记录/);
 });
 
 test('Deep Clean context has its own log, view, download and clear revision', async t => {
@@ -312,15 +321,22 @@ test('Deep Clean context has its own log, view, download and clear revision', as
     const diagnostics = { reason: 'id_mismatch', partial: true, itemCount: 3, targetCount: 6, completionTokens: 27 };
     start()({ diagnostics, error: new Error('private') });
     assert.equal(deepCount.textContent, '10');
-    assert.match(output.children[0].toggle(true), /ordinary reply/);
+    output.children[0].toggle(true);
+    assert.match(output.children[0].section('AI 返回的内容').toggle(true), /ordinary reply/);
     assert.doesNotMatch(output.children[0].toggle(true), /deep prompt/);
     assert.equal(getAiCommunicationRecords().length, 1);
     source.checked = true;
     change('#blai-ai-monitor-source input');
-    assert.match(output.children[0].innerHTML, /部分成功/);
+    assert.match(output.children[0].innerHTML, /部分通过/);
+    assert.match(output.children[0].innerHTML, /3 条内容.*6 个目标/u);
     const detail = output.children[0].toggle(true);
     assert.match(detail, /ID 不匹配/);
-    assert.match(output.children[1].toggle(true), /deep reply 10/);
+    assert.match(detail, /未保留有效回复/u);
+    assert.match(detail, /处理建议/u);
+    assert.equal(output.children[0].section('发送给 AI 的内容').toggle(true), 'deep prompt');
+    assert.match(output.children[1].innerHTML, /校验通过/u);
+    output.children[1].toggle(true);
+    assert.match(output.children[1].section('AI 返回的内容').toggle(true), /deep reply 10/);
     assert.doesNotMatch(detail, /ordinary reply|private/);
     await click('#blai-ai-monitor-export');
     const { name, data } = files[0];
@@ -339,17 +355,18 @@ test('Deep Clean context has its own log, view, download and clear revision', as
     const old = start();
     const ordinary = beginAiCommunication('{}', 'fixture');
     await click('#blai-ai-monitor-clear');
-    assert.match(messages.at(-1), /深度清理上下文已清空/u);
+    assert.match(messages.at(-1), /深度清理请求记录已清空/u);
     old({ response: 'late' });
     ordinary({ response: 'new' });
     assert.deepEqual(getAiCommunicationRecords('deep-clean'), []);
-    assert.match(output.textContent, /暂无通信记录/u);
+    assert.match(output.textContent, /暂无请求记录/u);
     await click('#blai-ai-monitor-export');
     assert.equal(files.length, 3);
-    assert.match(messages.at(-1), /暂无可导出的深度清理上下文/u);
+    assert.match(messages.at(-1), /暂无可导出的深度清理请求记录/u);
     source.checked = false;
     change('#blai-ai-monitor-source input');
-    assert.match(output.children[1].toggle(true), /ordinary reply/);
+    output.children[1].toggle(true);
+    assert.match(output.children[1].section('AI 返回的内容').toggle(true), /ordinary reply/);
     await click('#blai-ai-monitor-export');
     assert.deepEqual(files.at(-1).data.records.map(r => r.response), ['new', 'ordinary reply']);
 });
@@ -433,4 +450,106 @@ test('empty, unavailable and failed exports notify locally without sending or co
     assert.match(messages.at(-1), /无法启动下载/);
     assert.doesNotMatch(messages.join(), /private/);
     assert.deepEqual([files, copies], [[], []]);
+});
+
+test('private downloads need consent for the exact source and requests, including a full rolling log', async t => {
+    const { files, confirmations, click, messages } = setup(t);
+    const source = { checked: true };
+    document.getElementById = id => id === 'blai-ai-monitor-deep' ? source : null;
+    const append = n => recordAiCommunicationSuccess({ source: 'deep-clean', startedAt: n, endedAt: n,
+        requestJson: '{}', response: 'sensitive-' + n });
+    for (let i = 0; i < 10; i++) append(i);
+    await click('#blai-ai-monitor-export', false);
+    assert.match(confirmations[0], /深度清理.*10 次请求[\s\S]*提示词.*聊天正文.*AI 回复[\s\S]*脱敏日志/u);
+    assert.doesNotMatch(confirmations[0], /sensitive/u);
+    assert.equal(files.length, 0);
+    const pending = click('#blai-ai-monitor-export');
+    append(11);
+    await pending;
+    assert.equal(files.length, 0);
+    assert.match(messages.at(-1), /重新确认/u);
+    const moved = click('#blai-ai-monitor-export');
+    source.checked = false;
+    await moved;
+    assert.equal(files.length, 0);
+    source.checked = true;
+    await click('#blai-ai-monitor-export');
+    assert.equal(files[0].data.records[0].response, 'sensitive-11');
+    recordAiRewriteDebug('run-start');
+    await click('export-log');
+    assert.equal(confirmations.length, 4);
+});
+
+test('request overview distinguishes cancellation, timeout, validation, retries and pending calls', t => {
+    setup(t);
+    const output = diagnosticList(), pending = {}, source = { checked: false };
+    const nodes = { 'blai-ai-monitor-output': output, 'blai-ai-monitor-pending': pending,
+        'blai-ai-monitor-deep': source, 'blai-diagnostics-workspace': { getAttribute: () => 'false' } };
+    document.getElementById = id => nodes[id];
+    const start = () => beginAiCommunication('{"messages":[{"content":"<unsafe>"}],"temperature":0.4}', 'fixture');
+    start()({ response: 'not JSON' });
+    const success = output.children[0];
+    assert.match(success.innerHTML, /已收到回复/u);
+    assert.doesNotMatch(success.toggle(true), /unsafe|not JSON|令牌用量|不可用/u);
+    assert.match(success.section('请求参数').toggle(true), /0\.4/u);
+    assert.doesNotMatch(success.section('请求参数').textContent, /unsafe/);
+    assert.equal(success.section('发送给 AI 的内容').toggle(true), '<unsafe>');
+    assert.doesNotMatch(success.innerHTML, /unsafe/);
+    const one = start(), two = start();
+    assert.match(pending.textContent, /2.*请求/u);
+    one({ error: new DOMException('hidden', 'AbortError') });
+    assert.match(output.children[0].innerHTML, /已取消/u);
+    assert.match(pending.textContent, /1.*请求/u);
+    one({ response: 'late' });
+    two({ error: { status: 429 } });
+    assert.equal(pending.hidden, true);
+    assert.match(output.children[0].toggle(true), /限流/u);
+    assert.equal(getAiCommunicationRecords().length, 3);
+    source.checked = true;
+    const fail = reason => beginAiCommunication('{}', 'fixture', 'deep-clean')({
+        diagnostics: { reason, recovery: true }, error: new Error('private'),
+    });
+    fail('invalid_json');
+    assert.match(output.children[0].innerHTML, /校验失败[\s\S]*重试/u);
+    assert.doesNotMatch(output.children[0].toggle(true), /private|unsafe/);
+    fail('timeout');
+    assert.match(output.children[0].innerHTML, /请求失败/u);
+    assert.match(output.children[0].toggle(true), /超时/u);
+});
+
+test('ordinary request timeouts and stops have distinct labels and never expose transport errors', async t => {
+    setup(t, 'SillyTavern Web');
+    const output = diagnosticList();
+    const nodes = { 'blai-ai-monitor-output': output, 'blai-diagnostics-workspace': { getAttribute: () => 'false' } };
+    document.getElementById = id => nodes[id];
+    for (const reason of ['timeout', 'user-terminated']) {
+        const controller = new AbortController();
+        const restore = installTavernHelper(async () => {
+            controller.abort(reason);
+            throw new Error('private');
+        });
+        try {
+            await assert.rejects(requestAiRewrite('sample', {}, controller.signal));
+            assert.match(output.children[0].innerHTML, reason === 'timeout' ? /请求失败[\s\S]*超时/u : /已取消/u);
+            assert.doesNotMatch(output.children[0].toggle(true), /private/u);
+        } finally {
+            restore();
+        }
+    }
+});
+
+test('filter event updates the list while clipboard and download still use the complete safe log', async t => {
+    const { files, copies, change, click } = setup(t);
+    const panel = diagnosticList();
+    document.getElementById = id => id === 'blai-ai-debug-log' ? panel : null;
+    recordAiRewriteDebug('incremental-save', { outcome: 'unconfirmed' });
+    recordAiRewriteDebug('generation-created', { generationId: 'generation-5' });
+    await Promise.resolve();
+    change('#blai-diagnostics-log-filter input', { value: 'save' });
+    assert.equal(panel.children.length, 1);
+    assert.match(panel.textContent, /保存未确认/u);
+    await click('copy-log');
+    await click('export-log');
+    assert.equal(copies[0].length, 2);
+    assert.deepEqual(files[0].data.events, copies[0]);
 });

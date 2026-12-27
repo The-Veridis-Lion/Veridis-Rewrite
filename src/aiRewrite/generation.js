@@ -155,7 +155,12 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
     } catch (cause) {
         const error = safeAiRequestError(isBadRequestError(cause) ? { status: 400 } : cause);
         if (cause instanceof AiProxyResponseError) error.diagnostic = { reason: cause.reason };
-        finishCommunication({ error });
+        const reason = signal?.aborted && signal.reason === 'timeout' ? 'timeout' : error.diagnostic?.reason;
+        const cancelled = signal?.aborted && signal.reason !== 'timeout';
+        finishCommunication({
+            error: cancelled ? new DOMException('请求已取消', 'AbortError') : error,
+            diagnostics: reason ? { reason } : undefined,
+        });
         throw error;
     }
     finishCommunication({ response });

@@ -10,6 +10,7 @@ import {
     showDeepCleanInitialSelectionError,
 } from '../src/deepClean/view.js';
 import { bindDiagnosticsEvents } from '../src/diagnostics/events.js';
+import { beginAiCommunication, clearAiCommunicationRecords } from '../src/aiRewrite/communicationMonitor.js';
 import { deepCleanDiagnosticsStorageKey } from '../src/deepClean/diagnostics.js';
 import { renderDiagnostics } from '../src/diagnostics/view.js';
 import { installViewFixture } from './helpers/deep-clean-view.mjs';
@@ -373,17 +374,19 @@ test('diagnostics distinguish write failures from AI failures without reclassify
         previousFailure: { summary: { failedItemCount: 3, failedAiRequestCount: 1 } },
     });
     assert.match(panel.innerHTML, /需复核 16 项/);
-    assert.match(panel.innerHTML, /id="blai-diagnostics-export-log"[^>]*>.*导出日志/);
+    assert.match(panel.innerHTML, /aria-controls="blai-diagnostics-log-help"[\s\S]*全部记录[\s\S]*需关注[\s\S]*保存相关/u);
+    assert.match(panel.innerHTML, /AI 请求记录[\s\S]*aria-controls="blai-diagnostics-ai-help"[\s\S]*刷新/u);
+    assert.match(panel.innerHTML, /id="blai-diagnostics-export-log"[^>]*>.*导出脱敏日志/);
     assert.match(panel.innerHTML, /id="blai-diagnostics-clear-log"[^>]*>.*清除日志/);
-    assert.match(panel.innerHTML, /id="blai-ai-monitor-export"[^>]*>.*导出上下文/);
-    assert.match(panel.innerHTML, /id="blai-ai-monitor-source"[^>]*aria-label="AI 上下文来源"/);
+    assert.match(panel.innerHTML, /id="blai-ai-monitor-export"[^>]*>.*导出请求记录/);
+    assert.match(panel.innerHTML, /id="blai-ai-monitor-source"[^>]*aria-label="AI 请求记录来源"/);
     assert.match(panel.innerHTML, /type="radio"[^>]*value="rewrite"[^>]*>\s*<span>普通改写/);
     assert.match(panel.innerHTML, /type="radio"[^>]*value="deep-clean"[^>]*>\s*<span>深度清理/u);
     assert.match(panel.innerHTML, /id="blai-diagnostics-deep-clean-title"[^>]*>.*深度清理记录/u);
     assert.match(panel.innerHTML, /data-diagnostics-slot="latestFailure"[\s\S]*查看安全 JSON/u);
     assert.doesNotMatch(panel.innerHTML, /id="blai-diagnostics-export-failures"[^>]*disabled/u);
     assert.match(panel.innerHTML, /导出文件.*聊天正文.*分享/);
-    assert.match(panel.innerHTML, /id="blai-ai-monitor-clear"[^>]*>.*清除上下文/);
+    assert.match(panel.innerHTML, /id="blai-ai-monitor-clear"[^>]*>.*清除请求记录/);
     assert.match(panel.innerHTML, /id="blai-diagnostics-export-failures"[^>]*>.*导出异常记录/);
     assert.match(panel.innerHTML, /计划请求组数<\/dt><dd>3/);
     assert.match(panel.innerHTML, /设置的 Max Tokens<\/dt><dd>0/);
@@ -493,6 +496,29 @@ test('stops, interruptions, unchanged results and AI advice reflect the availabl
         assert.match(html, /保存结果未记录/u);
         assert.match(html.split('处理建议')[1], hint);
         assert.doesNotMatch(html, /思考耗尽|保存失败/u);
+    }
+});
+
+test('a first pending Deep Clean request selects the correct source and both diagnostic helps use local Escape', t => {
+    const { register, handlers, panel } = installResultDiagnostics(t);
+    t.after(() => clearAiCommunicationRecords('deep-clean'));
+    const finish = beginAiCommunication('{}', 'fixture', 'deep-clean');
+    renderDiagnostics();
+    assert.match(panel.innerHTML, /id="blai-ai-monitor-deep"[^>]* checked/u);
+    finish();
+    bindDiagnosticsEvents();
+    for (const kind of ['ai', 'log']) {
+        const id = '#blai-diagnostics-' + kind + '-help';
+        const button = register(id + '-toggle', 'button');
+        const help = register(id, 'small');
+        handlers.get('click:' + id + '-toggle').call(button);
+        assert.equal(help.properties.hidden, false);
+        let local = false;
+        handlers.get('keydown:' + id + '-toggle').call(button, {
+            key: 'Escape', preventDefault() {}, stopImmediatePropagation() { local = true; },
+        });
+        assert.equal(local, true);
+        assert.equal(help.properties.hidden, true);
     }
 });
 

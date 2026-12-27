@@ -16,7 +16,8 @@ import { deferred } from './helpers/async.mjs';
 import { builtinPlanningRun, planningRun } from './helpers/deep-clean-planning.mjs';
 import { installFakeHost, installTavernHelper } from './helpers/host.mjs';
 import { installGlobals } from './helpers/globals.mjs';
-import { clearAiCommunicationRecords, getAiCommunicationExportRecords } from '../src/aiRewrite/communicationMonitor.js';
+import { clearAiCommunicationRecords, getAiCommunicationExportRecords, renderAiCommunicationMonitor } from '../src/aiRewrite/communicationMonitor.js';
+import { diagnosticList } from './helpers/diagnostics.mjs';
 
 function aiConnection(overrides = {}) {
     return { baseUrl: 'https://fixture.invalid', apiKey: 'fixture', model: 'fixture', ...overrides };
@@ -429,6 +430,45 @@ test('custom thinking and completion limits reflect explicit request fields with
     }
     assert.equal(bodies.length, 2);
 });
+
+for (const stop of ['abort', 'after-response']) {
+    test('Deep Clean releases pending requests without recording a failure on ' + stop, async t => {
+        installFakeHost({ t });
+        clearAiCommunicationRecords('deep-clean');
+        t.after(() => clearAiCommunicationRecords('deep-clean'));
+        const pending = deferred(), sent = deferred();
+        t.after(installTavernHelper(async () => { sent.resolve(); return pending.promise; }));
+        const output = diagnosticList(), clear = {}, download = {};
+        const nodes = {
+            'blai-ai-monitor-output': output, 'blai-ai-monitor-deep': { checked: true },
+            'blai-ai-monitor-export': download, 'blai-ai-monitor-clear': clear,
+        };
+        const render = () => renderAiCommunicationMonitor({ getElementById: id => nodes[id] });
+        let stopping = false;
+        const job = executeDeepCleanAiRequests(recoveryRun(['A']), { shouldStop: () => stopping });
+        await sent.promise;
+        render();
+        assert.match(output.textContent, /等待 AI 回复/u);
+        let immediately;
+        if (stop === 'abort') {
+            deepCleanRuntimeState.deepCleanAiController.abort('deep-clean-stopped');
+            render();
+            immediately = { message: output.textContent, disabled: clear.disabled };
+        } else stopping = true;
+        pending.resolve('{"item-0-hit-1":"late"}');
+        assert.equal((await job).stopped, true);
+        if (immediately) {
+            assert.match(immediately.message, /已取消/u);
+            assert.equal(immediately.disabled, true);
+        }
+        render();
+        assert.match(output.textContent, /已取消/u);
+        assert.doesNotMatch(output.textContent, /等待|请求中|失败|late/u);
+        assert.equal(clear.disabled, true);
+        assert.equal(download.disabled, true);
+        assert.deepEqual(getAiCommunicationExportRecords('deep-clean'), []);
+    });
+}
 
 test('clearing Deep Clean during a helper request hides the late response and skips unsent requests', async t => {
     installFakeHost({ t });
