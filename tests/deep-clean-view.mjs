@@ -218,7 +218,7 @@ test('dismissing a scan releases its frozen run without interrupting a later pro
     }
 });
 
-for (const option of ['batch', 'scope', 'scan', 'review']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
+for (const option of ['batch', 'scope', 'scan', 'review', 'outcome', 'ai-result']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
     const fixture = installViewFixture(t);
     const selection = { ...makeSelection(), processingMode: 'program-ai', aiBatchMode: 'balanced' };
     const { content } = fixture.render(selection);

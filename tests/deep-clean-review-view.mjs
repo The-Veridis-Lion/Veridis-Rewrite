@@ -49,10 +49,10 @@ test('stopping a review save shows the pending state, previous receipts and esca
     assert.match(pendingText, /正在停止/);
     assert.equal(content.htmlWrites, pendingWrites + 1);
     assert.match(content.html, /已停止/);
-    assert.match(content.html, /成功应用 1 项/);
-    assert.match(content.html, /写入失败或需复核 1 项/);
+    assert.match(content.html, /已保存<\/dt>\s*<dd>1 项/);
+    assert.match(content.html, /需复核<\/dt>\s*<dd>1 项/);
     assert.match(content.html, /&lt;book&gt;.*409/);
-    assert.doesNotMatch(content.html, /<book>|所有批次均已处理|保留原文|NaN/);
+    assert.doesNotMatch(content.html, /<book>|所有批次均已处理|保持原文|NaN/);
 });
 
 function installReviewFixture(t, WorkerOverride, confirmReview = () => assert.fail('unexpected confirmation')) {
@@ -383,8 +383,8 @@ for (const trigger of ['navigation', 'idle', 'apply']) {
         else t.mock.timers.tick(120);
         await settle();
         assert.match(content.html, /comparison failed/);
-        assert.match(content.html, /成功应用 1 项/);
-        assert.match(content.html, /2 项无写入回执/);
+        assert.match(content.html, /已保存<\/dt>\s*<dd>1 项/);
+        assert.match(content.html, /未确认<\/dt>\s*<dd>2 项/);
         assert.equal(content.htmlWrites, 1);
         assert.equal(deepCleanRuntimeState.deepCleanSelection, null);
     });

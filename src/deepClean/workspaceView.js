@@ -77,36 +77,4 @@ export function closeDeepCleanWorkspace() {
     closeModal('#blai-deep-clean-workspace');
 }
 
-export function deepCleanBatchIdentity(item) {
-    const locator = item.locator || {};
-    if (item.kind === 'assistant-swipe' || item.kind === 'user-message') {
-        const tail = item.kind === 'user-message' ? ' · 用户'
-            : (Number.isInteger(locator.swipeIndex) ? ` · Swipe ${locator.swipeIndex + 1}` : '');
-        return { heading: locator.chatId || '分支', icon: 'comments', text: `消息 ${Number(locator.messageIndex) + 1}${tail}` };
-    }
-    if (item.kind === 'shujuku-cell') {
-        const heading = item.storageProtocol === 'v1' ? 'Shujuku V1' : 'Shujuku V2';
-        return { heading, icon: 'database', text: `${locator.sheetKey || '表'} · 行 ${locator.rowId ?? ''} · ${locator.columnKey || '单元格'}` };
-    }
-    return { text: resourceIdentity(item) };
-}
-
-function resourceIdentity(item) {
-    const locator = item.locator || {};
-    const character = locator.characterKey ? `角色 · ${locator.characterKey}` : '角色';
-    if (item.kind === 'character-description') return `${character} · 描述`;
-    if (item.kind === 'character-personality') return `${character} · 性格`;
-    if (item.kind === 'character-first-message') return `${character} · 首条消息`;
-    if (item.kind === 'character-alternate-greeting') return `${character} · 备选开场白 ${Number(locator.alternateGreetingIndex) + 1}`;
-    if (item.kind === 'embedded-world-book-entry') {
-        const ownerName = String(item.ownerDisplayName || locator.characterKey || '').trim();
-        const entryName = String(item.displayName || '').trim() || '世界书条目';
-        return `角色 · ${ownerName} · 内嵌世界书 · ${entryName}`;
-    }
-    if (item.kind === 'persona-description') return `User 设定 · ${locator.personaKey || '描述'}`;
-    if (item.kind === 'external-world-book-entry') {
-        const entryName = String(item.displayName || '').trim() || '世界书条目';
-        return `世界书 · ${locator.worldBookKey || '世界书'} · ${entryName}`;
-    }
-    return '内容项';
-}
+export { deepCleanBatchIdentity } from './itemIdentity.js';

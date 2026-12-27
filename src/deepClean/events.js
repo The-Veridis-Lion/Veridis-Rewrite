@@ -336,7 +336,7 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
 
 // A mouse preview lasts until pointer leave. An explicit click keeps the help
 // open until the next click, focus change or Escape, including on touch screens.
-for (const option of ['batch', 'scope', 'scan', 'review']) {
+for (const option of ['batch', 'scope', 'scan', 'review', 'outcome', 'ai-result']) {
     const help = '#blai-deep-clean-' + option + '-help';
     const toggle = help + '-toggle';
     const showHelp = (button, visible) => {

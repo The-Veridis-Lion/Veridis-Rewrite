@@ -97,16 +97,16 @@ test('an interrupted run shows prior writes, failed resources and missing receip
     });
     assert.match(content.html, /当前批次/u);
     assert.match(content.html, /已保存的修改不会回滚/u);
-    assert.match(content.html, /成功应用 1 项/u);
-    assert.match(content.html, /写入失败或需复核 2 项/u);
-    assert.match(content.html, /2 项无写入回执/u);
-    assert.match(content.html, /1 个写入单元/u);
-    assert.match(content.html, /&lt;book&gt;：A &amp; B/u);
-    assert.doesNotMatch(content.html, /<book>|every unit|所有批次均已处理|保留原文|NaN/u);
+    assert.match(content.html, /已保存<\/dt>\s*<dd>1 项/u);
+    assert.match(content.html, /需复核<\/dt>\s*<dd>2 项/u);
+    assert.match(content.html, /未确认<\/dt>\s*<dd>2 项/u);
+    assert.match(content.html, /可能已部分生效/u);
+    assert.match(content.html, /&lt;book&gt;[\s\S]*A &amp; B/u);
+    assert.doesNotMatch(content.html, /<book>|every unit|所有批次均已处理|保持原文|NaN/u);
 
     showDeepCleanInitialSelectionError(new Error('Deep Clean 读取 <失败>'));
     assert.match(content.html, /深度清理 · 读取 &lt;失败&gt;/u);
-    assert.doesNotMatch(content.html, /成功应用|回滚|&lt;book&gt;/u);
+    assert.doesNotMatch(content.html, /已保存|回滚|&lt;book&gt;/u);
 });
 
 test('empty runs lead with the write outcome and keep zero AI counts in a closed disclosure', t => {
@@ -120,18 +120,18 @@ test('empty runs lead with the write outcome and keep zero AI counts in a closed
     renderDeepCleanComplete(deriveDeepCleanCompletionSummary(lifecycle));
     assert.equal($('#blai-deep-clean-title').text(), '深度清理');
     assert.match($('#blai-deep-clean-header-actions').html(), /aria-label="关闭"/u);
-    assert.match($('#blai-deep-clean-live').text(), /已完成.*没有写入/u);
-    assert.match(content.html, /未扫描到可处理的内容[\s\S]*成功应用[\s\S]*处理范围[\s\S]*扫描内容项[\s\S]*受影响内容项/u);
+    assert.match($('#blai-deep-clean-live').text(), /深度清理完成.*无需保存/u);
+    assert.match(content.html, /未扫描到可处理的内容[\s\S]*已保存[\s\S]*本次处理范围[\s\S]*已扫描内容[\s\S]*命中规则的内容/u);
     assert.match(content.html, /<details[^>]*>\s*<summary>[\s\S]*AI 处理明细[\s\S]*未发起 AI 请求[\s\S]*<\/summary>/u);
     assert.doesNotMatch(content.html, /<details[^>]* open|Content Items|Program \+ AI|NaN|undefined/u);
-    assert.equal(content.html.split('</summary>')[1].match(/<dd>0<\/dd>/gu).length, 13);
+    assert.doesNotMatch(content.html, /AI 改写失败后的保存结果|请求与重试详情|保存明细/u);
     assert.match(content.html, /id="blai-deep-clean-close"[^>]*>关闭<\/button>/u);
 
     run.input.processingMode = 'program';
     run.scanResult.scannedItemCount = 1024;
     renderDeepCleanComplete(deriveDeepCleanCompletionSummary(lifecycle));
-    assert.match(content.html, /没有命中规则[\s\S]*扫描内容项<\/dt>\s*<dd>1,024/u);
-    assert.doesNotMatch(content.html, /未扫描到|AI 处理明细|<details|失败 \/ 需复核资源/u);
+    assert.match(content.html, /没有命中规则[\s\S]*已扫描内容 1,024 项/u);
+    assert.doesNotMatch(content.html, /未扫描到|AI 处理明细|需要复核的内容|保存明细/u);
 });
 
 test('oversized content explains skipped AI work without counting it as a failure', t => {
@@ -146,8 +146,8 @@ test('oversized content explains skipped AI work without counting it as a failur
         applyResults: [{ unitResults: [{ status: 'applied', itemIndexes: [0] }] }],
     });
     renderDeepCleanComplete(summary);
-    assert.match(content.html, /成功应用<\/dt>\s*<dd>1<\/dd>/u);
-    assert.match(content.html, /<small>[^<]*未发起 AI 请求[^<]*1 项因超长跳过 AI<\/small>/u);
+    assert.match(content.html, /已保存<\/dt>\s*<dd>1 项<\/dd>/u);
+    assert.match(content.html, /1 项内容过长[\s\S]*跳过 AI[\s\S]*本次未发起 AI 请求/u);
     assert.doesNotMatch(content.html, /存在失败项|NaN|undefined/u);
 });
 
@@ -158,7 +158,7 @@ test('the stopped screen replaces stale progress without inventing missing recei
     assert.match($('#blai-deep-clean-live').text(), /已停止/u);
     assert.doesNotMatch($('#blai-deep-clean-header-actions').html(), /停止处理/u);
     assert.match(content.html, /blai-deep-clean-panel[\s\S]*已停止[\s\S]*未应用的修改已丢弃/u);
-    assert.doesNotMatch(content.html, /成功应用|保留原文|AI 处理明细|已完成/u);
+    assert.doesNotMatch(content.html, /已保存<\/dt>|保持原文|AI 处理明细|已完成/u);
 });
 
 test('completion reports failed items separately from applied and retained items across batches', t => {
@@ -175,21 +175,21 @@ test('completion reports failed items separately from applied and retained items
         ],
     };
     renderDeepCleanComplete(deriveDeepCleanCompletionSummary(lifecycle));
-    assert.match(content.html, /已完成，存在失败项/u);
-    assert.match($('#blai-deep-clean-live').text(), /存在失败项/u);
-    assert.match(content.html, /1 个写入单元可能已部分生效[\s\S]*角色<\/strong> fixture\.png：conflict[\s\S]*处理范围/u);
-    assert.match(content.html, /有 2 项写入失败或需复核/u);
-    assert.match(content.html, /成功应用<\/dt>\s*<dd>3<\/dd>/u);
-    assert.match(content.html, /保留原文<\/dt>\s*<dd>1<\/dd>/u);
-    assert.match(content.html, /写入失败或需复核<\/dt>\s*<dd>2<\/dd>/u);
-    assert.match(content.html, /fixture\.png：conflict/u);
+    assert.match(content.html, /深度清理完成，有 2 项需复核/u);
+    assert.match($('#blai-deep-clean-live').text(), /有 2 项需复核/u);
+    assert.match(content.html, /需要复核的内容[\s\S]*fixture\.png[\s\S]*可能已部分生效[\s\S]*conflict[\s\S]*本次处理范围/u);
+    assert.match(content.html, /保存结果待确认/u);
+    assert.match(content.html, /已保存<\/dt>\s*<dd>3 项<\/dd>/u);
+    assert.match(content.html, /保持原文<\/dt>\s*<dd>1 项<\/dd>/u);
+    assert.match(content.html, /需复核<\/dt>\s*<dd>2 项<\/dd>/u);
+    assert.match(content.html, /查看错误详情[\s\S]*conflict/u);
     assert.doesNotMatch(content.html, /均已得到最终结果/u);
 
     lifecycle.applyResults[1].unitResults[0].status = 'applied';
     renderDeepCleanComplete(deriveDeepCleanCompletionSummary(lifecycle));
-    assert.match(content.html, /<h3>已完成<\/h3>/u);
-    assert.match(content.html, /写入失败或需复核<\/dt>\s*<dd>0<\/dd>/u);
-    assert.doesNotMatch(content.html, /存在失败项|部分生效|fixture\.png|conflict/u);
+    assert.match(content.html, /<h3>深度清理完成<\/h3>/u);
+    assert.match(content.html, /需复核<\/dt>\s*<dd>0 项<\/dd>/u);
+    assert.doesNotMatch(content.html, /需复核的内容|部分生效|fixture\.png|conflict/u);
 });
 
 test('completion separates failed AI items from successful fallback writes', t => {
@@ -203,16 +203,17 @@ test('completion separates failed AI items from successful fallback writes', t =
         aiAttemptCount: 2, aiRecoveryCount: 1, aiRecoveredRequestCount: 0,
         aiFailedItemCount: 1, aiFailedAppliedItemCount: 1, aiFailedOriginalItemCount: 0, oversizedAiItemCount: 0,
     });
-    assert.match(content.html, /已完成，存在失败项/);
-    assert.match(content.html, /1 项 AI 处理失败[\s\S]*<details[\s\S]*计划 1 组[\s\S]*尝试调用 2 次/u);
-    assert.match(content.html, /部分成功<\/dt>\s*<dd>1/);
-    assert.match(content.html, /AI 实际修改<\/dt>\s*<dd>0/);
-    assert.match(content.html, /AI 返回原文<\/dt>\s*<dd>1/);
-    assert.match(content.html, /AI 尝试调用<\/dt>\s*<dd>2/);
-    assert.match(content.html, /额外恢复请求<\/dt>\s*<dd>1/);
-    assert.match(content.html, /恢复成功组数<\/dt>\s*<dd>0/);
-    assert.match(content.html, /AI 处理失败/);
-    assert.match(content.html, /已应用其他结果<\/dt>\s*<dd>1/);
+    assert.match(content.html, /<h3>深度清理完成<\/h3>[\s\S]*所有需要修改的内容均已保存/u);
+    assert.doesNotMatch(content.html, /存在失败项|需要复核的内容|is-warning|<h3>保存失败/u);
+    assert.match(content.html, /1 项 AI 改写失败[\s\S]*AI 处理明细[\s\S]*请求与重试详情[\s\S]*计划 1 组[\s\S]*尝试调用 2 次/u);
+    assert.match(content.html, /部分成功组数<\/dt>\s*<dd>1/);
+    assert.match(content.html, /AI 已改写<\/dt>\s*<dd>0/);
+    assert.match(content.html, /AI 未改动<\/dt>\s*<dd>1/);
+    assert.match(content.html, /尝试调用次数<\/dt>\s*<dd>2/);
+    assert.match(content.html, /额外重试次数<\/dt>\s*<dd>1/);
+    assert.match(content.html, /重试成功组数<\/dt>\s*<dd>0/);
+    assert.match(content.html, /AI 改写失败后的保存结果/);
+    assert.match(content.html, /已保存其他修改<\/dt>\s*<dd>1/);
     assert.doesNotMatch(content.html, /AI 失败保留原文/);
 });
 
@@ -224,8 +225,90 @@ test('completion escapes host resource labels once and preserves a zero key', t 
         failedUnits: [{ resourceType: '<host>', resourceKey: 0, error: `"A" & 'B'` },
             { resourceType: 'chat', resourceKey: 'Deep Clean <book>', error: 'Deep Clean 读取失败' }],
     });
-    assert.ok(content.html.includes('<strong>&lt;host&gt;</strong> 0：&quot;A&quot; &amp; &#39;B&#39;'));
-    assert.match(content.html, /Deep Clean &lt;book&gt;：深度清理 · 读取失败/u);
+    assert.match(content.html, /&lt;host&gt;.*0[\s\S]*&quot;A&quot; &amp; &#39;B&#39;/u);
+    assert.match(content.html, /Deep Clean &lt;book&gt;[\s\S]*深度清理 · 读取失败/u);
+});
+
+test('save receipts render positions on demand by resource and keep the original scope and counts', t => {
+    const { content, register } = installViewFixture(t);
+    const root = register('#blai-deep-clean-saves', 'details');
+    const listeners = {};
+    root.addEventListener = (name, listener) => { listeners[name] = listener; };
+    const indexes = Array.from({ length: 51 }, (_, i) => i);
+    const summary = deriveDeepCleanCompletionSummary({
+        run: {
+            input: { characterKeys: [], chats: ['a'], personaKeys: ['u'], worldBookKeys: ['b'], processingMode: 'program' },
+            contentItems: indexes.map(messageIndex => ({
+                kind: 'assistant-swipe', originalText: 'private-text',
+                locator: { characterKey: 'one.png', chatId: '<chat>', messageIndex, swipeIndex: 0 },
+            })),
+            scanResult: { scannedItemCount: 60, affectedItemCount: 51, affectedItemIndexes: indexes, affectedByType: { Message: 51 } },
+        },
+        applyResults: [{ unitResults: [{ status: 'applied', itemIndexes: [0] }] }], aiBatchSummaries: [],
+    });
+    renderDeepCleanComplete(summary);
+    assert.match(content.html, /aria-controls="blai-deep-clean-outcome-help"[\s\S]*已保存[\s\S]*保持原文[\s\S]*需复核/u);
+    assert.match(content.html, /保存明细[\s\S]*&lt;chat&gt;[\s\S]*已保存 1 项[\s\S]*保持原文 50 项/u);
+    assert.match(content.html, /本次处理范围[\s\S]*已选角色卡[\s\S]*已选聊天分支[\s\S]*已选用户人设[\s\S]*已选世界书[\s\S]*聊天消息[\s\S]*51 项/u);
+    assert.doesNotMatch(content.html, /<chat>|private-text|消息 1 · Swipe|AI 处理明细|<details[^>]* open/u);
+    const rows = { innerHTML: '' };
+    const scrolls = [];
+    const group = { open: true, dataset: { receiptGroup: '0' }, lastElementChild: rows,
+        scrollIntoView: options => scrolls.push(options.block) };
+    listeners.toggle({ target: group });
+    assert.match(rows.innerHTML, /消息 1 · Swipe 1[\s\S]*已保存[\s\S]*消息 50 · Swipe 1[\s\S]*保持原文/u);
+    assert.doesNotMatch(rows.innerHTML, /消息 51 · Swipe|private-text/u);
+    assert.match(rows.innerHTML, /下一页/u);
+    listeners.click({ target: { dataset: { receiptPage: '1' }, closest: () => group } });
+    assert.match(rows.innerHTML, /消息 51 · Swipe 1[\s\S]*保持原文/u);
+    assert.doesNotMatch(rows.innerHTML, /消息 1 · Swipe/u);
+    listeners.click({ target: { dataset: { receiptPage: '0' }, closest: () => group } });
+    assert.match(rows.innerHTML, /消息 1 · Swipe 1/u);
+    assert.deepEqual(scrolls, ['start', 'start']);
+    group.open = false;
+    rows.replaceChildren = () => { rows.innerHTML = ''; };
+    listeners.toggle({ target: group });
+    assert.equal(rows.innerHTML, '');
+});
+
+test('only proven pre-write failures are labelled unsaved, partial or missing acknowledgements require verification', t => {
+    const { content } = installViewFixture(t);
+    const unit = { resourceType: 'chat-branch', resourceKey: 'A :: B', itemIndexes: [0], status: 'failed', error: '<failure>' };
+    for (const [reason, partialWrite, expected] of [
+        ['conflict', false, /未保存[\s\S]*内容已变化[\s\S]*重新扫描/u],
+        ['target_missing', false, /未保存[\s\S]*目标[\s\S]*存在/u],
+        ['conflict', true, /保存结果待确认[\s\S]*可能已部分生效[\s\S]*不要重复/u],
+        ['unconfirmed', false, /保存结果待确认[\s\S]*先核对/u],
+        ['http_500', false, /保存结果待确认[\s\S]*先核对/u],
+    ]) {
+        renderDeepCleanComplete(deriveDeepCleanCompletionSummary({
+            run: { input: { characterKeys: [], chats: ['B'], processingMode: 'program-ai' },
+                scanResult: { scannedItemCount: 1, affectedItemCount: 1, affectedItemIndexes: [0] },
+                contentItems: [{ kind: 'assistant-swipe', locator: { characterKey: 'A', chatId: 'B', messageIndex: 35, swipeIndex: 1 } }] },
+            applyResults: [{ unitResults: [{ ...unit, failureReason: reason, partialWrite }] }],
+            aiBatchSummaries: [{ requestCount: 1, failedRequestCount: 1, partialRequestCount: 0,
+                failedItemIndexes: [0], oversizedItemIndexes: [], aiAttemptCount: 1 }],
+        }));
+        assert.match(content.html, expected);
+        assert.match(content.html, /需要复核的内容[\s\S]*消息 36 · Swipe 2[\s\S]*查看错误详情[\s\S]*&lt;failure&gt;[\s\S]*保存明细/u);
+        assert.match(content.html, /aria-controls="blai-deep-clean-ai-result-help"[\s\S]*AI 改写失败后的保存结果[\s\S]*需复核<\/dt><dd>1 项/u);
+        assert.doesNotMatch(content.html, /<failure>|所有需要修改的内容均已保存/u);
+        if (partialWrite || ['unconfirmed', 'http_500'].includes(reason)) assert.doesNotMatch(content.html, /<h3>保存失败|未保存/u);
+        else assert.match(content.html, /<h3>保存失败/u);
+    }
+});
+
+test('unchanged hits and recovered requests have a normal save status, independent of attempt counts', t => {
+    const { content } = installViewFixture(t);
+    renderDeepCleanComplete(deriveDeepCleanCompletionSummary({
+        run: { input: { characterKeys: [], chats: [], processingMode: 'program-ai' },
+            scanResult: { scannedItemCount: 1, affectedItemCount: 1, affectedItemIndexes: [0] } },
+        applyResults: [], aiBatchSummaries: [{ requestCount: 1, failedRequestCount: 0, partialRequestCount: 0,
+            failedItemIndexes: [], oversizedItemIndexes: [], aiAttemptCount: 3, aiRecoveryCount: 2, aiRecoveredRequestCount: 1 }],
+    }));
+    assert.match(content.html, /均保持原文，本次无需保存/u);
+    assert.match(content.html, /成功组数<\/dt><dd>1 组[\s\S]*额外重试次数<\/dt><dd>2 次[\s\S]*重试成功组数<\/dt><dd>1 组/u);
+    assert.doesNotMatch(content.html, /AI 改写失败后的保存结果|需要复核的内容/u);
 });
 
 test('completion explains that authentication failures stop subsequent requests', t => {

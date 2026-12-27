@@ -3,16 +3,16 @@ import { deepCleanRuntimeState } from './state.js';
 import { deepCleanBodyTag } from './scan.js';
 import { getReasoningLimitHint } from '../diagnostics/fields.js';
 import {
-    deepCleanApplyResourceTypeLabel, deepCleanSafeHtml, formatDeepCleanError,
+    deepCleanSafeHtml, formatDeepCleanError,
     renderOptionHelpButton, setDeepCleanClosableHeader, setDeepCleanWorkspaceHeader,
 } from './workspaceView.js';
+import { allWritesRejected, bindSaveDetails, renderFailedResources, renderSaveDetails } from './receiptView.js';
 
 function formatCount(value) {
     return (Number(value) || 0).toLocaleString('zh-CN');
 }
 
-function renderScanBreakdown(scan, program) {
-    const counts = scan.affectedByType || {};
+function renderCategories(counts = {}) {
     const categories = [
         ['角色卡内容', counts.Character, '项'],
         ['聊天消息', counts.Message, '项'],
@@ -20,15 +20,20 @@ function renderScanBreakdown(scan, program) {
         ['世界书', counts['World Book'], '项'],
         ['Shujuku', counts.Shujuku, '项'],
     ];
+    return `
+        <section class="blai-deep-clean-scan-categories" aria-labelledby="blai-deep-clean-scan-categories-title">
+            <h3 id="blai-deep-clean-scan-categories-title">命中内容分布</h3>
+            ${renderMetrics(categories, '命中内容分布', 'blai-deep-clean-scan-counts')}
+        </section>`;
+}
+
+function renderScanBreakdown(scan, program) {
     const rules = [
         ['程序替换规则', scan.programHitCount, '次'],
         [program ? 'AI 改写规则（本地替换）' : 'AI 改写规则', scan.aiHitCount, '次'],
     ];
     return `
-        <section class="blai-deep-clean-scan-categories" aria-labelledby="blai-deep-clean-scan-categories-title">
-            <h3 id="blai-deep-clean-scan-categories-title">命中内容分布</h3>
-            ${renderMetrics(categories, '命中内容分布', 'blai-deep-clean-scan-counts')}
-        </section>
+        ${renderCategories(scan.affectedByType)}
         <details class="blai-deep-clean-scan-rules">
             <summary>规则命中明细<i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
             ${renderMetrics(rules, '规则命中次数', 'blai-deep-clean-scan-counts')}
@@ -98,156 +103,187 @@ export function renderDeepCleanScanResult(scanResult = {}) {
 }
 
 function renderMetrics(metrics, label, className = 'blai-deep-clean-metrics') {
-    const rows = metrics.map(([name, value, unit]) => {
+    const rows = metrics.map(([name, value, unit, tone]) => {
         const count = value == null && !unit ? '—' : formatCount(value);
-        return `<div><dt>${name}</dt><dd>${count}${unit ? ' ' + unit : ''}</dd></div>`;
+        return `<div${tone ? ` class="${tone}"` : ''}><dt>${name}</dt><dd>${count}${unit ? ' ' + unit : ''}</dd></div>`;
     });
     return `<dl class="${className}" aria-label="${label}">${rows.join('')}</dl>`;
 }
 
-function renderFailedResources(units) {
-    if (!units?.length) return '';
-    const rows = units.map(unit => {
-        const type = deepCleanSafeHtml(deepCleanApplyResourceTypeLabel(unit.resourceType));
-        const error = unit.error ? `：${deepCleanSafeHtml(formatDeepCleanError(unit.error))}` : '';
-        return `<li><strong>${type}</strong> ${deepCleanSafeHtml(unit.resourceKey)}${error}</li>`;
-    }).join('');
-    return `<section class="blai-deep-clean-panel blai-deep-clean-failures" aria-labelledby="blai-deep-clean-completion-failures">
-        <h2 id="blai-deep-clean-completion-failures" class="blai-deep-clean-panel-head">
-            <span><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>失败 / 需复核资源</span>
-        </h2>
-        <ul>${rows}</ul>
-    </section>`;
-}
-
 function renderAiDetails(summary) {
-    let preview = summary.totalAiRequestCount
-        ? `计划 ${summary.totalAiRequestCount} 组 · 尝试调用 ${summary.aiAttemptCount} 次 · AI 实际修改 ${summary.aiChangedItemCount} 项`
+    const { totalAiRequestCount: planned, aiAttemptCount: attempts, aiFailedItemCount: failed, oversizedAiItemCount: skipped } = summary;
+    const preview = attempts
+        ? `改写 ${summary.aiChangedItemCount} 项 · 未改动 ${summary.aiUnchangedItemCount} 项 · 失败 ${failed} 项`
         : '本次未发起 AI 请求';
-    if (summary.oversizedAiItemCount) preview += ` · ${summary.oversizedAiItemCount} 项因超长跳过 AI`;
-    const requests = renderMetrics([
-        ['AI 计划请求', summary.totalAiRequestCount],
-        ['全部成功', summary.successfulAiRequestCount],
-        ['部分成功', summary.partialAiRequestCount],
-        ['失败请求', summary.failedAiRequestCount],
-    ], '计划组结果');
-    const calls = renderMetrics([
-        ['AI 尝试调用', summary.aiAttemptCount],
-        ['额外恢复请求', summary.aiRecoveryCount],
-        ['恢复成功组数', summary.aiRecoveredRequestCount],
-    ], '调用与恢复');
     const items = renderMetrics([
-        ['AI 实际修改', summary.aiChangedItemCount],
-        ['AI 返回原文', summary.aiUnchangedItemCount],
-        ['AI 处理失败项', summary.aiFailedItemCount],
-        ['超长未执行 AI', summary.oversizedAiItemCount],
-    ], '内容处理');
-    const fallback = renderMetrics([
-        ['已应用其他结果', summary.aiFailedAppliedItemCount],
-        ['保留原文', summary.aiFailedOriginalItemCount],
-    ], 'AI 处理失败项的写入结果');
-    return `<details class="blai-deep-clean-panel">
+        ['AI 已改写', summary.aiChangedItemCount, '项'],
+        ['AI 未改动', summary.aiUnchangedItemCount, '项'],
+        ['改写失败', failed, '项'],
+        ['超长跳过', skipped, '项'],
+    ], 'AI 内容处理');
+    const fallback = failed ? `<h4>AI 改写失败后的保存结果</h4>${renderMetrics([
+        ['已保存其他修改', summary.aiFailedAppliedItemCount, '项'],
+        ['保持原文', summary.aiFailedOriginalItemCount, '项'],
+        ['需复核', summary.aiFailedReviewItemCount, '项'],
+    ], 'AI 改写失败后的保存结果')}` : '';
+    const requests = planned ? `<details class="blai-deep-clean-request-details">
+        <summary>
+            <span class="blai-deep-clean-panel-head">请求与重试详情<i class="fas fa-chevron-down" aria-hidden="true"></i></span>
+            <small>计划 ${planned} 组 · 尝试调用 ${attempts} 次</small>
+        </summary>
+        ${renderMetrics([
+            ['计划请求组数', planned, '组'],
+            ['成功组数', summary.successfulAiRequestCount, '组'],
+            ['部分成功组数', summary.partialAiRequestCount, '组'],
+            ['失败组数', summary.failedAiRequestCount, '组'],
+        ], '计划组结果')}
+        ${renderMetrics([
+            ['尝试调用次数', attempts, '次'],
+            ['额外重试次数', summary.aiRecoveryCount, '次'],
+            ['重试成功组数', summary.aiRecoveredRequestCount, '组'],
+        ], '调用与重试')}
+        <p>一组可包含多项内容。组结果以重试后为准，部分成功表示组内仍有失败项。尝试调用包含额外重试，因鉴权失败而取消的组不计入调用次数</p>
+    </details>` : '';
+    return `<details class="blai-deep-clean-panel blai-deep-clean-ai-result">
         <summary>
             <span class="blai-deep-clean-panel-head">
                 <span><i class="fas fa-microchip" aria-hidden="true"></i>AI 处理明细</span>
                 <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </span>
-            <small>${deepCleanSafeHtml(preview)}</small>
+            <small>${deepCleanSafeHtml(preview)}${skipped ? ` · 超长跳过 ${skipped} 项` : ''}</small>
         </summary>
-        ${requests}${calls}${items}
-        <h4>AI 处理失败项的写入结果</h4>
-        ${fallback}
+        <div class="blai-deep-clean-option-heading">
+            <p>这里只统计自动改写，保存结果请看页面顶部</p>
+            ${renderOptionHelpButton('ai-result', 'AI 处理明细')}
+        </div>
+        <small id="blai-deep-clean-ai-result-help" hidden>
+            <span><b>AI 已改写 / 未改动</b> 与程序处理后的内容比较，不包含审核时的选择和手动修改</span>
+            <span><b>改写失败</b> 未获得有效结果，仍可保存程序回退结果或手动修改</span>
+            <span><b>超长跳过</b> 内容超过请求长度限制，使用程序回退，不计入 AI 失败</span>
+        </small>
+        ${items}${fallback}${requests}
     </details>`;
 }
 
 function renderScope(summary) {
     const metrics = renderMetrics([
-        ['角色资源', summary.characterResourceCount],
-        ['聊天分支', summary.chatBranchResourceCount],
-        ['扫描内容项', summary.scannedItemCount],
-        ['受影响内容项', summary.affectedItemCount],
-    ], '处理范围');
-    return `<section class="blai-deep-clean-panel">
-        <h2 class="blai-deep-clean-panel-head"><span><i class="fas fa-folder-open" aria-hidden="true"></i>处理范围</span></h2>
+        ['已选角色卡', summary.characterResourceCount, '张'],
+        ['已选聊天分支', summary.chatBranchResourceCount, '个'],
+        ['已选用户人设', summary.personaResourceCount, '个'],
+        ['已选世界书', summary.worldBookResourceCount, '本'],
+    ], '所选资源');
+    return `<details class="blai-deep-clean-panel">
+        <summary>
+            <span class="blai-deep-clean-panel-head">
+                <span><i class="fas fa-folder-open" aria-hidden="true"></i>本次处理范围</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </span>
+            <small>已扫描内容 ${formatCount(summary.scannedItemCount)} 项 · 命中规则的内容 ${formatCount(summary.affectedItemCount)} 项</small>
+        </summary>
         ${metrics}
-    </section>`;
+        ${summary.affectedItemCount && summary.affectedByType ? renderCategories(summary.affectedByType) : ''}
+    </details>`;
 }
 
 function renderReceiptNotes(summary, complete) {
     if (!summary) return '';
     const notes = [];
-    // Interrupted runs have no final count of retained originals.
-    if (!complete) notes.push(`成功应用 ${summary.appliedItemCount} 项，写入失败或需复核 ${summary.failedItemCount} 项。`);
-    if (summary.partialWriteUnitCount) notes.push(`其中 ${summary.partialWriteUnitCount} 个写入单元可能已部分生效，请核对相关资源。`);
-    if (summary.unconfirmedItemCount) notes.push(`另有 ${summary.unconfirmedItemCount} 项无写入回执，包括未处理或未提交的项目。`);
-    if (summary.aiFailedItemCount) notes.push(`有 ${summary.aiFailedItemCount} 项 AI 处理失败，最终写入结果单独统计。`);
+    if (!complete && summary.unconfirmedItemCount) notes.push('未确认项没有保存回执，可能尚未处理或未提交。请核对后再决定是否重新扫描');
+    if (summary.aiFailedItemCount) notes.push(`${summary.aiFailedItemCount} 项 AI 改写失败${complete ? '，详见「AI 处理明细」' : '，与保存状态分开统计'}`);
+    if (summary.oversizedAiItemCount) notes.push(`${summary.oversizedAiItemCount} 项内容过长，已跳过 AI 并使用程序回退`);
     const failures = summary.aiFailureCounts;
-    if (failures?.http_401 || failures?.http_403 || failures?.auth_blocked) notes.push('鉴权失败，本轮已停止后续 AI 请求。请检查 API Key 和模型访问权限。');
+    if (failures?.http_401 || failures?.http_403 || failures?.auth_blocked) notes.push('鉴权失败，本轮已停止后续 AI 请求。请检查 API Key 和模型访问权限');
     const hint = getReasoningLimitHint(summary.recentAiFailures);
     if (hint) notes.push(`部分 AI 请求中，${hint}`);
-
     if (!notes.length) return '';
     return `<div class="blai-deep-clean-receipts">${notes.map(note => `<p>${deepCleanSafeHtml(note)}</p>`).join('')}</div>`;
 }
 
+function renderOutcomeHelp(complete) {
+    return `<small id="blai-deep-clean-outcome-help" hidden>
+        <span><b>已保存</b> 内容发生变化，并已确认保存成功</span>
+        ${complete ? '<span><b>保持原文</b> 命中规则后内容没有变化或审核时选择了原文，无需保存</span>' : ''}
+        <span><b>需复核</b> 保存失败或无法确认结果，请按下方提示检查对应内容</span>
+        ${complete ? '' : '<span><b>未确认</b> 任务结束时没有保存回执，无法判断是否需要修改</span>'}
+        <span>每个角色卡字段、消息版本、人设、世界书条目或 Shujuku 单元格算一项，同一项只计一次</span>
+    </small>`;
+}
+
 function renderTerminal({ state, title, message, icon, summary }) {
     const complete = state === 'complete';
-    const tone = state === 'error' ? 'is-error' : (summary?.hasFailures ? 'is-warning' : '');
+    const tone = state === 'error' || (complete && allWritesRejected(summary)) ? 'is-error'
+        : (summary?.failedItemCount || !complete ? 'is-warning' : '');
     const hasAi = complete && Object.hasOwn(summary, 'totalAiRequestCount');
-    const outcome = complete ? renderMetrics([
-        ['成功应用', summary.appliedItemCount],
-        ['保留原文', summary.retainedOriginalItemCount],
-        ['写入失败或需复核', summary.failedItemCount],
-    ], '最终写入结果') : '';
+    const metrics = [];
+    if (summary) {
+        metrics.push(['已保存', summary.appliedItemCount, '项', summary.appliedItemCount ? 'is-saved' : '']);
+        if (complete) metrics.push(['保持原文', summary.retainedOriginalItemCount, '项']);
+        metrics.push(['需复核', summary.failedItemCount, '项', summary.failedItemCount ? 'is-review' : '']);
+        if (!complete) metrics.push(['未确认', summary.unconfirmedItemCount, '项']);
+    }
 
     setDeepCleanClosableHeader();
-    $('#blai-deep-clean-live').text(complete ? `${title}。${message}` : title);
+    $('#blai-deep-clean-live').text(`${title}。${message}`);
     $('#blai-deep-clean-content').removeAttr('data-deep-clean-progress-key').html(`
         <section class="blai-deep-clean-page blai-deep-clean-finish" aria-label="${title}">
             <div class="blai-deep-clean-panel blai-deep-clean-outcome ${tone}">
                 <header>
                     <i class="fas fa-${icon}" aria-hidden="true"></i>
-                    <div><h3>${title}</h3><p>${deepCleanSafeHtml(message)}</p></div>
+                    <div>
+                        <div class="blai-deep-clean-option-heading">
+                            <h3>${title}</h3>
+                            ${summary ? renderOptionHelpButton('outcome', '保存结果') : ''}
+                        </div>
+                        <p>${deepCleanSafeHtml(message)}</p>
+                    </div>
                 </header>
-                ${outcome}
+                ${summary ? renderOutcomeHelp(complete) : ''}
+                ${summary ? renderMetrics(metrics, '保存结果') : ''}
                 ${renderReceiptNotes(summary, complete)}
             </div>
-            ${renderFailedResources(summary?.failedUnits)}
-            ${complete ? renderScope(summary) : ''}
+            ${renderFailedResources(summary)}
+            ${renderSaveDetails(summary?.saveGroups)}
             ${hasAi ? renderAiDetails(summary) : ''}
+            ${complete ? renderScope(summary) : ''}
             <footer class="blai-deep-clean-selection-actions">
-                <button id="blai-deep-clean-close" class="blai-deep-clean-primary-action" type="button">${state === 'error' ? '关闭工作区' : '关闭'}</button>
+                <button id="blai-deep-clean-close" type="button" class="blai-deep-clean-primary-action">${state === 'error' ? '关闭工作区' : '关闭'}</button>
             </footer>
         </section>
     `);
+    bindSaveDetails(summary?.saveGroups);
 }
 
 export function showDeepCleanInitialSelectionError(error, summary = error?.deepCleanSummary) {
     const message = error?.deepCleanFailureCode === 'direct_apply_all_failed'
-        ? '当前批次的写入全部失败或需要复核，后续批次已停止。'
+        ? '当前批次未能确认保存成功，后续批次已停止'
         : formatDeepCleanError(error?.message || error);
     renderTerminal({
-        state: 'error', title: '无法完成', icon: 'triangle-exclamation', summary,
-        message: summary ? `${message} 已保存的修改不会回滚。请先核对写入结果，再决定是否重新扫描。` : message,
+        state: 'error', title: summary ? (allWritesRejected(summary) ? '保存失败' : '深度清理中断') : '无法完成',
+        icon: 'triangle-exclamation', summary,
+        message: summary ? `${message}。已保存的修改不会回滚，请先核对保存结果` : message,
     });
 }
 
 export function renderDeepCleanStopped(summary) {
     renderTerminal({
-        state: 'stopped', title: '已停止', icon: 'stop-circle', summary,
-        message: '已保存的修改不会回滚。未应用的修改已丢弃。',
+        state: 'stopped', title: '深度清理已停止', icon: 'stop-circle', summary,
+        message: '已保存的修改不会回滚。未应用的修改已丢弃',
     });
 }
 
 export function renderDeepCleanComplete(summary) {
-    let message = '所有批次均已处理。';
-    if (summary.failedItemCount) {
-        message = `有 ${summary.failedItemCount} 项写入失败或需复核，详见下方资源列表。`;
-    } else if (!summary.hasFailures && summary.affectedItemCount === 0) {
-        message = summary.scannedItemCount ? '没有命中规则，本次没有写入。' : '未扫描到可处理的内容，本次没有写入。';
+    let title = '深度清理完成';
+    let message = '所有需要修改的内容均已保存';
+    if (allWritesRejected(summary)) {
+        title = '保存失败';
+        message = '本次修改未能保存，请检查下方原因';
+    } else if (summary.failedItemCount) {
+        title += `，有 ${formatCount(summary.failedItemCount)} 项需复核`;
+        message = '请先核对下方内容，避免重复应用';
+    } else if (summary.affectedItemCount === 0) {
+        message = summary.scannedItemCount ? '没有命中规则，本次无需保存' : '未扫描到可处理的内容，本次无需保存';
+    } else if (!summary.appliedItemCount) {
+        message = '所有内容均保持原文，本次无需保存';
     }
-    renderTerminal({
-        state: 'complete', title: summary.hasFailures ? '已完成，存在失败项' : '已完成',
-        icon: summary.hasFailures ? 'triangle-exclamation' : 'check', message, summary,
-    });
+    renderTerminal({ state: 'complete', title, icon: summary.failedItemCount ? 'triangle-exclamation' : 'check', message, summary });
 }

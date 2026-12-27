@@ -940,21 +940,21 @@
     outline: 2px solid var(--accent-color);
 }
 
-#blai-deep-clean-workspace :is(#blai-deep-clean-batch-help, #blai-deep-clean-scan-help, #blai-deep-clean-scope-help, #blai-deep-clean-review-help):not([hidden]) {
+#blai-deep-clean-workspace small[id$="-help"]:not([hidden]) {
     padding: 8px 10px;
     border-radius: 8px;
     background: var(--dc-subtle);
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) > span {
+#blai-deep-clean-workspace small[id$="-help"] > span {
     display: block;
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) > span + span {
+#blai-deep-clean-workspace small[id$="-help"] > span + span {
     margin-top: 6px;
 }
 
-:is(#blai-deep-clean-scope-help, #blai-deep-clean-scan-help, #blai-deep-clean-review-help) b {
+#blai-deep-clean-workspace small[id$="-help"] b {
     color: var(--text-main);
 }
 
@@ -1696,7 +1696,7 @@
     justify-content: flex-end;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-finish button {
+#blai-deep-clean-workspace .blai-deep-clean-finish .blai-deep-clean-primary-action {
     min-width: 6em;
     justify-content: center;
 }
@@ -1706,6 +1706,10 @@
     align-items: center;
     gap: 14px;
     padding-block: 18px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-outcome:not(.is-error, .is-warning) {
+    --dc-result-color: var(--status-success);
 }
 
 #blai-deep-clean-workspace .blai-deep-clean-outcome.is-error {
@@ -1792,6 +1796,117 @@
     color: var(--status-warning);
 }
 
+#blai-deep-clean-workspace .blai-deep-clean-finish :is(h3, p, small) {
+    text-wrap: pretty;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-finish :is(small[id$="-help"]:not([hidden]), .blai-deep-clean-request-details p) {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--dc-secondary);
+    font-size: .93em;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-ai-result .blai-deep-clean-option-heading {
+    margin-block: 10px 0;
+    font-size: .95em;
+    font-weight: 450;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-finish .is-saved,
+#blai-deep-clean-workspace .blai-deep-clean-outcome .is-saved dd {
+    color: color-mix(in srgb, var(--status-success) 82%, var(--text-main));
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-finish .is-review,
+#blai-deep-clean-workspace .blai-deep-clean-outcome .is-review dd {
+    color: color-mix(in srgb, var(--status-warning) 80%, var(--text-main));
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-finish .is-unsaved {
+    color: var(--status-danger);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-failures li + li,
+#blai-deep-clean-workspace .blai-deep-clean-save-group + .blai-deep-clean-save-group,
+#blai-deep-clean-workspace .blai-deep-clean-request-details,
+#blai-deep-clean-workspace .blai-deep-clean-finish .blai-deep-clean-scan-categories {
+    border-top: 1px solid var(--blai-panel-line);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-failures li {
+    display: grid;
+    gap: 4px;
+    padding-top: 6px;
+    font-size: .95em;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-failures details {
+    color: var(--dc-secondary);
+    font-size: .93em;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-failures summary {
+    padding-block: 6px;
+    width: fit-content;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-failures summary i {
+    margin-left: 6px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-receipt-row,
+#blai-deep-clean-workspace .blai-deep-clean-receipt-counts,
+#blai-deep-clean-workspace .blai-deep-clean-save-group nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-receipt-row > :first-child {
+    flex: 1 1 9em;
+    overflow-wrap: anywhere;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-receipt-counts {
+    justify-content: start;
+    margin-top: 4px;
+    font-size: .92em;
+    color: var(--dc-secondary);
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-save-group summary {
+    padding-block: 12px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-save-group ul {
+    padding: 4px 10px;
+    margin: 0 0 12px;
+    background: var(--dc-subtle);
+    border-radius: 8px;
+    font-size: .93em;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-save-group li {
+    padding-block: 6px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-save-group nav {
+    padding-bottom: 12px;
+}
+
+#blai-deep-clean-workspace .blai-deep-clean-save-group button {
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font: inherit;
+    padding: 6px 10px;
+    min-height: 38px;
+}
+
 @container deep-clean (max-width: 38em) {
     #blai-deep-clean-workspace .blai-deep-clean-metrics {
         display: flex;
@@ -1814,6 +1929,48 @@
     #blai-deep-clean-workspace .blai-deep-clean-metrics dd {
         font-size: 1.1em;
         text-align: end;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-finish .blai-deep-clean-metrics > div {
+        flex-wrap: wrap;
+        column-gap: 8px;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-finish dd {
+        margin-inline-start: auto;
+        font-size: 1.08em;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-outcome header {
+        align-items: flex-start;
+        gap: 8px;
+        padding-block: 12px;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-outcome header > i {
+        width: 1.9em;
+        font-size: 1em;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-outcome h3 {
+        font-size: 1.12em;
+        text-wrap: balance;
+    }
+}
+
+@container deep-clean (max-width: 21em) {
+    #blai-deep-clean-workspace .blai-deep-clean-outcome header > i {
+        display: none;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-outcome h3 {
+        color: var(--dc-result-color);
+        font-size: 1em;
+    }
+
+    #blai-deep-clean-workspace .blai-deep-clean-save-group nav {
+        justify-content: center;
+        gap: 4px 8px;
     }
 }
 
