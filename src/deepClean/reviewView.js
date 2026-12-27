@@ -59,7 +59,7 @@ function renderDeepCleanReviewDocument(entry) {
         const tag = operation.branch === 'old'
             ? (selected ? 'span' : 'del')
             : 'ins';
-        const label = operation.branch === 'old' ? '原文片段' : '净化结果片段';
+        const label = operation.branch === 'old' ? '原文片段' : '改写结果片段';
         return `<${tag}
             class="blai-deep-clean-review-fragment is-${operation.branch} ${selected ? 'is-active' : 'is-inactive'}"
             data-deep-clean-review-block-branch="${operation.branch}"
@@ -77,9 +77,9 @@ function renderDeepCleanReviewDocument(entry) {
 }
 
 const reviewModes = {
-    review: ['对照编辑', '默认采用净化结果。点击划线文字可改选，保留的文字可直接编辑'],
+    review: ['对照编辑', '默认采用改写结果。点击划线文字可改选，保留的文字可直接编辑'],
     original: ['原始内容', '清理前的完整原文，仅供查看。切换到这里不会恢复原文'],
-    cleaned: ['净化结果', '插件自动生成的结果，不含手动修改，仅供查看'],
+    cleaned: ['改写结果', '插件自动生成的结果，不含手动修改，仅供查看'],
     final: ['保存预览', '当前准备保存的完整内容，返回「对照编辑」可继续修改'],
 };
 
@@ -106,12 +106,12 @@ function renderDeepCleanReviewView(session, itemIndex, item, entry, viewMode) {
 function renderReviewTools() {
     return `<div class="blai-deep-clean-review-tools">
         <div class="blai-deep-clean-review-legend" role="group" aria-label="差异图例">
-            <span class="is-old">原文</span><span class="is-new">净化结果</span>
+            <span class="is-old">原文</span><span class="is-new">改写结果</span>
             <s>不保留</s><span class="blai-deep-clean-review-manual">手动修改</span>
         </div>
         <div id="blai-deep-clean-review-shortcuts" role="group" aria-label="仅影响当前审核项">
             <button type="button" data-deep-clean-review-reset="original">本项保留原文</button>
-            <button type="button" data-deep-clean-review-reset="cleaned">重新采用净化结果</button>
+            <button type="button" data-deep-clean-review-reset="cleaned">重新采用改写结果</button>
         </div>
     </div>`;
 }

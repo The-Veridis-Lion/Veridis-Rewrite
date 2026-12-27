@@ -80,7 +80,7 @@ function stepState({ stage, level, details }) {
         ? saveStates[d.outcome] : ['需检查', '保存结果未记录', 'warn', '请核对实际内容'];
     if (stage === 'v1-migration-applied-mutation-failed') return ['需检查', '迁移后修改未确认', 'warn', '部分内容可能已写入，请先核对聊天'];
     if (stage === 'fallback-applied' || stage === 'apply-success' && d.mode === 'program') {
-        return ['已回退', '', 'warn', '已使用程序处理结果，请在改动明细中核对'];
+        return ['已回退', '', 'warn', '已使用程序处理结果，请在改写明细中核对'];
     }
     if (stage === 'run-no-change' || d.reason === 'no-text-change' || d.result === 'no-changes') return ['无需修改', '', 'info'];
     if (cancelled.has(stage)) return ['已取消', '', 'info'];
@@ -89,7 +89,7 @@ function stepState({ stage, level, details }) {
     }
     if (skipped.has(stage)) return ['已跳过', '', level === 'warn' ? 'warn' : 'info'];
     if (progress.has(stage)) return ['处理中', '', 'info'];
-    if (stage === 'run-unchanged-targets' || stage === 'apply-success' && (d.rejectedCount || d.unchangedCount)) return ['需检查', '', 'warn', '部分目标保留原文，请核对改动明细'];
+    if (stage === 'run-unchanged-targets' || stage === 'apply-success' && (d.rejectedCount || d.unchangedCount)) return ['需检查', '', 'warn', '部分目标保留原文，请核对改写明细'];
     if (stage === 'run-success' || stage === 'apply-success') return ['已应用', '', 'success', '保存结果请查看「保存相关」'];
     if (stage === 'program-commit' || stage === 'shujuku-program-commit' || stage === 'parse-result') return ['已完成', '', 'success'];
     if (stage === 'run-apply-failed') return ['失败', '', 'error', '请核对当前消息和分支，确认是否已回退到程序处理后再重试'];

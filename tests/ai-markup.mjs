@@ -125,7 +125,7 @@ test('all numeric controls share accessible descriptions with the parameter dial
     assert.match(hints.get('max-tokens'), /0.*默认/u);
     assert.match(hints.get('max-retries'), /0.*深度清理.*不自动恢复/u);
     assert.match(hints.get('max-items'), /目标.*跟随 AI 配置/u);
-    assert.match(hints.get('max-context'), /普通改写.*字符/u);
+    assert.match(hints.get('max-context'), /日常改写.*字符/u);
     assert.doesNotMatch(aiCss, /content:\s*attr\(title\)/u);
     assert.doesNotMatch(readFileSync(new URL('../src/aiRewrite/settingsEvents.js', import.meta.url), 'utf8'), /label\[title\]/u);
 });

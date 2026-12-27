@@ -70,7 +70,7 @@ function deepCleanResourcePanelOptions(selection, kind) {
     const characterNames = new Map(kind === 'chat' ? selection.inventory.characters.map((character) => [character.characterKey, character.displayLabel]) : []);
     return {
         character: {
-            title: '角色', items: selection.inventory.characters, selectionKeys: selection.characterKeys,
+            title: '角色卡', items: selection.inventory.characters, selectionKeys: selection.characterKeys,
             keyName: 'characterKey', searchName: 'characters',
             detailFor: (character) => (character.hasEmbeddedWorldBook ? '角色内嵌世界书随角色处理' : character.characterKey),
         },
@@ -80,7 +80,7 @@ function deepCleanResourcePanelOptions(selection, kind) {
             detailFor: (chat) => characterNames.get(chat.characterKey) || chat.characterKey,
         },
         persona: {
-            title: 'User 设定', items: selection.inventory.personas, selectionKeys: selection.personaKeys,
+            title: '用户人设', items: selection.inventory.personas, selectionKeys: selection.personaKeys,
             keyName: 'personaKey', searchName: 'personas', hasCurrentSearchSelectionActions: true,
             protectedPersona: selection.protectPersonaDescription,
             detailFor: (persona) => persona.personaKey,
@@ -243,7 +243,7 @@ function renderRunSettings(selection, settings) {
         <div class="blai-deep-clean-options">
             <p class="blai-deep-clean-settings-note">
                 <i class="fas fa-circle-info" aria-hidden="true"></i>
-                <span><span>以下设置仅用于本次深度清理，</span><span>不会修改日常净化配置</span></span>
+                <span><span>以下设置仅用于本次深度清理，</span><span>不会修改日常改写配置</span></span>
             </p>
             <label class="blai-deep-clean-option"><span>深度清理规则集</span>
                 <select class="blai-deep-clean-select" data-deep-clean-option="presetName" aria-label="深度清理规则集">
@@ -252,7 +252,7 @@ function renderRunSettings(selection, settings) {
             </label>
             ${renderMode(selection, 'processingMode', '处理模式', [['program', '仅程序'], ['program-ai', '程序 + AI']])}
             ${program ? `
-                ${renderMode(selection, 'programApplyPolicy', '应用方式', [['direct', '直接应用'], ['review', '批改后应用']])}
+                ${renderMode(selection, 'programApplyPolicy', '应用方式', [['direct', '直接应用'], ['review', '审核后应用']])}
                 <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份' : '每批处理后进入审核，可调整结果'}</p>
             ` : `
                 ${renderAiBatchOption(selection, settings.aiRewrite)}
@@ -266,9 +266,9 @@ export function renderDeepCleanInitialSelection(selection, settings = {}) {
     const workspace = $('#blai-deep-clean-workspace');
     const activeTab = deepCleanActiveResourceTab();
     const tabs = [
-        ['character', '角色', selection.characterKeys.length],
+        ['character', '角色卡', selection.characterKeys.length],
         ['chat', '聊天分支', selection.chatKeys.length],
-        ['persona', 'User 设定', selection.personaKeys.length],
+        ['persona', '用户人设', selection.personaKeys.length],
         ['world-book', '世界书', selection.worldBookKeys.length],
     ];
     const totalSelected = tabs.reduce((total, [, , count]) => total + count, 0);
@@ -293,7 +293,7 @@ export function renderDeepCleanInitialSelection(selection, settings = {}) {
             <footer class="blai-deep-clean-selection-actions">
                 <p><i class="fas fa-shield-halved" aria-hidden="true"></i>先扫描所选资源，确认前不会写入数据</p>
                 <button id="blai-deep-clean-close" class="blai-deep-clean-secondary-action" type="button">取消并关闭</button>
-                <button id="blai-deep-clean-scan" class="blai-deep-clean-primary-action" type="button" ${totalSelected ? '' : 'disabled'}>开始深度清理<i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                <button id="blai-deep-clean-scan" class="blai-deep-clean-primary-action" type="button" ${totalSelected ? '' : 'disabled'}>开始扫描<i class="fas fa-arrow-right" aria-hidden="true"></i></button>
             </footer>
         </div>
     `);

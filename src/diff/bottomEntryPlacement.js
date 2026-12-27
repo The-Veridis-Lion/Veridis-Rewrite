@@ -46,8 +46,8 @@ function createBottomButton(index) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'blai-diff-btn blai-diff-btn-bottom fa-solid fa-clock-rotate-left interactable';
-    button.title = '改动明细 (尾部触发)';
-    button.setAttribute('aria-label', '改动明细');
+    button.title = '改写明细 (尾部触发)';
+    button.setAttribute('aria-label', '改写明细');
     button.setAttribute('data-index', String(index));
     return button;
 }

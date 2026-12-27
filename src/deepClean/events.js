@@ -255,7 +255,7 @@ $(document).off('click', '[data-deep-clean-review-reset]').on('click', '[data-de
         const itemIndex = session.currentItemIndex;
         if (session.viewMode !== 'review') return;
         if (hasDeepCleanManualEdits(session, itemIndex)) {
-            const label = target === 'original' ? '保留原文' : '重新采用净化结果';
+            const label = target === 'original' ? '保留原文' : '重新采用改写结果';
             const confirmed = await confirmCurrentReview(session,
                 `本项有手动修改。选择「${label}」会清除本项的手动修改和逐处选择，其他项不受影响。是否继续？`, label);
             if (!confirmed || getDeepCleanReviewSession() !== session || session.currentItemIndex !== itemIndex) return;
@@ -279,7 +279,7 @@ $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean
     const { unviewed } = getDeepCleanReviewCounts(session);
     if (unviewed > 0) {
         const confirmed = await confirmCurrentReview(session,
-            `还有 ${unviewed} 项尚未查看。未查看的内容将默认采用净化结果，是否保存本批所有修改？`, '确认保存');
+            `还有 ${unviewed} 项尚未查看。未查看的内容将默认采用改写结果，是否保存本批所有修改？`, '确认保存');
         if (!confirmed || getDeepCleanReviewSession() !== session) return;
     }
     $(this).prop('disabled', true);

@@ -69,7 +69,7 @@ export function bindDiagnosticsEvents() {
     $(document).off('click', '#blai-ai-monitor-export').on('click', '#blai-ai-monitor-export', async () => {
         const source = getAiCommunicationSource();
         const deep = source === 'deep-clean';
-        const name = deep ? '深度清理' : '普通改写';
+        const name = deep ? '深度清理' : '日常改写';
         const records = getAiCommunicationRecords(source);
         if (!records.length) return showToast(`暂无可导出的${name}请求记录`);
         const message = `将导出「${name}」最近 ${records.length} 次请求。文件可能包含提示词、聊天正文、角色设定和 AI 回复。反馈问题建议优先导出脱敏日志。`;
@@ -88,7 +88,7 @@ export function bindDiagnosticsEvents() {
 
     $(document).off('click', '#blai-ai-monitor-clear').on('click', '#blai-ai-monitor-clear', async () => {
         const source = getAiCommunicationSource();
-        const name = source === 'deep-clean' ? '深度清理' : '普通改写';
+        const name = source === 'deep-clean' ? '深度清理' : '日常改写';
         if (!await confirmAction(`清除「${name}」的请求记录？其他来源不受影响。正在进行的请求会继续，但回复不会重新出现在这里。`)) return;
         clearAiCommunicationRecords(source);
         showToast(name + '请求记录已清空');

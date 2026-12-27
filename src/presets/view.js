@@ -63,7 +63,7 @@ export function refreshCharacterBindingUI() {
     const sources = { character: '角色绑定', chatCompletionPreset: '预设绑定', default: '全局默认' };
     let source = activePreset === bindingResolution.presetName ? sources[bindingResolution.source] : '手动选择';
     if (kept) source = '已保留当前内容，本次未自动切换';
-    if (!activePreset) source = (kept ? '本次未自动切换。' : '') + '请先在「规则」页另存为规则集';
+    if (!activePreset) source = (kept ? '本次未自动切换。' : '') + '请先在「规则配置」页另存为规则集';
     $('#blai-tools-active-preset').text(activePreset || '临时规则');
     $('#blai-tools-binding-source').text(source);
     $('#blai-tools-global-preset').text(settings.defaultPreset || '未设置');

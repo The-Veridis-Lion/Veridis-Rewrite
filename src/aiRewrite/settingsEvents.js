@@ -101,7 +101,7 @@ export function bindAiSettingsEvents() {
         const fallback = issue && ai.autoTriggerEnabled ? ' · 可能执行程序回退' : '';
         $('#blai-ai-enabled-status').text(`${status} · ${scope}${fallback}`);
         const configure = issue && issue !== 'disabled';
-        $('#blai-rule-settings-link').text(configure ? '去 AI 配置' : '净化设置')
+        $('#blai-rule-settings-link').text(configure ? '去 AI 配置' : '改写配置')
             .attr('data-page-target', configure ? 'ai' : 'clean');
     };
     const setApiKeyVisible = (visible) => {

@@ -106,8 +106,8 @@ export function bindEvents() {
         const enabled = settings.shujukuAutoProgramRewriteEnabled === true;
         $('#blai-shujuku-auto-rewrite-toggle')
             .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭 Shujuku 自动净化' : '开启 Shujuku 自动净化')
-            .attr('aria-label', enabled ? '关闭 Shujuku 自动净化' : '开启 Shujuku 自动净化')
+            .attr('title', enabled ? '关闭 Shujuku 自动改写' : '开启 Shujuku 自动改写')
+            .attr('aria-label', enabled ? '关闭 Shujuku 自动改写' : '开启 Shujuku 自动改写')
             .find('.blai-tools-switch-state')
             .text(enabled ? '开启' : '关闭');
     };

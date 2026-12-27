@@ -216,7 +216,7 @@ test('declining unviewed items leaves edits and the batch intact without duplica
     const pending = click('#blai-deep-clean-apply', button);
     await click('#blai-deep-clean-apply', button);
     assert.equal(prompts.length, 1);
-    assert.match(prompts[0].message, /1 项尚未查看[\s\S]*净化结果[\s\S]*本批/u);
+    assert.match(prompts[0].message, /1 项尚未查看[\s\S]*改写结果[\s\S]*本批/u);
     assert.deepEqual(prompts[0].labels, { cancelLabel: '继续审核', confirmLabel: '确认保存' });
     assert.equal(deepCleanRuntimeState.deepCleanPhase, 'review');
     confirmation.resolve(false);

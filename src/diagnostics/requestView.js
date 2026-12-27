@@ -47,7 +47,7 @@ export function describeRequest(record, deepClean, readPrompt) {
     return {
         time: timestamp, status, tone, brief,
         detail(body) {
-            const context = [deepClean ? '深度清理' : '普通改写', '请求开始 ' + formatLocalLogTime(timestamp)];
+            const context = [deepClean ? '深度清理' : '日常改写', '请求开始 ' + formatLocalLogTime(timestamp)];
             if (record.status === 'succeeded' || record.status === 'partial') {
                 context.push(deepClean ? '保存结果见「深度清理记录」' : '校验和应用结果见「运行日志」');
             }

@@ -157,21 +157,21 @@ test('scope mode confirmation counts visible rows and partial groups offer both 
     assert.match(hint(), /1 项保护/u);
     $('#blai-scope-mode-cleanse').data('mode', 'cleanse-inside');
     const pending = fire('#blai-scope-mode-cleanse');
-    assert.match($('#blai-risk-confirm-text').text(), /1 项.*净化对象/su);
+    assert.match($('#blai-risk-confirm-text').text(), /1 项.*改写对象/su);
     assert.equal(saves(), 1);
     fire('#blai-risk-confirm-ok');
     await pending;
-    assert.match(hint(), /仅净化.*1 项/u);
+    assert.match(hint(), /仅改写.*1 项/u);
     assert.match($('#blai-scope-quick-input').attr('placeholder'), /content/u);
 
     $('.blai-clean-group-action').attr('data-group-id', 'default').attr('data-enable', 'false');
     fire('.blai-clean-group-action');
     assert.match(list(), /0 \/ 5 已启用/u);
-    assert.match(hint(), /未启用.*不会净化/u);
+    assert.match(hint(), /未启用.*不会改写/u);
     $('.blai-clean-group-action').attr('data-enable', 'true');
     fire('.blai-clean-group-action');
     assert.match(list(), /5 \/ 5 已启用/u);
-    assert.match(hint(), /仅净化.*5 项/u);
+    assert.match(hint(), /仅改写.*5 项/u);
     assert.equal(saves(), 4);
 });
 

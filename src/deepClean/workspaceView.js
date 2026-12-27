@@ -44,9 +44,9 @@ export function setDeepCleanClosableHeader(initialSelection = false) {
 
 export function deepCleanApplyResourceTypeLabel(resourceType) {
     return {
-        character: '角色',
+        character: '角色卡',
         'chat-branch': '聊天分支',
-        'persona-settings': 'User 设定',
+        'persona-settings': '用户人设',
         'world-book': '世界书',
     }[resourceType] || resourceType;
 }
@@ -64,7 +64,7 @@ export function openDeepCleanInitialSelection(options = {}) {
         <section class="blai-deep-clean-state blai-deep-clean-loading-state" aria-label="正在读取可选资源" role="status" aria-live="polite">
             <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
             <h3>正在读取可选资源</h3>
-            <p>正在枚举角色、聊天、世界书与人设，请稍候。</p>
+            <p>正在加载角色卡、聊天分支、世界书与用户人设，请稍候。</p>
         </section>
     `);
 }

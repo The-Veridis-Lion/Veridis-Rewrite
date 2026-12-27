@@ -40,7 +40,7 @@ export function formatAiRuleInspection(result, settings) {
     }
     if (result.reason) {
         lines.push(result.reason);
-        if (result.missingScope) lines.push('请核对「净化 → 日常 AI 改写」的正文标签，或选择「整条消息」。');
+        if (result.missingScope) lines.push('请核对「改写配置 → 日常 AI 改写」的正文标签，或选择「整条消息」。');
         return lines.join('\n');
     }
     lines.push(`按手动改写范围，命中 ${result.ruleCount} 条 AI 规则，合并为 ${result.targetCount} 个目标`);

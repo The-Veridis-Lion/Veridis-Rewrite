@@ -228,7 +228,7 @@ export function bindDiffEvents() {
 
     const showDiffLimit = limit => {
         $('#blai-diff-limit-value').text(`最近 ${limit} 条`);
-        $('#blai-diff-limit-description').text(`每个聊天保留最近 ${limit} 条可追踪回复的明细，不影响净化范围`);
+        $('#blai-diff-limit-description').text(`每个聊天保留最近 ${limit} 条可追踪回复的明细，不影响改写范围`);
     };
 
     const syncDiffLimitControlState = () => {
@@ -254,8 +254,8 @@ export function bindDiffEvents() {
             confirmingLimit = true;
             try {
                 const confirmed = await showRiskConfirmModal(
-                    `保留数量将从 ${previous} 条调为 ${next} 条。当前聊天将清理 ${preview.count} 份改动明细（含不同分支）。`
-                    + '\n其他聊天会在打开时按新数量清理。\n\n清理后无法恢复这些明细或通过它们撤回净化。聊天正文不会被删除。',
+                    `保留数量将从 ${previous} 条调为 ${next} 条。当前聊天将清理 ${preview.count} 份改写明细（含不同分支）。`
+                    + '\n其他聊天会在打开时按新数量清理。\n\n清理后无法恢复这些明细或通过它们撤回改写。聊天正文不会被删除。',
                     { confirmLabel: '确认调整' });
                 if (!confirmed || currentSettings !== getAppContext().extension_settings[extensionName]
                     || currentSettings.diffTrackedMessageLimit !== previous
@@ -449,16 +449,16 @@ export function bindDiffEvents() {
     const syncDiffRevertToggleState = (msg) => {
         const isReverted = isMessageDiffReverted(msg);
         const meta = getMessageDiffMeta(msg);
-        const revertTitle = isReverted ? '重新净化文本' : '撤回净化并保护原文';
+        const revertTitle = isReverted ? '重新改写文本' : '撤回改写并保护原文';
         $('#blai-diff-revert-icon').attr('class', isReverted ? 'fas fa-wand-magic-sparkles' : 'fas fa-rotate-left');
-        $('#blai-diff-revert-text').text(isReverted ? '重新净化' : '撤回净化');
+        $('#blai-diff-revert-text').text(isReverted ? '重新改写' : '撤回改写');
         $('#blai-diff-revert-toggle').attr('title', revertTitle).attr('aria-label', revertTitle).prop('disabled', !isReverted && (!meta || msg.mes !== meta.programMes));
         $('.blai-diff-mode-control').toggle(!isReverted);
     };
 
     const syncDiffAiRewriteButtonState = (msg) => {
         const isReverted = isMessageDiffReverted(msg);
-        const rewriteTitle = isReverted ? '请先重新净化文本' : '对当前消息手动执行 AI 改写';
+        const rewriteTitle = isReverted ? '请先重新改写文本' : '对当前消息手动执行 AI 改写';
         $('#blai-diff-ai-rewrite').attr('title', rewriteTitle).attr('aria-label', rewriteTitle);
     };
 
@@ -546,7 +546,7 @@ export function bindDiffEvents() {
         syncDiffAiRewriteButtonState(msg);
         if (isMessageDiffReverted(msg)) {
             const current = !meta ? '历史对比文本已超出保留范围。' : msg.mes === meta.originalMes ? '当前显示为原始文本。' : '当前文本与保留原文不同。';
-            contentEl.html(`<div class="blai-diff-empty"><i class="fas fa-shield-halved blai-diff-reverted-icon"></i>此消息已撤回并处于免净化保护状态，${current}点击 <i class="fas fa-wand-magic-sparkles blai-diff-inline-icon"></i> 重新净化文本。</div>`);
+            contentEl.html(`<div class="blai-diff-empty"><i class="fas fa-shield-halved blai-diff-reverted-icon"></i>此消息已撤回并处于原文保护状态，${current}点击 <i class="fas fa-wand-magic-sparkles blai-diff-inline-icon"></i> 重新改写文本。</div>`);
             return;
         }
         if (!meta) {
@@ -573,7 +573,7 @@ export function bindDiffEvents() {
             && extension_settings[extensionName].diffViewMode === mode;
         const paint = (rendered) => {
             const notice = omitVariableUpdates(msg.mes) !== omitVariableUpdates(meta.programMes)
-                ? '<div class="blai-diff-empty">当前消息与记录的处理结果不同；下方展示记录的净化阶段。</div>' : '';
+                ? '<div class="blai-diff-empty">当前消息与记录的处理结果不同；下方展示记录的改写阶段。</div>' : '';
             const empty = visibleSections ? '<div class="blai-diff-empty">当前筛选下没有改写内容，请更换来源或清空筛选。</div>'
                 : '<div class="blai-diff-empty">当前消息未触发差异。</div>';
             contentEl.html(rendered.length ? notice + rendered.join('') : empty);

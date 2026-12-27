@@ -93,7 +93,7 @@ function renderNotes(record, state) {
 function overview(record, state, time) {
     const { mode = {}, summary: s = {}, durationMs } = record;
     const ai = mode.processingMode === 'program-ai';
-    const policy = { direct: ' · 直接应用', review: ' · 批改后应用' }[mode.programApplyPolicy] || '';
+    const policy = { direct: ' · 直接应用', review: ' · 审核后应用' }[mode.programApplyPolicy] || '';
     const seconds = durationMs > 0 ? (durationMs < 100 ? '不到 0.1 秒' : `${Number((durationMs / 1000).toFixed(1))} 秒`) : '';
     const issues = rows([
         ['中断阶段', state.interrupted ? stages[record.terminalStage] : ''],

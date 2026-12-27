@@ -352,7 +352,7 @@ export function finishAiRewriteRequest(task, result) {
             const fallbackResult = applyAiProgramFallback(task, result.cancelReason || 'request-cancelled');
             session.finalCleanseDeferredToAi = false;
             if (fallbackResult.applied) {
-                notifyAiRewriteStatus('warning', 'AI 改写已取消', '已回退到 Program 规则完成终稿净化。', { timeOut: 6000 });
+                notifyAiRewriteStatus('warning', 'AI 改写已取消', '已通过程序回退完成终稿改写。', { timeOut: 6000 });
             } else {
                 recordAiRewriteDebug('fallback-skip', {
                     generationId: task.generationId || '',

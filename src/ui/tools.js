@@ -6,7 +6,7 @@ import { bindInlineHelpSlots } from './inlineHelp.js';
 
 export function bindToolsHelp() {
     bindInlineHelpSlots('blai-tools-', [
-        ['binding', '规则集自动切换'], ['retention', '改动明细保留数量'],
+        ['binding', '规则集自动切换'], ['retention', '改写明细保留数量'],
     ]);
 }
 
@@ -25,7 +25,7 @@ export function refreshToolsAvailability() {
         link.hidden = !issue || helper;
         const disabled = issue?.code === 'disabled';
         link.setAttribute?.('data-page-target', disabled ? 'clean' : 'ai');
-        link.textContent = disabled ? '去净化页启用' : '去 AI 配置';
+        link.textContent = disabled ? '去改写配置页启用' : '去 AI 配置';
     }
     const state = document.getElementById('blai-tools-shujuku-state');
     if (state) {

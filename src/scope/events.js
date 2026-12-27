@@ -249,8 +249,8 @@ export function bindScopeEvents() {
         const before = selected();
         if (before.length) {
             const consequence = mode === 'cleanse-inside'
-                ? '切换后，原本受保护的标签内容将成为净化对象，标签外的文字会被跳过。'
-                : '切换后，原本要净化的标签内容将受保护，标签外的文字将成为净化对象。';
+                ? '切换后，原本受保护的标签内容将成为改写对象，标签外的文字会被跳过。'
+                : '切换后，原本要改写的标签内容将受保护，标签外的文字将成为改写对象。';
             confirming = true;
             try {
                 const accepted = await showRiskConfirmModal(`当前已启用 ${before.length} 项标签。\n${consequence}`,

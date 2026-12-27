@@ -48,7 +48,7 @@ test('scan guidance and visible empty fallback warnings distinguish local replac
     const { content } = installViewFixture(t);
     for (const [processingMode, programApplyPolicy, label] of [
         ['program', 'direct', '仅程序 · 直接应用'],
-        ['program', 'review', '仅程序 · 批改后应用'],
+        ['program', 'review', '仅程序 · 审核后应用'],
         ['program-ai', 'direct', '程序 + AI · 逐批审核'],
     ]) {
         deepCleanRuntimeState.deepCleanSelection = { run: { input: { processingMode, programApplyPolicy } } };
@@ -380,7 +380,7 @@ test('diagnostics distinguish write failures from AI failures without reclassify
     assert.match(panel.innerHTML, /id="blai-diagnostics-clear-log"[^>]*>.*清除日志/);
     assert.match(panel.innerHTML, /id="blai-ai-monitor-export"[^>]*>.*导出请求记录/);
     assert.match(panel.innerHTML, /id="blai-ai-monitor-source"[^>]*aria-label="AI 请求记录来源"/);
-    assert.match(panel.innerHTML, /type="radio"[^>]*value="rewrite"[^>]*>\s*<span>普通改写/);
+    assert.match(panel.innerHTML, /type="radio"[^>]*value="rewrite"[^>]*>\s*<span>日常改写/);
     assert.match(panel.innerHTML, /type="radio"[^>]*value="deep-clean"[^>]*>\s*<span>深度清理/u);
     assert.match(panel.innerHTML, /id="blai-diagnostics-deep-clean-title"[^>]*>.*深度清理记录/u);
     assert.match(panel.innerHTML, /data-diagnostics-slot="latestFailure"[\s\S]*查看安全 JSON/u);

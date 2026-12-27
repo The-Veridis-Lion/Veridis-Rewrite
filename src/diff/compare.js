@@ -288,7 +288,7 @@ function annotateUnchangedTargets(pair, operations) {
 
 /** The existing Full/Snippet renderer, now consuming independent recorded pairs. */
 function wrapDiffEntry(content, pair, index, bodyClass) {
-    const labels = { ai: 'AI 改写', program: '程序改写', manual: '手动改写' };
+    const labels = { ai: 'AI 改写', program: '程序替换', manual: '手动修改' };
     const label = labels[pair.section];
     if (!label) return content;
     return `<div class="blai-diff-entry" data-blai-diff-entry="${pair.section}" data-blai-diff-entry-index="${index}"><div class="blai-diff-entry-meta"><span class="blai-diff-entry-source">${label}</span><span class="blai-diff-entry-number">${String(index + 1).padStart(2, '0')}</span><button type="button" class="blai-diff-entry-locate" data-blai-diff-locate-entry="${index}" tabindex="-1" aria-label="定位${label}第 ${index + 1} 处改动"><i class="fas fa-location-crosshairs" aria-hidden="true"></i>定位</button></div><div class="blai-diff-entry-body ${bodyClass}">${content}</div></div>`;

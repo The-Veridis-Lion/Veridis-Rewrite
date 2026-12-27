@@ -117,7 +117,7 @@ test('cancelling a clear keeps both the current log and the named context source
     await click('clear-log', false);
     await click('#blai-ai-monitor-clear', false);
     assert.match(confirmations[0], /运行日志/u);
-    assert.match(confirmations[1], /普通改写/u);
+    assert.match(confirmations[1], /日常改写/u);
     assert.match(getAiRewriteDebugDisplayText(), /fetch-start/u);
     assert.equal(getAiCommunicationRecords().length, 1);
 });
@@ -217,7 +217,7 @@ test('clearing AI context updates only its panel without touching either diagnos
     await click('#blai-ai-monitor-clear');
     assert.deepEqual(getAiCommunicationRecords(), []);
     assert.match(output.textContent, /暂无请求记录/u);
-    assert.deepEqual(messages, ['普通改写请求记录已清空']);
+    assert.deepEqual(messages, ['日常改写请求记录已清空']);
     assert.match(getAiRewriteDebugDisplayText(), /run-start/);
     assert.deepEqual([...store], before);
 });
@@ -296,7 +296,7 @@ test('AI context export keeps the newest ten records, then reports empty after c
     await click('#blai-ai-monitor-clear');
     await click('#blai-ai-monitor-export');
     assert.equal(files.length, 1);
-    assert.match(messages.at(-1), /暂无可导出的普通改写请求记录/);
+    assert.match(messages.at(-1), /暂无可导出的日常改写请求记录/);
 });
 
 test('Deep Clean context has its own log, view, download and clear revision', async t => {

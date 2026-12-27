@@ -350,8 +350,9 @@
     background: transparent !important;
     color: var(--text-secondary) !important;
     box-shadow: none !important;
-    font-size: var(--blai-mobile-type-small) !important;
+    font-size: min(var(--blai-mobile-type-small), calc(6.25vw - 2px)) !important;
     font-weight: 600 !important;
+    white-space: nowrap;
 }}
 
 @media (max-width: 600px) {#blai-purifier-popup.blai-app-shell .bottom-nav .nav-item.active {
@@ -365,7 +366,7 @@
 }}
 
 @media (min-width: 601px) {#blai-purifier-popup.blai-app-shell {
-    grid-template-columns: 82px minmax(0, 1fr) !important;
+    grid-template-columns: max(82px, calc(52px * var(--blai-ui-font-scale, 1) + 30px)) minmax(0, 1fr) !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
 }}
 

@@ -17,7 +17,7 @@ export function inspectProgramRules(source, settings) {
         }
     }
     const reason = !active ? '未开启程序规则' : !segments.some(segment => segment.trim())
-        ? '当前净化范围没有可处理的文字' : '范围内未命中程序规则';
+        ? '当前改写范围没有可处理的文字' : '范围内未命中程序规则';
     return { hits, reason: hits.length ? '' : reason };
 }
 

@@ -151,7 +151,7 @@ function block(text, className = 'blai-diff-snippet') {
 function changeEntry(content, index, tag, text) {
     const entry = block('', 'blai-diff-entry');
     entry.setAttribute('data-blai-diff-entry-index', index);
-    const metadata = block('程序改写', 'blai-diff-entry-meta');
+    const metadata = block('程序替换', 'blai-diff-entry-meta');
     entry.appendChild(metadata);
     const locate = new Element('button');
     locate.setAttribute('data-blai-diff-locate-entry', index);

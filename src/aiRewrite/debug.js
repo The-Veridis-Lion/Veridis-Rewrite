@@ -96,7 +96,7 @@ const debugDisplayLabels = {
 const debugStageDisplayLabels = {
     'target-edited': '目标消息已编辑',
     'run-start': '开始改写',
-    'program-commit': '程序净化完成',
+    'program-commit': '程序替换完成',
     'apply-success': '改写写入完成',
     'request-group': '准备请求',
     'fetch-start': '开始请求',
@@ -106,8 +106,8 @@ const debugStageDisplayLabels = {
     'retry': '准备重试',
     'run-error': '改写失败',
     'fallback-applied': '已应用程序回退',
-    'shujuku-program-commit': 'Shujuku 净化完成',
-    'shujuku-program-check': 'Shujuku 净化检查',
+    'shujuku-program-commit': 'Shujuku 改写完成',
+    'shujuku-program-check': 'Shujuku 改写检查',
     'shujuku-pending-armed': 'Shujuku 等待目标已建立',
     'shujuku-callback-received': 'Shujuku 更新回调',
     'incremental-save': '增量存盘',
@@ -115,9 +115,9 @@ const debugStageDisplayLabels = {
 };
 const debugSourceDisplayLabels = {
     'message-cleanse': '普通消息',
-    'manual-recleanse': '手动重净化',
-    'ai-finalization': 'AI 终稿内程序净化',
-    'ai-fallback': 'AI 回退程序净化',
+    'manual-recleanse': '手动重新改写',
+    'ai-finalization': 'AI 终稿内程序替换',
+    'ai-fallback': 'AI 回退程序替换',
     'shujuku-auto': '自动回调',
     'shujuku-direct': '直接改写',
 };

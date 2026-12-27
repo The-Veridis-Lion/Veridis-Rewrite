@@ -129,7 +129,7 @@ test('pruned revert protection follows Swipe deletion and only explicit recleans
     msg.swipe_id = 0;
     msg.mes = msg.swipes[0] = '独立修改，极其认真。';
     assert.equal(cleanseMessageDataAtIndex(0), false);
-    assert.equal(buildAiRewriteTaskCheck(0).reason, '目标消息已撤回净化');
+    assert.equal(buildAiRewriteTaskCheck(0).reason, '目标消息已撤回改写');
     assert.equal(recleanseDiffMessageAtIndex(0), true);
     assert.deepEqual(msg.swipes, ['另行修改，极其认真。', 'other']);
     assert.equal(msg.mes, msg.swipes[0]);

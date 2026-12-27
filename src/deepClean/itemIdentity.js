@@ -45,7 +45,7 @@ export function deepCleanReceiptIdentity(item = {}) {
         return { key: JSON.stringify(['chat', characterKey, chatId]), name: `聊天分支 · ${characterKey} · ${chatId}`, position };
     }
     if (kind === 'persona-description') {
-        return { key: 'persona:' + personaKey, name: `User 设定 · ${personaKey || '描述'}`, position: '人设描述' };
+        return { key: 'persona:' + personaKey, name: `用户人设 · ${personaKey || '描述'}`, position: '人设描述' };
     }
     const entryName = item.displayName?.trim() || '世界书条目';
     if (kind === 'external-world-book-entry') {

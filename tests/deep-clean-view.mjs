@@ -132,7 +132,7 @@ test('run notice precedes every setting and scope hints follow the configured ta
     const settings = getAppContext().extension_settings[extensionName];
     const selection = makeSelection();
     const { content } = fixture.render(selection);
-    assert.match(content.html.replace(/<[^>]*>/gu, ''), /运行设置[\s\S]*以下设置仅用于本次深度清理，不会修改日常净化配置[\s\S]*深度清理规则集/u);
+    assert.match(content.html.replace(/<[^>]*>/gu, ''), /运行设置[\s\S]*以下设置仅用于本次深度清理，不会修改日常改写配置[\s\S]*深度清理规则集/u);
     assert.doesNotMatch(content.html, /仅本次运行生效|聊天消息改写范围|blai-deep-clean-scope-help/u);
     bindDeepCleanEvents();
     settings.aiRewrite.xmlScopeTag = '<故事>';
@@ -271,7 +271,7 @@ test('深度清理 uses the same name for the workspace, tour, ruleset and scan 
     assert.match(content.html, /id="blai-deep-clean-scan"[^>]*disabled/u);
     assert.doesNotMatch(content.html, /快速选择|指定角色|酒馆全部|deep-clean-quick|deep-clean-specified|消息 AI 范围/u);
     assert.match(content.html, /aria-label="深度清理规则集"/u);
-    assert.match(content.html, /开始深度清理/u);
+    assert.match(content.html, /开始扫描/u);
 });
 
 test('resource selection updates only the active list and preserves search', t => {

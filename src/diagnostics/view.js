@@ -41,7 +41,7 @@ function aiContextPanel() {
             <div id="blai-ai-monitor-source" role="radiogroup" aria-label="AI 请求记录来源">
                 <label>
                     <input type="radio" name="blai-ai-source" value="rewrite"${deepClean ? '' : ' checked'}>
-                    <span>普通改写 <b id="blai-ai-monitor-rewrite-count">0</b></span>
+                    <span>日常改写 <b id="blai-ai-monitor-rewrite-count">0</b></span>
                 </label>
                 <label>
                     <input type="radio" id="blai-ai-monitor-deep" name="blai-ai-source" value="deep-clean"${deepClean ? ' checked' : ''}>

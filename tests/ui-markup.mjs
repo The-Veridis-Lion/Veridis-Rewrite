@@ -31,11 +31,18 @@ test('the replacement field is labelled and linked to its mode-specific hint', (
     assert.doesNotMatch(markup, /留空则只使用规则集提示词/u);
 });
 
+test('navigation, daily controls and Difference actions share rewrite terminology', () => {
+    assert.doesNotMatch(markup, /净化|改动明细|普通改写|启用改写|「规则」/u);
+    for (const label of ['标签改写范围', '启用 AI 改写', '改写明细保留数量', '撤回改写', 'Shujuku 自动改写', '程序替换', '手动修改']) {
+        assert.ok(markup.includes(label), label);
+    }
+});
+
 test('desktop and mobile share compact titles and a single save action inside Rules', t => {
-    const pages = [['overview', '规则'], ['ai', 'AI 配置'], ['clean', '净化'], ['tools', '设置']];
+    const pages = [['overview', '规则配置'], ['ai', 'AI 配置'], ['clean', '改写配置'], ['tools', '设置']];
     const buttons = [...markup.matchAll(/<button\b[^>]*data-page-target="(\w+)"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span>([^<]+)<\/span>/gsu)];
     assert.deepEqual(buttons.map(([, key, text]) => [key, text]), [...pages, ...pages]);
-    assert.match(markup, /id="blai-responsive-title"[^>]*>规则<\/strong>/u);
+    assert.match(markup, /id="blai-responsive-title"[^>]*>规则配置<\/strong>/u);
     const fields = {};
     t.after(installGlobals({ $: () => ({
         length: 1,
@@ -101,9 +108,9 @@ function readCardTag(card) {
 
 test('Difference keeps the approved detail viewer structure and direct display controls', () => {
     const modal = markup.slice(markup.indexOf('id="blai-diff-modal"'), markup.indexOf('id="blai-diff-related-modal"'));
-    assert.match(modal, /class="blai-diff-title-text">改动明细<\/span>/u);
+    assert.match(modal, /class="blai-diff-title-text">改写明细<\/span>/u);
     assert.match(modal, /class="blai-diff-readonly-tag">只读对比<\/span>/u);
-    assert.match(modal, /aria-label="改动明细来源筛选"/u);
+    assert.match(modal, /aria-label="改写明细来源筛选"/u);
     const filters = modal.match(/<button\b[^>]*data-blai-diff-filter-source=[^>]*>/gu);
     assert.deepEqual(filters.map(tag => attribute(tag, 'data-blai-diff-filter-source')), ['program', 'ai', 'manual']);
     for (const filter of filters) assert.equal(attribute(filter, 'aria-pressed'), 'false');
@@ -234,7 +241,7 @@ test('purification separates scope, tags, protection and deep clean in reading o
     assert.deepEqual([...panel.matchAll(/<h2[^>]*id="blai-clean-([\w-]+)-title"/gu)].map(match => match[1]),
         ['scope', 'list', 'daily', 'protection', 'danger']);
     assert.match(panel, /本页设置自动保存[\s\S]*跳过标签内[\s\S]*仅处理标签内/u);
-    assert.match(panel, /检查最近回复的净化范围[\s\S]*保护用户输入与发言[\s\S]*保护用户人设[\s\S]*AI 改写保护注释/u);
+    assert.match(panel, /检查最近回复的改写范围[\s\S]*保护用户输入与发言[\s\S]*保护用户人设[\s\S]*AI 改写保护注释/u);
     assert.match(panel, /只.*改写范围|上下文发给 AI/u);
     assert.match(panel, /恢复缺失的内置标签/u);
     assert.match(panel, /blai-scope-inspect-label[\s\S]*本地检查.*不修改消息/u);
@@ -349,9 +356,9 @@ test('the full-screen shell owns its bounds without the retired floating window 
     assert.match(shell, /z-index:\s*\d+/u);
 });
 
-test('mobile navigation shares the scaled 12px text size', () => {
+test('mobile navigation scales from 12px and fits four characters per tab', () => {
     assert.match(shellCss, /--blai-mobile-type-small:\s*calc\(12px \* var\(--blai-ui-font-scale, 1\)\)/u);
-    assert.match(shellCss, /\.bottom-nav \.nav-item\s*\{[^}]*font-size:\s*var\(--blai-mobile-type-small\)/u);
+    assert.match(shellCss, /\.bottom-nav \.nav-item\s*\{[^}]*font-size:\s*min\(var\(--blai-mobile-type-small\), calc\(6\.25vw - 2px\)\)[^}]*white-space: nowrap/u);
 });
 
 test('the rail can scroll and uses a smaller logo on short screens', () => {

@@ -64,7 +64,7 @@ export function renderDeepCleanScanResult(scanResult = {}) {
     const input = deepCleanRuntimeState.deepCleanSelection?.run?.input || {};
     const program = input.processingMode === 'program';
     const direct = program && input.programApplyPolicy === 'direct';
-    const mode = program ? (direct ? '仅程序 · 直接应用' : '仅程序 · 批改后应用') : '程序 + AI · 逐批审核';
+    const mode = program ? (direct ? '仅程序 · 直接应用' : '仅程序 · 审核后应用') : '程序 + AI · 逐批审核';
     const hasHits = scanResult.affectedItemCount > 0;
     const metrics = [
         ['已扫描内容', scanResult.scannedItemCount, '项'],
