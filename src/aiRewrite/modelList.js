@@ -13,13 +13,12 @@ let aiApiCheckSequence = 0;
 
 function setAiApiCheckState(state, title = '') {
     const connectionLabels = {
-        idle: '未拉取',
-        checking: '拉取中',
-        ok: '已拉取',
-        failed: '拉取失败',
-        missing: '配置不完整',
-        disabled: '未启用',
-        manual: '手动填写',
+        idle: '模型列表尚未刷新',
+        checking: '正在获取模型列表',
+        ok: title,
+        failed: title,
+        missing: title,
+        manual: '请手动填写模型 ID',
     };
     $('#blai-ai-connection-status')
         .attr('data-state', state)
@@ -33,10 +32,6 @@ function setAiApiCheckState(state, title = '') {
 }
 
 function checkConnection(aiSettings) {
-    if (aiSettings?.enabled !== true) {
-        setAiApiCheckState('disabled', 'AI 改写未启用，开启后再拉取模型列表。');
-        return null;
-    }
     const { providerId, baseUrl: apiurl, apiKey: key } = resolveAiEndpoint(aiSettings);
     const endpointIssue = getAiEndpointIssue(providerId, apiurl);
     if (endpointIssue) {
@@ -55,7 +50,7 @@ function checkConnection(aiSettings) {
         }
     }
     if (!apiurl || !key.trim()) {
-        setAiApiCheckState('missing', '需要先填写 API 地址和 API Key。');
+        setAiApiCheckState('missing', !apiurl ? '请填写接口地址' : '请填写当前站点的 API Key');
         return null;
     }
     return { providerId, apiurl, key, ...vertexSettings(aiSettings) };
@@ -64,6 +59,12 @@ function checkConnection(aiSettings) {
 export function resetAiApiCheckState(aiSettings) {
     aiApiCheckSequence += 1;
     if (checkConnection(aiSettings)) setAiApiCheckState('idle');
+}
+
+function showFetchedModels({ model, modelOptions }) {
+    const selected = String(model || '').trim();
+    const hint = selected && !modelOptions.includes(selected) ? ` · 当前模型不在列表中（${selected}）` : '';
+    setAiApiCheckState('ok', `已获取 ${modelOptions.length} 个模型${hint}`);
 }
 
 export function syncAiModelControl(aiSettings, { rebuild = false } = {}) {
@@ -90,6 +91,7 @@ export function syncAiModelControl(aiSettings, { rebuild = false } = {}) {
     $select.val(selected ? aiSettings.model : '');
     $manual.prop('hidden', selected);
     if (!editing) $manual.val(aiSettings.model);
+    if (!rebuild && $('#blai-ai-connection-status').attr('data-state') === 'ok') showFetchedModels(aiSettings);
 }
 
 export async function runAiModelsHealthCheck(settings) {
@@ -104,7 +106,7 @@ export async function runAiModelsHealthCheck(settings) {
         const current = settings.aiRewrite;
         const endpoint = resolveAiEndpoint(current);
         const vertex = vertexSettings(current);
-        if (current?.enabled === true && endpoint.providerId === providerId
+        if (endpoint.providerId === providerId
             && endpoint.baseUrl === apiurl && endpoint.apiKey === key
             && vertex.vertexAuth === connection.vertexAuth && vertex.vertexProject === connection.vertexProject
             && vertex.vertexRegion === connection.vertexRegion) return true;
@@ -132,17 +134,12 @@ export async function runAiModelsHealthCheck(settings) {
         getAppContext().saveSettingsDebounced();
         syncAiModelControl(settings.aiRewrite, { rebuild: true });
         syncAiApiPresetLabel(settings.aiRewrite);
-        const selectedModel = String(settings.aiRewrite.model || '').trim();
-        const hasSelectedModel = !selectedModel || modelIds.includes(selectedModel);
-        const title = hasSelectedModel
-            ? `已拉取 ${modelIds.length} 个模型。`
-            : `模型列表已拉取，但其中没有当前模型 ${selectedModel}。`;
-        setAiApiCheckState('ok', title);
+        showFetchedModels(settings.aiRewrite);
         return true;
     } catch (error) {
         if (!isCurrentCheck()) return false;
         const reason = safeAiRequestError(error).message;
-        setAiApiCheckState('failed', `模型列表拉取失败：${reason}`);
+        setAiApiCheckState('failed', `模型列表获取失败 · ${reason}，也可手填模型 ID`);
         logger.warn(`${usesNativeModelList ? '宿主' : '酒馆助手'}模型列表拉取失败`, reason);
         return false;
     }

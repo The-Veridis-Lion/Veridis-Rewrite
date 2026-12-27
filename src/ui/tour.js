@@ -97,24 +97,24 @@ function requiredTarget(step) {
 }
 
 const mainSteps = [
-    { title: 'AI八股智能替换 的四个区域', badge: '基础', body: '在「规则」管理规则集，在「AI」配置模型和生成参数。「净化」管理标签范围和深度清理，「设置」提供绑定、诊断和第三方集成。', target: activeNavigationTarget },
+    { title: 'AI八股智能替换 的四个区域', badge: '基础', body: '在「规则」管理规则集，在「AI 配置」配置模型和生成参数。「净化」管理标签范围和深度清理，「设置」提供绑定、诊断和第三方集成。', target: activeNavigationTarget },
     { page: 'overview', title: '当前规则集', badge: '基础', body: '这里显示当前查看和使用的净化规则集。\n\n新安装默认启用内置「默认规则集」；它不能删除或重命名，部分风格子规则默认关闭，可按需启用。', target: currentRulesetTourTarget },
     { page: 'overview', title: '导入规则集', badge: '基础', body: '导入规则集会带入规则和提示词，你的 API 预设和生成参数保持不变。', target: '#blai-preset-import' },
     { page: 'overview', title: '编辑规则', badge: '基础', body: '点「添加」新建规则组。点组名或开关可启停整组，点条数展开全部映射。点映射编辑，改完依次点「保存条目」「保存合集」。\n\n在「规则集提示词」中填写这套规则共用的改写要求。修改规则或提示词后会显示「未保存」，点击页顶「保存规则集」即可。点「编辑分组」可批量选择。', target: ruleToolsTourTarget },
-    { page: 'ai', title: 'AI 改写', badge: '按需', body: '先在「改写设置」中打开「启用改写」。再到「API 连接」选择供应商，填入 API Key 后刷新并选择模型。自定义连接还需填写 Base URL。\n\n启用 AI 改写的规则会使用这里配置的连接和模型。\n\n内置规则集默认处理 <content> 范围；正文没有该标签时，将「XML 处理触发范围」留空可在消息结束后处理整条回复。', target: '#blai-ai-connection-title' },
-    { page: 'ai', title: '生成参数', badge: '高级', body: '普通改写和深度清理共用当前 AI 设置。调整温度、Max Tokens、重试或批量等参数后，点击页顶的「保存预设」。切换规则集不会改变这些参数。', target: '#blai-ai-generation-section' },
-    { page: 'clean', title: '标签净化范围', badge: '可选', body: '「跳过标签内」保护所选标签的内容。「仅处理标签内」只净化这些内容。两种模式共用标签列表。\n\n没有启用标签时，前者不限制范围，后者不会净化。点击「检查最近回复的净化范围」可在本地查看哪些标签和规则生效。', target: '#blai-clean-scope-title' },
+    { page: 'ai', title: 'AI 配置', badge: '按需', body: '在「API 连接」选择供应商并填写密钥，刷新模型列表或手填模型 ID。自定义连接还需填写 Base URL。主动测试连接会发送内置示例，可能产生费用。', target: '#blai-ai-connection-title' },
+    { page: 'ai', title: '生成参数', badge: '高级', body: '当前配置自动保存。如需将修改写入已选的 API 预设，点击「更新预设」。切换规则集不会改变这些参数。', target: '#blai-ai-generation-section' },
+    { page: 'clean', title: '标签净化范围', badge: '可选', body: '「跳过标签内」保护所选标签的内容。「仅处理标签内」只净化这些内容。两种模式共用标签列表。\n\n没有启用标签时，前者不限制范围，后者不会净化。在「日常 AI 改写」设置启用、自动触发和正文范围。默认只改写 <content> 内的命中片段，也可选择整条消息。点击「检查最近回复的净化范围」可在本地查看哪些标签和规则生效。', target: '#blai-clean-scope-title' },
     { page: 'clean', title: '深度清理', badge: '高级', body: '批量处理已有的聊天分支、角色卡、用户人设、世界书和关联数据。选择范围和扫描不会修改内容，确认直接应用后会按批保存。\n\n第一次打开深度清理时会显示独立导览。', target: deepCleanLaunchTourTarget },
     { page: 'tools', title: '设置', badge: '按需', body: '规则集依次按角色绑定、酒馆对话补全预设绑定、全局默认自动切换。切换不影响 AI 连接和模型。\n\n在这里还可以显示 AI 改写按钮、调整字号和开启 Shujuku 自动净化。本页设置自动保存，规则集和 API 预设需单独保存。', target: toolsPageTourTarget },
     { page: 'tools', title: '改动明细保留数量', badge: '按需', body: '默认保留最近 3 条可追踪回复的明细。点消息旁的「改动明细」查看差异，符合条件时可撤回净化。\n\n调小会清理范围外的历史明细，调大无法恢复。此设置不改变净化范围或 AI 读取的上下文。', target: 'label[for="blai-diff-limit-input"]' },
     { page: 'tools', title: '诊断中心', badge: '排查问题', body: '一个入口集中查看运行日志、AI 请求记录和深度清理记录。\n\n「AI 请求记录」可切换普通改写和深度清理，分别查看、导出或清除最近的通信。导出文件可能包含私人内容，请谨慎分享。', target: '.blai-tools-diagnostics-section' },
-    { title: 'AI八股智能替换 界面导览完成', body: '「规则」管理规则集\n「AI」配置模型和生成参数\n「净化」管理标签范围和深度清理\n「设置」管理绑定、诊断和第三方集成', centered: true, finish: '完成导览' },
+    { title: 'AI八股智能替换 界面导览完成', body: '「规则」管理规则集\n「AI 配置」配置模型和生成参数\n「净化」管理标签范围和深度清理\n「设置」管理绑定、诊断和第三方集成', centered: true, finish: '完成导览' },
 ];
 
 const deepCleanSteps = [
     { title: '深度清理的两种处理路径', body: '深度清理可以全部在本地处理，也可以使用 AI 改写并逐批审核。', centered: true, extra: '<div class="blai-tour-paths"><div><strong>程序处理</strong><span>基础净化规则集 → 仅程序 → 直接应用 → 扫描确认 → 处理并保存</span><small>程序规则和 AI 改写规则都在本地处理。确认后按批保存，不经过审核。</small></div><div><strong>程序 + AI</strong><span>创作类规则集 → 程序 + AI → 扫描 → 处理 → 对照编辑 → 保存预览 → 保存本批修改</span><small>程序处理后按需调用 AI。可在「对照编辑」中选择要保留的文字或手动修改。</small></div></div>' },
     { title: '选择资源', body: '在角色、聊天分支、User 设定和世界书中分别勾选。勾选角色不会自动选中聊天分支、人设或外部世界书。\n\n角色内嵌世界书随角色处理，Shujuku 随聊天分支处理。开始扫描前请核对各类数量。', target: '.blai-deep-clean-resource-tabs' },
-    { title: '深度清理规则集', body: '运行设置只用于本次清理，不会修改日常净化配置。深度清理使用所选规则集已保存的规则和提示词。切换规则集会保留本次选择的档位和 AI 生成参数。\n\n选择「程序 + AI」后，单次 AI 请求规模默认为「稳定」。选「跟随 AI 配置」时，目标数上限取自「AI → 请求设置 → 单次条目」。', target: () => deepCleanOptionTourTarget('presetName') },
+    { title: '深度清理规则集', body: '运行设置只用于本次清理，不会修改日常净化配置。深度清理使用所选规则集已保存的规则和提示词。切换规则集会保留本次选择的档位和 AI 生成参数。\n\n选择「程序 + AI」后，单次 AI 请求规模默认为「稳定」。选「跟随 AI 配置」时，目标数上限取自「AI 配置 → 请求设置 → 单次改写目标上限」。', target: () => deepCleanOptionTourTarget('presetName') },
     { title: '处理模式与应用方式', body: '「仅程序」不会调用 AI。命中 AI 改写规则时，使用「程序回退候选」在本地替换。\n\n「直接应用」在扫描确认后按批保存，建议先备份。「批改后应用」可逐批审核再保存。\n\n「程序 + AI」按需调用 AI，逐批审核后保存。「聊天消息改写范围」默认选「仅正文标签内」。没有固定正文标签时，可选「整条消息」，标签外的内容也可能作为上下文发给 AI。', target: () => deepCleanOptionTourTarget('processingMode') },
     { title: '扫描', body: '点击「开始深度清理」后，先在本地扫描，不会调用 AI 或写入内容。\n\n扫描结果按内容项统计。点问号查看统计说明，展开「规则命中明细」查看两类规则各命中了多少次。\n\n请留意删除风险。「程序回退候选」为空时，本地替换会删除命中的文字。AI 改写失败或内容超限时也可能触发回退。\n\n若有消息缺少正文标签，可点「返回调整范围」，保留资源选择并重新扫描。', target: '#blai-deep-clean-scan' },
     { title: '内容审核', body: '「对照编辑」默认采用净化结果。点击划线文字可改选，也能直接编辑选中的文字和未改动的正文。\n\n「原始内容」和「净化结果」展示处理前后的全文。「保存预览」包含你的选择和修改。切换视图不会保存。\n\n要整项保留原文或重新采用净化结果，请在「对照编辑」中操作。手机上先点「更多操作」。\n\n「上一个」「下一个」只翻页。「保存本批修改」会处理本批所有修改，有未查看项时需再次确认。', preview: 'review', centered: true, finish: '完成深度清理导览' },

@@ -119,7 +119,7 @@ async function readStreamedRewrite(response, signal, diagnostics, source) {
     const cancel = () => { reader?.cancel().catch(() => {}); };
     try {
         const createStream = getAppContext().createEventSourceStream;
-        if (typeof createStream !== 'function' || !response.body) throw new Error('当前宿主未提供流式解析器，请关闭“流式返回”后重试');
+        if (typeof createStream !== 'function' || !response.body) throw new Error('当前宿主未提供流式解析器，请关闭“流式接收改写结果”后重试');
         const stream = await createStream();
         signal?.throwIfAborted();
         reader = response.body.pipeThrough(stream).getReader();

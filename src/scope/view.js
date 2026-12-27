@@ -5,7 +5,8 @@ import { showResponsivePage } from '../ui/shell.js';
 import { closeModal, openModal } from '../ui/modal.js';
 import { safeHtml } from '../ui/html.js';
 import { bindInlineHelpSlots } from '../ui/inlineHelp.js';
-import { getAiXmlScopeTag } from '../aiRewrite/matching.js';
+import { getAiSettingsIssue } from '../aiRewrite/task.js';
+import { compileAiMatchers, getAiXmlScopeTag } from '../aiRewrite/matching.js';
 import { getScopeConflict, inspectLatestScope } from './inspection.js';
 import {
     DEFAULT_SCOPE_TAG_GROUP_ID, DEFAULT_SCOPE_TAG_GROUP_NAME, getMissingBuiltinKeys, getScopeTagRows, mergeScopeTagsWithBuiltins,
@@ -15,7 +16,7 @@ import {
 export function bindScopeHelp() {
     bindInlineHelpSlots('blai-clean-', [
         ['save', '自动保存'], ['mode', '标签净化范围'], ['tags', '添加和管理标签'],
-        ['user', '用户输入与发言'], ['persona', '用户人设'], ['comments', 'AI 注释保护'], ['deep', '深度清理'],
+        ['body', '正文改写范围'], ['user', '用户输入与发言'], ['persona', '用户人设'], ['comments', 'AI 注释保护'], ['deep', '深度清理'],
     ]);
 }
 
@@ -103,6 +104,48 @@ export function hideScopeInspection() {
     $('#blai-scope-inspect-label').text('检查最近回复的净化范围');
 }
 
+export function renderDailySettings(settings) {
+    const ai = settings.aiRewrite || {};
+    const { enabled, autoTriggerEnabled: auto } = ai;
+    const issue = enabled && getAiSettingsIssue(ai);
+    const hint = issue ? '配置不完整或有误，无法请求模型，命中时可能执行程序回退' : enabled
+        ? (auto ? '新回复命中 AI 规则后自动请求模型，也可手动改写' : '仅手动改写，可在改动明细或输入框旁操作')
+        : (auto ? '不请求模型，命中 AI 规则时仍可能执行程序回退' : '日常 AI 改写已关闭，普通程序净化仍生效');
+    $('#blai-clean-daily-state').text(hint);
+    $('#blai-clean-daily-issue').prop('hidden', !issue);
+    $('#blai-clean-daily-problem').text(issue?.reason || '');
+
+    // Count enabled subrules once, even when they have several targets. Do not draw a candidate.
+    const risky = new Map();
+    if (enabled || auto) {
+        for (const matcher of compileAiMatchers(settings)) {
+            if (!matcher.replacements.length || matcher.replacements.some(value => value == null || value === '')) {
+                const group = matcher.ruleName || '合集 ' + (matcher.ruleIndex + 1);
+                risky.set(matcher.ruleIndex + '-' + matcher.subRuleIndex, group + ' · 子规则 ' + (matcher.subRuleIndex + 1));
+            }
+        }
+    }
+    $('#blai-clean-fallback').prop('hidden', !risky.size);
+    $('#blai-clean-fallback-list').text([...risky.values()].join('\n'));
+    $('#blai-clean-fallback-text').text(risky.size
+        ? `${risky.size} 条 AI 规则含空回退候选，执行程序回退时可能删除命中文字` : '');
+
+    const { startTag, endTag, wholeMessage } = getAiXmlScopeTag(ai);
+    $('#blai-clean-body-only').attr('aria-pressed', String(!wholeMessage)).toggleClass('is-active', !wholeMessage);
+    $('#blai-clean-body-whole').attr('aria-pressed', String(wholeMessage)).toggleClass('is-active', wholeMessage);
+    $('#blai-clean-body-tag').prop('hidden', wholeMessage);
+    $('#blai-scope-ai-range').text(wholeMessage
+        ? '整条消息 · 回复结束后查找命中片段，仍遵守净化范围'
+        : `仅改写 ${startTag}…${endTag} 内的命中片段，缺少完整标签时跳过 AI 改写`);
+    const conflict = getScopeConflict(settings);
+    $('#blai-scope-conflict').prop('hidden', !conflict);
+    $('#blai-scope-conflict-message').text(conflict ? `正文标签 ${conflict} 已受保护，请检查「保护标签」列表` : '');
+    const legacy = Object.entries(ai.legacyXmlScopes || {});
+    $('#blai-clean-old-scopes').prop('hidden', !legacy.length);
+    $('#blai-clean-migration').prop('hidden', !legacy.length || ai.scopeMigrationSeen === true);
+    $('#blai-clean-old-list').text(legacy.map(([name, tag]) => name + ' · ' + (tag ? '<' + tag + '>' : '整条消息')).join('\n'));
+}
+
 export function renderScopeTagsModal() {
     const $list = $('#blai-scope-tags-list');
     if (!$list.length) return;
@@ -128,11 +171,7 @@ export function renderScopeTagsModal() {
     $('#blai-scope-list-name').text(isCleanseInsideMode ? '净化标签' : '保护标签');
     $('#blai-scope-tag-total-count').text(`${enabledCount} / ${displayScopeTags.length} 已启用`);
     $('#blai-scope-quick-input').attr('placeholder', isCleanseInsideMode ? '例如 <content>//正文' : '例如 <status>//状态栏');
-    const conflict = getScopeConflict(settings);
-    const { startTag } = getAiXmlScopeTag(settings.aiRewrite);
-    $('#blai-scope-ai-range').text(`日常 AI 改写范围 · ${startTag ? startTag + ' 内' : '整条消息'}`);
-    $('#blai-scope-conflict').prop('hidden', !conflict);
-    $('#blai-scope-conflict-message').text(conflict ? `当前已保护 AI 正文标签 ${conflict}，可能导致 AI 无法改写正文` : '');
+    renderDailySettings(settings);
     $('#blai-scope-manage-hint').prop('hidden', !isGroupManageMode);
     $('#blai-scope-restore').prop('disabled', !getMissingBuiltinKeys(scopeTags, settings.scopeTagBuiltinDismissed).length);
     $('#blai-scope-group-manage-open')

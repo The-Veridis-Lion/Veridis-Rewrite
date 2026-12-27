@@ -1,8 +1,10 @@
 /**
  * Owns AI provider and generation settings interactions.
  */
-import { defaultAiRewriteSettings, extensionName, normalizeAiGenerationSettings } from '../settings/defaults.js';
+import { defaultAiRewriteSettings, extensionName, normalizeAiGenerationSettings, normalizeAiSamplingSettings } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
+import { renderDailySettings, hideScopeInspection } from '../scope/view.js';
+import { bindInlineHelpSlots } from '../ui/inlineHelp.js';
 import { parseScopeTagInput } from '../scope/model.js';
 import { confirmAction, showToast } from '../ui/notifications.js';
 import { closeModal, openModal } from '../ui/modal.js';
@@ -11,6 +13,7 @@ import { syncPresetPromptUI, syncPresetSaveStateUI } from '../presets/view.js';
 import { formatAiSamplingPreview } from './samplingPreview.js';
 import { normalizeAiApiPresetEntry, syncAiApiPresetLabel } from './apiPresets.js';
 import { bindAiApiPresetEvents, syncAiApiPresetSelect } from './apiPresetEvents.js';
+import { bindConnectionTest } from './connectionTest.js';
 import { resetAiApiCheckState, runAiModelsHealthCheck, syncAiModelControl } from './modelList.js';
 import { aiProviderGroups, aiProviders, getAiCredentialIssue, getAiEndpointIssue, getAiProtocol, getAiProvider, getAiProviderModes, normalizeAiModelId, resolveAiEndpoint, snapshotAiConnection } from './providers.js';
 import { parseAiRequestOptions } from './requestOptions.js';
@@ -47,6 +50,8 @@ function setHelpText(selector, text) {
 export function bindAiSettingsEvents() {
     const { extension_settings, saveSettingsDebounced } = getAppContext();
     const settings = extension_settings[extensionName];
+    const resetTest = bindConnectionTest(settings);
+    bindInlineHelpSlots('blai-ai-', [['preset', 'API 预设']]);
     const syncCommentProtection = () => {
         const enabled = settings.aiRewrite.protectXmlComments === true;
         $('#blai-ai-protect-comments').prop('checked', enabled);
@@ -63,16 +68,26 @@ export function bindAiSettingsEvents() {
     };
     const syncRequestOptionsValidation = (aiSettings) => {
         let requestOptionsError = '';
-        try { parseAiRequestOptions(aiSettings); } catch (error) { requestOptionsError = error.message; }
+        let invalid;
+        try { parseAiRequestOptions(aiSettings); }
+        catch (error) {
+            invalid = error.optionField || 'additional';
+            requestOptionsError = error.message;
+        }
         const configured = aiSettings.additionalParameters.trim() || aiSettings.excludedParameters.trim();
-        $('#blai-ai-request-options-state').text(requestOptionsError ? '配置有误' : configured ? '已设置' : '未设置');
+        $('#blai-ai-request-options-state').text(requestOptionsError ? '参数格式有误' : configured ? '已自定义' : '使用默认请求参数');
         if (requestOptionsError) $('#blai-ai-request-options').prop('open', true);
-        $('#blai-ai-additional-parameters').attr('aria-invalid', String(Boolean(requestOptionsError)));
+        for (const field of ['additional', 'excluded']) {
+            $('#blai-ai-' + field + '-parameters').attr('aria-invalid', String(invalid === field));
+        }
         $('#blai-ai-request-options-error').text(requestOptionsError).prop('hidden', !requestOptionsError);
     };
+    let lastTag = defaultAiRewriteSettings.xmlScopeTag;
     const syncXmlScope = () => {
         const tag = settings.aiRewrite.xmlScopeTag;
-        $('#blai-ai-xml-scope').val(tag ? `<${tag}>` : '');
+        if (tag) lastTag = tag;
+        $('#blai-ai-xml-scope').val(tag ? '<' + tag + '>' : '');
+        renderDailySettings(settings);
     };
     const syncEnabledState = () => {
         const ai = settings.aiRewrite;
@@ -138,6 +153,7 @@ export function bindAiSettingsEvents() {
         if (!provider.jsonOutput) details.push('提示词约束 JSON');
         if (provider.credentialHint) details.push(provider.credentialHint);
         setHelpText('#blai-ai-provider-protocol', details.filter(Boolean).join(' · '));
+        $('#blai-ai-url-auto').prop('hidden', provider.id === 'custom');
         $('#blai-ai-base-url').prop('readOnly', provider.id !== 'custom').val(aiSettings.baseUrl);
         setApiKeyVisible(false);
         $('#blai-ai-api-key').val(aiSettings.apiKey);
@@ -148,6 +164,7 @@ export function bindAiSettingsEvents() {
         syncAiModelControl(aiSettings, { rebuild: true });
         syncProviderOptions(aiSettings);
         resetAiApiCheckState(aiSettings);
+        resetTest();
         syncEnabledState();
     };
     const syncAiRewriteSettingsUI = ({ aiOnly = false } = {}) => {
@@ -181,7 +198,12 @@ export function bindAiSettingsEvents() {
         }
         if (key === 'baseUrl') $('#blai-ai-http-warning').prop('hidden', isLocalHttpUrl(value));
         if (key !== 'promptTemplate') syncEnabledState();
-        if (connectionChanged || key === 'enabled') resetAiApiCheckState(aiSettings);
+        if (key === 'enabled' || key === 'autoTriggerEnabled' || key === 'xmlScopeTag') {
+            hideScopeInspection();
+            if (key !== 'xmlScopeTag') renderDailySettings(settings);
+        }
+        if (connectionChanged) resetAiApiCheckState(aiSettings);
+        if (apiPresetKeys.has(key)) resetTest();
         if (['excludedParameters', 'additionalParameters', 'streamingEnabled'].includes(key)) {
             syncRequestOptionsValidation(aiSettings);
         }
@@ -207,12 +229,17 @@ export function bindAiSettingsEvents() {
     const closeAiPromptEditor = () => {
         closeModal('#blai-ai-prompt-modal');
     };
-    const openParameterHelp = () => {
+    const openParameterHelp = (button) => {
         openModal('#blai-ai-generation-modal', {
             focusSelector: '#blai-ai-generation-modal-close',
-            onDispose: () => $('#blai-ai-generation-open').attr('aria-expanded', 'false'),
+            onDispose: () => $(button).attr('aria-expanded', 'false'),
         });
-        $('#blai-ai-generation-open').attr('aria-expanded', 'true');
+        $(button).attr('aria-expanded', 'true');
+        const pane = document.getElementById('blai-ai-generation-modal-body');
+        if (pane) {
+            const hint = document.getElementById('blai-ai-max-retries-help');
+            pane.scrollTop = button.id === 'blai-ai-generation-open' && hint ? hint.previousElementSibling.offsetTop - pane.firstElementChild.offsetTop : 0;
+        }
     };
     const applyAiPromptEditor = () => {
         const value = String($('#blai-ai-prompt-expanded').val() || defaultAiRewriteSettings.promptTemplate);
@@ -350,12 +377,24 @@ export function bindAiSettingsEvents() {
         syncCommentProtection();
     });
 
+    const scopeModes = '#blai-clean-body-only, #blai-clean-body-whole';
+    $(document).off('click', scopeModes).on('click', scopeModes, function() {
+        updateAiRewriteSetting('xmlScopeTag', this.id === 'blai-clean-body-only' ? lastTag : '');
+        syncXmlScope();
+    });
+
+    $(document).off('click', '#blai-clean-migration-ok').on('click', '#blai-clean-migration-ok', () => {
+        settings.aiRewrite.scopeMigrationSeen = true;
+        $('#blai-clean-migration').prop('hidden', true);
+        saveSettingsDebounced();
+    });
+
     $(document).off('change blur', '#blai-ai-xml-scope').on('change blur', '#blai-ai-xml-scope', function() {
         const rawValue = String($(this).val() || '').trim();
         if (rawValue) {
             const parsed = parseScopeTagInput(rawValue);
             if (parsed.ok) updateAiRewriteSetting('xmlScopeTag', parsed.value.tagName);
-            else showToast(`AI XML 标签无效：${parsed.error?.message || '请填写标签名'}`);
+            else showToast(`正文标签无效：${parsed.error?.message || '请填写标签名'}`);
         } else {
             updateAiRewriteSetting('xmlScopeTag', '');
         }
@@ -388,6 +427,36 @@ export function bindAiSettingsEvents() {
         if (event.type === 'change') syncAiModelControl(settings.aiRewrite);
     });
 
+    for (const field of ['additional', 'excluded']) {
+        const clear = '#blai-ai-clear-' + field;
+        $(document).off('click', clear).on('click', clear, () => {
+            $('#blai-ai-' + field + '-parameters').val('');
+            updateAiRewriteSetting(field + 'Parameters', '');
+        });
+    }
+
+    const resetButtons = '#blai-ai-reset-generation, #blai-ai-reset-request';
+    $(document).off('click', resetButtons).on('click', resetButtons, async function() {
+        const sampling = this.id === 'blai-ai-reset-generation';
+        const label = sampling ? '生成参数' : '请求设置中的四个数值';
+        const before = settings.aiRewrite;
+        const profile = before.activeApiPreset;
+        if (!await confirmAction('恢复' + label + '的默认值？不会改动连接、高级请求参数或已保存的预设。')) return;
+        if (before !== settings.aiRewrite || before.activeApiPreset !== profile) return;
+        const generation = new Set(Object.keys(normalizeAiSamplingSettings()));
+        for (const [id, key] of Object.entries(numericFields)) {
+            if (generation.has(key) !== sampling) continue;
+            const value = defaultAiRewriteSettings[key];
+            before[key] = value;
+            $('#' + id).val(key === 'timeoutMs' ? value / 1000 : value);
+        }
+        resetTest();
+        syncSamplingPreview(before);
+        syncAiApiPresetLabel(before);
+        syncEnabledState();
+        saveSettingsDebounced();
+    });
+
     const numericSelector = Object.keys(numericFields).map(id => `#${id}`).join(', ');
     $(document).off('input change', numericSelector).on('input change', numericSelector, function(event) {
         const key = numericFields[this.id];
@@ -413,9 +482,10 @@ export function bindAiSettingsEvents() {
         openAiPromptEditor();
     });
 
-    $(document).off('click', '#blai-ai-generation-open').on('click', '#blai-ai-generation-open', function(e) {
+    const helpButtons = '#blai-ai-generation-open, #blai-ai-sampling-open';
+    $(document).off('click', helpButtons).on('click', helpButtons, function(e) {
         e.preventDefault();
-        openParameterHelp();
+        openParameterHelp(this);
     });
 
     $(document).off('click', '#blai-ai-generation-modal-close, #blai-ai-generation-modal-done').on('click', '#blai-ai-generation-modal-close, #blai-ai-generation-modal-done', function(e) {
@@ -448,13 +518,16 @@ export function bindAiSettingsEvents() {
     $(document).off('click', '#blai-ai-api-key-clear').on('click', '#blai-ai-api-key-clear', function(e) {
         e.preventDefault();
         $('#blai-ai-api-key').val('');
+        setApiKeyVisible(false);
         updateAiRewriteSetting('apiKey', '');
-        showToast('API Key 已清空');
+        showToast('已清空当前凭据，已保存的预设未修改');
     });
 
     $(document).off('click', '#blai-ai-model-fetch').on('click', '#blai-ai-model-fetch', async function(e) {
         e.preventDefault();
+        const before = settings.aiRewrite.model;
         const ok = await runAiModelsHealthCheck(settings);
+        if (ok && before !== settings.aiRewrite.model) resetTest();
         if (ok) {
             syncEnabledState();
             syncProviderOptions(settings.aiRewrite);

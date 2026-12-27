@@ -22,7 +22,7 @@ test('the rule check shows scope failures locally without changing the reply', t
     fixture.click('#blai-check-ai-rules');
     const message = $('#blai-risk-info-text').text();
     assert.match(message, /未找到完整 <body>/u);
-    assert.match(message, /XML 处理触发范围/u);
+    assert.match(message, /净化 → 日常 AI 改写.*正文标签/u);
     assert.doesNotMatch(message, /private|ignored/u);
     assert.deepEqual({ chat, settings }, before);
     assert.deepEqual(fixture.saves, []);

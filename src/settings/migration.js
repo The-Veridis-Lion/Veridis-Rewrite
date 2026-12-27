@@ -43,6 +43,21 @@ function normalizeAiApiPresets(value) {
     }));
 }
 
+// The live field is global. An empty string explicitly means the whole reply.
+// Keep only the old names and tags for reference, never a second copy of credentials.
+function migrateBodyScope(current, next) {
+    const tags = Object.fromEntries(Object.entries(current.apiPresets || {}).flatMap(([name, preset]) =>
+        name.trim() && typeof preset?.xmlScopeTag === 'string'
+            ? [[name.trim(), normalizeOptionalXmlTagNameInput(preset.xmlScopeTag)]] : []));
+    const fallback = Object.hasOwn(tags, next.activeApiPreset) ? tags[next.activeApiPreset] : defaultAiRewriteSettings.xmlScopeTag;
+    next.xmlScopeTag = typeof current.xmlScopeTag === 'string' ? normalizeOptionalXmlTagNameInput(current.xmlScopeTag) : fallback;
+    const previous = Object.fromEntries(Object.entries(current.legacyXmlScopes || {}).flatMap(([name, tag]) =>
+        name.trim() && typeof tag === 'string' ? [[name, normalizeOptionalXmlTagNameInput(tag)]] : []));
+    if (Object.keys(previous).length) next.legacyXmlScopes = previous;
+    else if (Object.values(tags).some(tag => tag !== next.xmlScopeTag)) next.legacyXmlScopes = tags;
+    else delete next.legacyXmlScopes;
+}
+
 function normalizeAiRewriteSettings(settings) {
     const current = settings.aiRewrite && typeof settings.aiRewrite === 'object' ? settings.aiRewrite : {};
     const shouldApplyEnabledDefault = current.enabledDefaultApplied !== true;
@@ -78,7 +93,7 @@ function normalizeAiRewriteSettings(settings) {
     next.timeoutDefault120sApplied = true;
     if (current.maxItemsDefault20Applied !== true && next.maxItemsPerRequest === 8) next.maxItemsPerRequest = defaultAiRewriteSettings.maxItemsPerRequest;
     next.maxItemsDefault20Applied = true;
-    next.xmlScopeTag = normalizeOptionalXmlTagNameInput(next.xmlScopeTag, defaultAiRewriteSettings.xmlScopeTag);
+    migrateBodyScope(current, next);
     next.protectXmlComments = next.protectXmlComments === true;
     settings.aiRewrite = next;
 }

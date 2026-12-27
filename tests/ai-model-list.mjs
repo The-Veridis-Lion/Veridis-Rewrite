@@ -180,7 +180,7 @@ test('manual model entry keeps focus on partial matches and connection edits inv
     ui.input('#blai-ai-model-manual', 'beta-extra');
     assert.equal(settings.aiRewrite.model, 'beta-extra');
     assert.equal(api.text, 'test');
-    assert.equal(ui.field('#blai-ai-api-preset-state').text, '未保存');
+    assert.equal(ui.field('#blai-ai-api-preset-state').text, '预设有修改');
     ui.input('#blai-ai-model', 'alpha', 'change');
     assert.equal(manual.hidden, true);
     assert.equal(api.text, 'test');
@@ -201,7 +201,7 @@ test('manual model entry keeps focus on partial matches and connection edits inv
     assert.equal(model.options, cleared);
     assert.equal(apiSelect.selectedOptions[0], api);
     assert.equal(api.text, 'test');
-    assert.equal(ui.field('#blai-ai-api-preset-state').text, '未保存');
+    assert.equal(ui.field('#blai-ai-api-preset-state').text, '预设有修改');
     assert.equal(badge.writes, writes);
 });
 
@@ -297,4 +297,122 @@ test('Luker model discovery rejects unsuccessful or malformed responses', async 
     fetch.mock.mockImplementationOnce(async () => Response.json({ data: 'invalid' }));
     await assert.rejects(request(), /模型列表格式/u);
     await assert.rejects(request(), /模型列表拉取失败/u);
+});
+
+for (const [name, env, transport] of rewriteHosts) {
+    test(name + ' tests only a fixed example after confirmation, without enabling rewriting or touching chat', async t => {
+        const { ui, host, settings } = bindSavedSettings(t);
+        settings.aiRewrite.enabled = false;
+        settings.aiRewrite.promptTemplate = 'private-prompt';
+        const before = structuredClone(settings);
+        const response = '{"probe":"天晴了。"}';
+        const generateRaw = t.mock.fn(async () => response);
+        installRewriteHost(t, env, host, { generateRaw, stopGenerationById() {} });
+        const send = t.mock.method(globalThis, 'fetch', async () => Response.json({
+            choices: [{ message: { content: response }, finish_reason: 'stop' }],
+        }));
+        const click = () => ui.click('#blai-ai-test');
+        const cancelled = click();
+        assert.match(ui.field('#blai-risk-confirm-text').text, /内置.*不.*聊天.*费用/su);
+        ui.click('#blai-risk-confirm-cancel');
+        await cancelled;
+        assert.equal(send.mock.callCount() + generateRaw.mock.callCount(), 0);
+        const started = click();
+        ui.click('#blai-risk-confirm-ok');
+        await started;
+        assert.equal(send.mock.callCount(), transport === 'proxy' ? 1 : 0);
+        assert.equal(generateRaw.mock.callCount(), transport === 'helper' ? 1 : 0);
+        const config = transport === 'proxy' ? JSON.parse(send.mock.calls[0].arguments[1].body) : generateRaw.mock.calls[0].arguments[0];
+        if (transport === 'helper') {
+            assert.equal(config.should_silence, true);
+            assert.match(config.generation_id, /^veridis-ai-rewrite-probe-/u);
+        } else assert.equal(config.type, 'quiet');
+        const input = config.messages || config.ordered_prompts;
+        assert.equal(input.length, 1);
+        assert.match(input[0].content, /probe/u);
+        assert.doesNotMatch(input[0].content, /private-prompt|fixture-key/u);
+        assert.deepEqual(settings, before);
+        const status = ui.field('#blai-ai-test-status');
+        assert.match(status.text, /测试通过.*秒/u);
+        ui.input('#blai-ai-temperature', '0.8');
+        assert.doesNotMatch(status.text, /通过/u);
+    });
+}
+
+test('model refresh works with rewriting off and never claims a successful generation', async t => {
+    const { settings, ui, host } = bindSavedSettings(t);
+    installRewriteHost(t, { luker: true }, host);
+    ui.field('#blai-ai-enabled').checked = false;
+    ui.input('#blai-ai-enabled', '', 'change');
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ data: [{ id: 'alpha' }] }));
+    assert.equal(await ui.refresh(), true);
+    assert.equal(settings.aiRewrite.enabled, false);
+    assert.match(ui.field('#blai-ai-connection-status').text, /1 个模型/u);
+    assert.doesNotMatch(ui.field('#blai-ai-test-status').text, /通过/u);
+    assert.match(ui.field('#blai-ai-api-preset-state').text, /模型列表/u);
+    ui.input('#blai-ai-model-manual', 'other', 'change');
+    assert.match(ui.field('#blai-ai-connection-status').text, /当前模型不在列表/u);
+    ui.input('#blai-ai-model', 'alpha', 'change');
+    assert.equal(ui.field('#blai-ai-connection-status').text, '已获取 1 个模型');
+});
+
+test('connection checks reject bad output, hide provider errors, invalidate pending responses and confirmations', async t => {
+    const { ui, host } = bindSavedSettings(t);
+    const late = deferred();
+    const answers = [new Response('secret-echo', { status: 401 }),
+        Response.json({ choices: [{ message: { content: '{"other":"secret-echo"}' } }] }), late.promise];
+    installRewriteHost(t, { luker: true }, host);
+    const send = t.mock.method(globalThis, 'fetch', () => Promise.resolve(answers.shift()));
+    const status = ui.field('#blai-ai-test-status');
+    const start = () => {
+        const request = ui.click('#blai-ai-test');
+        ui.click('#blai-risk-confirm-ok');
+        return request;
+    };
+    for (const reason of [/401.*密钥/u, /格式/u]) {
+        await start();
+        assert.match(status.text, reason);
+        assert.doesNotMatch(status.text, /secret-echo|fixture-key/u);
+    }
+    const pending = start();
+    await Promise.resolve();
+    ui.input('#blai-ai-model', 'beta', 'change');
+    late.resolve(Response.json({ choices: [{ message: { content: '{"probe":"ok"}' } }] }));
+    await pending;
+    assert.doesNotMatch(status.text, /测试通过/u);
+    const confirm = ui.click('#blai-ai-test');
+    ui.input('#blai-ai-api-key', 'next');
+    ui.click('#blai-risk-confirm-ok');
+    await confirm;
+    assert.equal(send.mock.callCount(), 3);
+});
+
+test('connection timeout stops only the test generation and restores the button', async t => {
+    const { ui, host, settings } = bindSavedSettings(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const late = deferred();
+    const stopGenerationById = t.mock.fn();
+    installRewriteHost(t, { hasHelper: true }, host, { generateRaw: () => late.promise, stopGenerationById });
+    const run = ui.click('#blai-ai-test');
+    ui.click('#blai-risk-confirm-ok');
+    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(settings.aiRewrite.timeoutMs);
+    await run;
+    assert.equal(stopGenerationById.mock.callCount(), 1);
+    assert.match(stopGenerationById.mock.calls[0].arguments[0], /^veridis-ai-rewrite-probe-/u);
+    assert.equal(ui.field('#blai-ai-test').disabled, false);
+    assert.match(ui.field('#blai-ai-test-status').text, /超时/u);
+    late.resolve('{}');
+});
+
+test('incomplete configuration and missing ordinary SillyTavern helper never produce an outgoing test', async t => {
+    const { ui, host } = bindSavedSettings(t);
+    installRewriteHost(t, {}, host);
+    const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('unexpected request'); });
+    await ui.click('#blai-ai-test');
+    assert.match(ui.field('#blai-ai-test-status').text, /酒馆助手/u);
+    ui.input('#blai-ai-api-key', '');
+    await ui.click('#blai-ai-test');
+    assert.match(ui.field('#blai-ai-test-status').text, /API Key/u);
+    assert.equal(network.mock.callCount(), 0);
 });

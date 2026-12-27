@@ -202,7 +202,7 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.match(source, /改动明细/u);
     assert.doesNotMatch(source, /净化前文透视/u);
     assert.match(source, /深度清理规则集/u);
-    assert.match(source, /单次 AI 请求规模.*稳定.*跟随 AI 配置.*单次条目/u);
+    assert.match(source, /单次 AI 请求规模.*稳定.*跟随 AI 配置.*单次改写目标上限/u);
     assert.match(source, /聊天消息改写范围.*仅正文标签内.*整条消息/u);
     assert.match(source, /返回调整范围/u);
     assert.match(source, /规则命中明细.*程序回退候选.*删除/u);
@@ -212,8 +212,8 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.doesNotMatch(source, /快速选择|酒馆全部|deep-clean-quick/u);
     assert.doesNotMatch(source, /规则集覆盖|全部跟随 API/u);
     assert.doesNotMatch(source, /展开「规则集提示词」/u);
-    assert.match(source, /改写设置.*启用改写.*API 连接.*刷新/u);
-    assert.match(source, /保存预设/u);
+    assert.match(source, /API 连接.*刷新.*测试连接/u);
+    assert.match(source, /更新预设/u);
     assert.match(source, /target: '#blai-ai-generation-section'/u);
     assert.doesNotMatch(source, /#blai-ai-generation-open/u);
     assert.match(source, /深度清理记录/u);

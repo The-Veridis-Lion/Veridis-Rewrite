@@ -32,7 +32,7 @@ test('the replacement field is labelled and linked to its mode-specific hint', (
 });
 
 test('desktop and mobile share compact titles and a single save action inside Rules', t => {
-    const pages = [['overview', '规则'], ['ai', 'AI'], ['clean', '净化'], ['tools', '设置']];
+    const pages = [['overview', '规则'], ['ai', 'AI 配置'], ['clean', '净化'], ['tools', '设置']];
     const buttons = [...markup.matchAll(/<button\b[^>]*data-page-target="(\w+)"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*<span>([^<]+)<\/span>/gsu)];
     assert.deepEqual(buttons.map(([, key, text]) => [key, text]), [...pages, ...pages]);
     assert.match(markup, /id="blai-responsive-title"[^>]*>规则<\/strong>/u);
@@ -224,12 +224,12 @@ test('an open modal locks body scrolling', () => {
 test('purification separates scope, tags, protection and deep clean in reading order', () => {
     const panel = page('clean');
     assert.deepEqual([...panel.matchAll(/<h2[^>]*id="blai-clean-([\w-]+)-title"/gu)].map(match => match[1]),
-        ['scope', 'protection', 'list', 'danger']);
+        ['scope', 'list', 'daily', 'protection', 'danger']);
     assert.match(panel, /本页设置自动保存[\s\S]*跳过标签内[\s\S]*仅处理标签内/u);
     assert.match(panel, /检查最近回复的净化范围[\s\S]*保护用户输入与发言[\s\S]*保护用户人设[\s\S]*AI 改写保护注释/u);
     assert.match(panel, /只.*改写范围|上下文发给 AI/u);
     assert.match(panel, /恢复缺失的内置标签/u);
-    assert.match(panel, /blai-scope-ai-range[\s\S]*blai-scope-inspect-label[\s\S]*本地检查.*不修改消息/u);
+    assert.match(panel, /blai-scope-inspect-label[\s\S]*本地检查.*不修改消息/u);
     assert.match(panel, /普通程序替换仍可能修改注释/u);
     assert.doesNotMatch(panel, /危险操作|发送框和编辑区|保护特定标签|应用标签列表/u);
     for (const name of ['save', 'mode', 'tags', 'user', 'persona', 'comments', 'deep']) {
@@ -252,7 +252,10 @@ test('purification separates scope, tags, protection and deep clean in reading o
 
 test('purification uses settings theme switches and lets XML wrap in narrow columns', () => {
     const cleanCss = readStyle('clean');
-    assert.match(cleanCss, /grid-template-areas:\s*"scope protection"\s*"list danger"/u);
+    assert.equal(page('clean').match(/class="blai-clean-column"/gu)?.length, 2);
+    assert.match(cleanCss, /grid-template-areas:\s*"scope"\s*"daily"\s*"protection"\s*"list"\s*"danger"/u);
+    assert.match(cleanCss, /\.blai-clean-column\s*\{[^}]*display: contents/u);
+    assert.match(cleanCss, /@container blai-clean \(min-width:[\s\S]*?\.blai-clean-column\s*\{[^}]*display: flex;\s*flex-direction: column/u);
     for (const id of ['blai-skip-user-toggle', 'blai-ai-protect-comments', 'blai-composer-button-toggle']) {
         assert.match(markup.slice(markup.indexOf('id="' + id + '"')), /^[^>]*>\s*<span class="blai-switch-track"/u);
     }

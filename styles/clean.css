@@ -218,19 +218,27 @@
 #blai-purifier-popup .blai-clean-columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "scope" "protection" "list" "danger";
+    grid-template-areas: "scope" "daily" "protection" "list" "danger";
+    reading-flow: grid-rows;
     align-items: start;
     gap: var(--clean-gap);
+}
+
+#blai-purifier-popup .blai-clean-column {
+    display: contents;
 }
 
 @container blai-clean (min-width: 51em) {
     #blai-purifier-popup .blai-clean-columns {
         grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
-        grid-template-areas: "scope protection" "list danger";
+        grid-template-areas: none;
     }
 
-    #blai-purifier-popup .blai-clean-scope {
-        align-self: stretch;
+    #blai-purifier-popup .blai-clean-column {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: var(--clean-gap);
     }
 }
 
@@ -239,6 +247,7 @@
     display: flex;
     flex-direction: column;
 }
+#blai-purifier-popup .blai-clean-daily { grid-area: daily; }
 #blai-purifier-popup .blai-clean-tags { grid-area: list; }
 #blai-purifier-popup .blai-clean-protection { grid-area: protection; }
 #blai-purifier-popup .blai-clean-deep { grid-area: danger; }
@@ -366,7 +375,65 @@
 }
 
 #blai-purifier-popup .blai-clean-page #blai-scope-ai-range {
-    margin: 4px 0 12px;
+    margin-top: 8px;
+    text-wrap: pretty;
+}
+
+#blai-purifier-popup .blai-clean-daily > .blai-clean-label {
+    margin: 14px 0 8px;
+}
+
+#blai-purifier-popup .blai-clean-daily .blai-ai-setting-row {
+    padding-bottom: 4px;
+}
+
+#blai-purifier-popup .blai-clean-daily :is(.blai-clean-alert, details, .blai-clean-privacy) {
+    font-size: calc(13px * var(--blai-ui-font-scale, 1));
+    margin-top: 10px;
+    line-height: 1.55;
+    text-wrap: pretty;
+}
+
+#blai-purifier-popup .blai-clean-daily .blai-clean-alert {
+    border-inline-start: 3px solid var(--status-warning);
+    color: color-mix(in srgb, var(--status-warning) 65%, var(--text-main));
+    padding-inline-start: 10px;
+}
+
+#blai-purifier-popup .blai-clean-daily .blai-clean-privacy {
+    border-top: 1px solid var(--blai-panel-line);
+    padding-top: 10px;
+}
+
+#blai-purifier-popup #blai-clean-body-tag {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 10px 0 0;
+    color: var(--text-main);
+    font: inherit;
+}
+
+#blai-purifier-popup #blai-ai-xml-scope {
+    flex: 1 1 9em;
+    min-width: 0;
+    min-height: 38px;
+    margin: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-base);
+    color: var(--text-main);
+    font: inherit;
+    padding: 6px 10px;
+}
+
+#blai-purifier-popup :is(#blai-clean-old-list, #blai-clean-fallback-list) {
+    white-space: pre-line;
+}
+
+#blai-purifier-popup .blai-clean-daily summary {
+    cursor: pointer;
 }
 
 #blai-purifier-popup #blai-scope-conflict {
@@ -821,7 +888,7 @@
 }
 
 @media (pointer: coarse) {
-    #blai-purifier-popup .blai-clean-page :is(button, summary, .blai-clean-tag-switch, .blai-clean-switch) {
+    #blai-purifier-popup .blai-clean-page :is(button, summary, .blai-clean-tag-switch, .blai-clean-switch, .blai-ai-switch) {
         min-height: 44px;
     }
 

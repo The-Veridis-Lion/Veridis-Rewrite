@@ -21,19 +21,19 @@ function parseStructuredParameters(raw, label) {
     }
 }
 
-export function parseAiRequestOptions(settings = {}) {
+function parseAdditional(settings) {
     let additional = {};
     const raw = String(settings.additionalParameters || '').trim();
     if (raw) {
-        additional = parseStructuredParameters(raw, '包括主体参数');
+        additional = parseStructuredParameters(raw, '额外发送的参数');
         if (!additional || typeof additional !== 'object' || Array.isArray(additional)) {
-            throw new Error('包括主体参数必须是 YAML 或 JSON 对象，不能是数组、字符串或 null');
+            throw new Error('额外发送的参数必须是 YAML 或 JSON 对象，不能是数组、字符串或 null');
         }
         const visiting = new WeakSet();
         const checked = new WeakSet();
         const checkKeys = value => {
             if (!value || typeof value !== 'object') return;
-            if (visiting.has(value)) throw new Error('包括主体参数不能包含循环引用');
+            if (visiting.has(value)) throw new Error('额外发送的参数不能包含循环引用');
             if (checked.has(value)) return;
             visiting.add(value);
             for (const [key, child] of Object.entries(value)) {
@@ -45,21 +45,38 @@ export function parseAiRequestOptions(settings = {}) {
         };
         checkKeys(additional);
     }
+    return additional;
+}
+
+function parseExcluded(settings) {
     const excludedRaw = String(settings.excludedParameters || '').trim();
     let fields = [];
     if (/^[\[{#]|^---(?:\s|$)|^-\s/u.test(excludedRaw)) {
-        fields = parseStructuredParameters(excludedRaw, '排除主体参数');
+        fields = parseStructuredParameters(excludedRaw, '不发送的参数');
         if (!Array.isArray(fields) || fields.some(field => typeof field !== 'string' || !field.trim())) {
-            throw new Error('排除主体参数必须是参数名组成的 YAML 或 JSON 数组');
+            throw new Error('不发送的参数必须是参数名组成的 YAML 或 JSON 数组');
         }
         fields = fields.map(field => field.trim());
     } else fields = excludedRaw.split(/[\s,，]+/u).filter(Boolean);
     const excluded = [...new Set(fields)];
+    if (settings.streamingEnabled === true && excluded.includes('stream')) {
+        throw new Error('启用“流式接收改写结果”时不能排除 stream 参数');
+    }
+    return excluded;
+}
+
+export function parseAiRequestOptions(settings = {}) {
+    const additional = parseAdditional(settings);
+    let excluded;
+    try { excluded = parseExcluded(settings); }
+    catch (error) {
+        error.optionField = 'excluded';
+        throw error;
+    }
     for (const field of excluded) delete additional[field];
     const streaming = settings.streamingEnabled === true;
     if (Object.hasOwn(additional, 'stream') && additional.stream !== streaming) {
-        throw new Error('附加参数 stream 必须与“流式返回”开关一致；也可以移除此参数，直接使用开关');
+        throw new Error('附加参数 stream 必须与“流式接收改写结果”开关一致；也可以移除此参数，直接使用开关');
     }
-    if (streaming && excluded.includes('stream')) throw new Error('启用“流式返回”时不能排除 stream 参数');
     return { additional, excluded };
 }

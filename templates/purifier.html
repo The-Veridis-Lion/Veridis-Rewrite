@@ -20,7 +20,7 @@
                 <nav class="rail">
                     <div class="brand" aria-label="AI八股智能替换"><img src="{{logoUrl}}" alt=""></div>
                     <button type="button" class="rail-btn active" data-page-target="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 1.5 1.5L7 4.5M11 6h10M3 12l1.5 1.5L7 10.5M11 12h10M3 18l1.5 1.5L7 16.5M11 18h10"/></svg><span>规则</span></button>
-                    <button type="button" class="rail-btn" data-page-target="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4ZM19 2v6m-3-3h6"/></svg><span>AI</span></button>
+                    <button type="button" class="rail-btn" data-page-target="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4ZM19 2v6m-3-3h6"/></svg><span>AI 配置</span></button>
                     <button type="button" class="rail-btn" data-page-target="clean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8L3 4Z"/></svg><span>净化</span></button>
                     <button type="button" class="rail-btn" data-page-target="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>设置</span></button>
                 </nav>
@@ -107,27 +107,39 @@
                     <section class="page-panel" data-page="ai">
                         <div id="blai-ai-settings" class="blai-ai-settings">
                             <section class="blai-ai-section blai-preset-bar" aria-labelledby="blai-ai-api-preset-title">
-                                <h2 id="blai-ai-api-preset-title">API 预设</h2>
+                                <div class="blai-ai-meta">
+                                    <h2 id="blai-ai-api-preset-title">API 预设</h2>
+                                    <span id="blai-ai-preset-help-slot"></span>
+                                </div>
                                 <div class="blai-preset-picker">
                                     <select id="blai-ai-api-preset" aria-labelledby="blai-ai-api-preset-title" aria-describedby="blai-ai-api-preset-state"></select>
                                     <div class="blai-preset-actions">
-                                        <button type="button" id="blai-ai-api-preset-new" class="blai-ai-icon-button" title="将当前 API 配置另存为新 API 预设" aria-label="将当前 API 配置另存为新 API 预设"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                                        <button type="button" id="blai-ai-api-preset-new" class="blai-ai-meta" title="将当前 API 配置另存为新 API 预设" aria-label="将当前 API 配置另存为新 API 预设">另存为</button>
                                         <button type="button" id="blai-ai-api-preset-edit" class="blai-ai-icon-button" title="重命名当前 API 预设" aria-label="重命名当前 API 预设"><i class="fas fa-pen" aria-hidden="true"></i></button>
                                         <button type="button" id="blai-ai-api-preset-delete" class="blai-ai-icon-button" title="删除当前 API 预设" aria-label="删除当前 API 预设"><i class="fas fa-trash" aria-hidden="true"></i></button>
                                     </div>
                                 </div>
                                 <div class="blai-preset-save">
-                                    <span id="blai-ai-api-preset-state" role="status">未选择</span>
-                                    <button type="button" id="blai-ai-api-preset-save" title="保存 API 预设"><i class="fas fa-save" aria-hidden="true"></i>保存预设</button>
+                                    <span id="blai-ai-api-preset-state" role="status">未关联预设</span>
+                                    <button type="button" id="blai-ai-api-preset-save">保存为预设</button>
                                 </div>
+                                <div class="blai-ai-save-notice">
+                                    <span>修改立即生效并自动保存，切换前请将修改存入预设</span>
+                                    <details id="blai-ai-changes" hidden>
+                                        <summary>查看修改项</summary>
+                                        <span id="blai-ai-changed-fields"></span>
+                                    </details>
+                                </div>
+                                <small id="blai-ai-preset-help" hidden>API 预设保存连接、密钥、模型列表、流式接收和请求参数。切换预设不改变「净化」里的开关和正文范围，改写提示词随规则集保存。请勿分享包含密钥的配置</small>
                             </section>
                             <div class="blai-ai-columns">
                                 <main class="blai-ai-primary-column">
                                     <section class="blai-ai-section" aria-labelledby="blai-ai-connection-title">
                                         <header class="blai-ai-section-header">
                                             <h2 id="blai-ai-connection-title">API 连接</h2>
-                                            <span class="blai-ai-meta"><i class="fas fa-plug" aria-hidden="true"></i><span id="blai-ai-connection-status" data-state="idle" role="status">未拉取</span></span>
+                                            <button id="blai-ai-test" type="button" class="blai-ai-text-button"><i class="fas fa-plug" aria-hidden="true"></i>测试连接</button>
                                         </header>
+                                        <span id="blai-ai-test-status" class="blai-ai-meta" role="status"></span>
                                         <div class="blai-ai-connection-grid">
                                             <label class="blai-ai-control">
                                                 <span class="blai-ai-control-label">供应商</span>
@@ -139,7 +151,7 @@
                                                 <span class="blai-ai-helper-row"><small id="blai-ai-endpoint-help"></small></span>
                                             </label>
                                             <label class="blai-ai-control">
-                                                <span class="blai-ai-control-label">Base URL</span>
+                                                <span class="blai-ai-control-label">Base URL <small id="blai-ai-url-auto" hidden>自动填写</small></span>
                                                 <input type="text" id="blai-ai-base-url" placeholder="https://api.openai.com/v1">
                                             </label>
                                             <label class="blai-ai-control blai-ai-vertex-option" hidden>
@@ -161,7 +173,7 @@
                                             <div class="blai-ai-control">
                                                 <label class="blai-ai-control-label" id="blai-ai-key-label" for="blai-ai-api-key">API Key</label>
                                                 <span class="blai-ai-key-control">
-                                                    <input type="password" id="blai-ai-api-key" autocomplete="off">
+                                                    <input type="password" id="blai-ai-api-key" autocomplete="off" aria-describedby="blai-ai-provider-protocol">
                                                     <span class="blai-ai-key-actions">
                                                         <button type="button" id="blai-ai-api-key-reveal" class="blai-ai-embedded-button" title="显示 / 隐藏 API Key" aria-label="显示 / 隐藏 API Key"><i class="fas fa-eye" aria-hidden="true"></i></button>
                                                         <button type="button" id="blai-ai-api-key-clear" class="blai-ai-embedded-button" title="清空 API Key" aria-label="清空 API Key"><i class="fas fa-eraser" aria-hidden="true"></i></button>
@@ -175,6 +187,7 @@
                                                     <input type="text" id="blai-ai-model-manual" placeholder="输入模型 ID" aria-label="手填模型 ID" autocomplete="off" hidden>
                                                     <button type="button" id="blai-ai-model-fetch" class="blai-ai-icon-button" title="刷新模型列表" aria-label="刷新模型列表"><i class="fas fa-rotate" aria-hidden="true"></i></button>
                                                 </span>
+                                                <span id="blai-ai-connection-status" class="blai-ai-meta" data-state="idle" role="status">模型列表尚未刷新</span>
                                             </div>
                                             <label class="blai-ai-control blai-ai-custom-option" hidden>
                                                 <span class="blai-ai-control-label">参数匹配</span>
@@ -200,15 +213,15 @@
                                                 </details>
                                             </div>
                                             <div class="blai-ai-control blai-ai-json-option" hidden>
-                                                <label class="blai-ai-control-label" for="blai-ai-json-mode">输出方式</label>
-                                                <select id="blai-ai-json-mode" aria-label="输出方式" aria-describedby="blai-ai-json-mode-help">
-                                                    <option value="json_object">JSON Object</option>
-                                                    <option value="prompt">提示词约束 JSON</option>
+                                                <label class="blai-ai-control-label" for="blai-ai-json-mode">模型返回格式</label>
+                                                <select id="blai-ai-json-mode" aria-label="模型返回格式" aria-describedby="blai-ai-json-mode-help">
+                                                    <option value="json_object">接口约束 JSON</option>
+                                                    <option value="prompt">提示词约束 JSON（兼容）</option>
                                                 </select>
                                                 <details class="blai-ai-help">
-                                                    <summary aria-label="输出方式说明" title="输出方式说明"><i class="fas fa-circle-question" aria-hidden="true"></i></summary>
+                                                    <summary aria-label="模型返回格式说明" title="模型返回格式说明"><i class="fas fa-circle-question" aria-hidden="true"></i></summary>
                                                     <small id="blai-ai-json-mode-help">
-                                                        <span><b>JSON Object</b> 由接口限定回复格式，建议优先使用</span>
+                                                        <span><b>接口约束 JSON</b> 由接口限制返回格式，支持时建议优先使用</span>
                                                         <span><b>提示词约束 JSON</b> 用文字指定格式，接口不支持前者时选用</span>
                                                         <span>两种方式都会检查回复格式</span>
                                                     </small>
@@ -217,25 +230,14 @@
                                         </div>
                                         <div class="blai-ai-summary"><i class="fas fa-circle-info" aria-hidden="true"></i><span id="blai-ai-provider-protocol" aria-live="polite"></span></div>
                                         <p id="blai-ai-http-warning" class="blai-ai-warning" hidden>非本地 HTTP 地址不安全，建议使用 HTTPS 或本地代理</p>
-                                    </section>
-                                    <section class="blai-ai-section" aria-labelledby="blai-ai-rewrite-title">
-                                        <header class="blai-ai-section-header">
-                                            <h2 id="blai-ai-rewrite-title">改写设置</h2>
-                                            <label class="blai-ai-master">启用改写<span class="blai-ai-switch"><input type="checkbox" id="blai-ai-enabled"><span class="blai-switch-track" aria-hidden="true"><span></span></span></span></label>
-                                        </header>
                                         <label class="blai-ai-setting-row">
-                                            <span><strong>自动触发 AI 改写</strong><small>回复命中 AI 规则时自动改写</small></span>
-                                            <span class="blai-ai-switch"><input type="checkbox" id="blai-ai-auto-trigger-enabled"><span class="blai-switch-track" aria-hidden="true"><span></span></span></span>
-                                        </label>
-                                        <label class="blai-ai-setting-row">
-                                            <span><strong>流式返回</strong><small>边生成边预览，完成后显示最终结果</small></span>
+                                            <span><strong>流式接收改写结果</strong><small>分段接收，完整校验后应用。不影响酒馆主聊天的流式输出</small></span>
                                             <span class="blai-ai-switch"><input type="checkbox" id="blai-ai-streaming-enabled"><span class="blai-switch-track" aria-hidden="true"><span></span></span></span>
                                         </label>
-                                        <label class="blai-ai-xml-control">
-                                            <span class="blai-ai-control-label">XML 处理触发范围</span>
-                                            <input type="text" id="blai-ai-xml-scope" placeholder="留空处理全文" spellcheck="false">
-                                            <small>标签闭合后即可触发。留空时，等回复结束后处理全文</small>
-                                        </label>
+                                        <div class="blai-ai-save-notice">
+                                            <span>在净化页设置自动触发和正文范围</span>
+                                            <button type="button" data-page-target="clean" class="blai-ai-text-button">日常 AI 改写 <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                                        </div>
                                     </section>
                                 </main>
 
@@ -243,7 +245,10 @@
                                     <section id="blai-ai-generation-section" class="blai-ai-section" aria-labelledby="blai-ai-generation-title">
                                         <header class="blai-ai-section-header">
                                             <h2 id="blai-ai-generation-title">生成参数</h2>
-                                            <span class="blai-ai-meta">普通改写与深度清理共用</span>
+                                            <div class="blai-ai-parameter-actions">
+                                                <button type="button" class="blai-ai-text-button" id="blai-ai-reset-generation" aria-label="恢复生成参数默认值">恢复默认</button>
+                                                <button id="blai-ai-sampling-open" type="button" class="blai-ai-meta" aria-haspopup="dialog" aria-controls="blai-ai-generation-modal" aria-expanded="false"><i class="fas fa-circle-question" aria-hidden="true"></i>参数说明</button>
+                                            </div>
                                         </header>
                                         <div class="blai-ai-parameter-grid">
                                             <label class="blai-ai-control">
@@ -260,34 +265,40 @@
                                             </div>
                                         </div>
                                         <div class="blai-ai-summary">
-                                            <strong><i class="fas fa-sliders" aria-hidden="true"></i>本次请求</strong>
+                                            <strong><i class="fas fa-sliders" aria-hidden="true"></i>生效参数预览</strong>
                                             <span id="blai-ai-sampling-preview"></span>
                                         </div>
                                     </section>
                                     <section class="blai-ai-section" aria-labelledby="blai-ai-request-title">
                                         <header class="blai-ai-section-header">
                                             <h2 id="blai-ai-request-title">请求设置</h2>
-                                            <button id="blai-ai-generation-open" type="button" class="blai-ai-meta" aria-haspopup="dialog" aria-controls="blai-ai-generation-modal" aria-expanded="false"><i class="fas fa-circle-question" aria-hidden="true"></i>参数说明</button>
+                                            <div class="blai-ai-parameter-actions">
+                                                <button type="button" class="blai-ai-text-button" id="blai-ai-reset-request" aria-label="恢复请求数值默认值">恢复默认</button>
+                                                <button id="blai-ai-generation-open" type="button" class="blai-ai-meta" aria-haspopup="dialog" aria-controls="blai-ai-generation-modal" aria-expanded="false"><i class="fas fa-circle-question" aria-hidden="true"></i>参数说明</button>
+                                            </div>
                                         </header>
                                         <div class="blai-ai-parameter-grid">
-                                            <label class="blai-ai-control"><span class="blai-ai-control-label">失败重试</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-retries" aria-describedby="blai-ai-max-retries-help" min="0" max="5" step="1"><span>次</span></span></label>
-                                            <label class="blai-ai-control"><span class="blai-ai-control-label">超时时间</span><span class="blai-ai-number"><input type="number" id="blai-ai-timeout" aria-describedby="blai-ai-timeout-help" min="1" max="120" step="1"><span>秒</span></span></label>
-                                            <label class="blai-ai-control"><span class="blai-ai-control-label">单次条目</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-items" aria-describedby="blai-ai-max-items-help" min="1" step="1"><span>条</span></span></label>
-                                            <label class="blai-ai-control"><span class="blai-ai-control-label">上下文上限</span><input type="number" id="blai-ai-max-context" aria-describedby="blai-ai-max-context-help" min="1000" max="60000" step="500"></label>
+                                            <label class="blai-ai-control"><span class="blai-ai-control-label">失败重试次数</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-retries" aria-describedby="blai-ai-max-retries-help" min="0" max="5" step="1"><span>次</span></span></label>
+                                            <label class="blai-ai-control"><span class="blai-ai-control-label">单次请求超时</span><span class="blai-ai-number"><input type="number" id="blai-ai-timeout" aria-describedby="blai-ai-timeout-help" min="1" max="120" step="1"><span>秒</span></span></label>
+                                            <label class="blai-ai-control"><span class="blai-ai-control-label">单次改写目标上限</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-items" aria-describedby="blai-ai-max-items-help" min="1" step="1"><span>个目标</span></span></label>
+                                            <label class="blai-ai-control"><span class="blai-ai-control-label">上下文参考长度</span><span class="blai-ai-number"><input type="number" id="blai-ai-max-context" aria-describedby="blai-ai-max-context-help" min="1000" max="60000" step="500"><span>字符</span></span></label>
                                         </div>
                                         <details id="blai-ai-request-options" class="blai-ai-request-options">
-                                            <summary>高级请求参数<small id="blai-ai-request-options-state">未设置</small><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                                            <summary>高级请求参数<small id="blai-ai-request-options-state">使用默认请求参数</small><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                                            <p class="blai-ai-helper-row"><small>通常无需修改，仅在接口有特殊要求时使用</small></p>
                                             <div class="blai-ai-request-options-grid">
-                                                <label class="blai-ai-control">
-                                                    <span class="blai-ai-control-label">附加请求主体参数</span>
-                                                    <textarea id="blai-ai-additional-parameters" rows="3" spellcheck="false" placeholder='{"reasoning_effort":"none"}' aria-label="附加请求主体参数"></textarea>
-                                                </label>
-                                                <label class="blai-ai-control">
-                                                    <span class="blai-ai-control-label">排除请求主体字段</span>
-                                                    <textarea id="blai-ai-excluded-parameters" rows="3" spellcheck="false" placeholder="frequency_penalty, presence_penalty" aria-label="排除请求主体字段"></textarea>
-                                                </label>
+                                                <div class="blai-ai-control">
+                                                    <span class="blai-ai-control-label">额外发送的参数</span>
+                                                    <textarea id="blai-ai-additional-parameters" rows="3" spellcheck="false" placeholder='{"reasoning_effort":"none"}' aria-label="额外发送的参数" aria-describedby="blai-ai-request-options-error"></textarea>
+                                                    <button type="button" class="blai-ai-text-button" id="blai-ai-clear-additional" aria-label="清空额外发送的参数">清空</button>
+                                                </div>
+                                                <div class="blai-ai-control">
+                                                    <span class="blai-ai-control-label">不发送的参数</span>
+                                                    <textarea id="blai-ai-excluded-parameters" rows="3" spellcheck="false" placeholder="frequency_penalty, presence_penalty" aria-label="不发送的参数" aria-describedby="blai-ai-request-options-error"></textarea>
+                                                    <button type="button" class="blai-ai-text-button" id="blai-ai-clear-excluded" aria-label="清空不发送的参数">清空</button>
+                                                </div>
                                             </div>
-                                            <p class="blai-ai-helper-row"><small>支持 JSON，宿主提供解析器时也可用 YAML。排除项优先，stream 由流式返回开关控制</small></p>
+                                            <p class="blai-ai-helper-row"><small>支持 JSON，宿主提供解析器时也可用 YAML。排除项优先，stream 由流式接收开关控制</small></p>
                                             <p id="blai-ai-request-options-error" class="blai-ai-warning" role="alert" hidden></p>
                                         </details>
                                     </section>
@@ -302,157 +313,204 @@
                                     <i class="fas fa-circle-check" aria-hidden="true"></i>本页设置自动保存
                                     <span id="blai-clean-save-help-slot"></span>
                                 </div>
-                                <small id="blai-clean-save-help" hidden>标签模式、列表、分组和保护开关自动保存，切换规则集后仍生效。修改设置不会批量处理历史消息，深度清理需单独执行</small>
+                                <small id="blai-clean-save-help" hidden>标签、分组、保护开关和日常 AI 改写设置自动保存，切换规则集或 API 预设后仍生效。修改设置不会批量处理历史消息，深度清理需单独执行</small>
                             </div>
                             <div class="blai-clean-columns">
-                                <section class="blai-clean-section blai-clean-scope" aria-labelledby="blai-clean-scope-title">
-                                    <header class="blai-clean-section-header">
+                                <div class="blai-clean-column">
+                                    <section class="blai-clean-section blai-clean-scope" aria-labelledby="blai-clean-scope-title">
+                                        <header class="blai-clean-section-header">
+                                            <div class="blai-clean-label">
+                                                <h2 id="blai-clean-scope-title">标签净化范围</h2>
+                                                <span id="blai-clean-mode-help-slot"></span>
+                                            </div>
+                                        </header>
+                                        <small id="blai-clean-mode-help" hidden>
+                                            <span>两种模式共用下方列表，影响程序替换、AI 改写和深度清理。实际修改还需命中规则</span>
+                                            <span>假设启用了「状态」标签，消息为「推开门 &lt;状态&gt;心情很好&lt;/状态&gt; 关上门」</span>
+                                            <span>跳过标签内 · 只处理「推开门」和「关上门」<br>仅处理标签内 · 只处理「心情很好」<br>两种模式都会保留已选标签的起止标记</span>
+                                            <span>日常 AI 改写还需符合本页的正文范围。仅处理标签内时，范围外文字仍可能作为上下文发给 AI</span>
+                                        </small>
+                                        <div class="blai-clean-mode-cards" role="radiogroup" aria-label="标签净化范围" aria-describedby="blai-scope-tags-hint">
+                                            <button id="blai-scope-mode-protect" type="button" class="blai-clean-mode-card" data-mode="protect" role="radio" aria-checked="false">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.6 3.1 8.6 7.5 9.8 4.4-1.2 7.5-5.2 7.5-9.8V6L12 3Z"/><path d="m9.2 12 1.8 1.8 4-4"/></svg>
+                                                <span>跳过标签内</span>
+                                            </button>
+                                            <button id="blai-scope-mode-cleanse" type="button" class="blai-clean-mode-card" data-mode="cleanse-inside" role="radio" aria-checked="false">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-5 7 5 7"/><path d="m16 5 5 7-5 7"/><path d="m14 3-4 18"/></svg>
+                                                <span>仅处理标签内</span>
+                                            </button>
+                                        </div>
+                                        <p id="blai-scope-tags-hint" class="blai-clean-mode-status" aria-live="polite"></p>
+                                        <div class="blai-clean-inspection">
+                                            <button type="button" class="blai-clean-link" id="blai-scope-inspect" aria-expanded="false" aria-controls="blai-scope-report">
+                                                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                                                <span id="blai-scope-inspect-label">检查最近回复的净化范围</span>
+                                            </button>
+                                            <p>仅在本地检查，不修改消息，不发送 AI 请求</p>
+                                        </div>
+                                        <div id="blai-scope-report" class="blai-clean-report" aria-live="polite" hidden></div>
+                                    </section>
+                                    <section class="blai-clean-section blai-clean-tags" aria-labelledby="blai-clean-list-title">
+                                        <header class="blai-clean-section-header">
+                                            <div class="blai-clean-label">
+                                                <h2 id="blai-clean-list-title"><span id="blai-scope-list-name">保护标签</span></h2>
+                                                <span id="blai-clean-tags-help-slot"></span>
+                                                <span id="blai-scope-tag-total-count" class="blai-clean-count-badge" aria-live="polite"></span>
+                                            </div>
+                                            <div class="blai-clean-list-actions">
+                                                <button id="blai-scope-group-add" type="button" class="blai-clean-toolbar-button" hidden>
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                                    <span>新增分组</span>
+                                                </button>
+                                                <button id="blai-scope-group-manage-open" type="button" class="blai-clean-toolbar-button" aria-pressed="false">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+                                                    <span class="blai-clean-toolbar-button-label">分组管理</span>
+                                                </button>
+                                            </div>
+                                        </header>
+                                        <small id="blai-clean-tags-help" hidden>
+                                            <span>输入 status 或 &lt;status&gt;，插件会自动补全结束标签。可在 // 后写备注，如 &lt;status&gt;//状态栏</span>
+                                            <span>点击「添加」或按回车保存，新标签在默认分组中启用。点击名称可编辑并更换分组</span>
+                                            <span>标签名称区分大小写，只识别完整配对、不带属性的标签。缺少结束标签时，后文不会因此受到保护</span>
+                                            <span>内置标签供使用对应扩展或特殊格式的用户选择，无需全部启用。合并显示的两种思考标签按一项统计</span>
+                                        </small>
+                                        <div id="blai-scope-manage-hint" hidden>
+                                            <p>分组只整理标签，不改变净化顺序。删除分组后，标签移至默认分组。修改自动保存</p>
+                                            <button type="button" id="blai-scope-restore" class="blai-clean-link">恢复缺失的内置标签</button>
+                                        </div>
+                                        <div class="blai-clean-add-field">
+                                            <input id="blai-scope-quick-input" type="text" placeholder="例如 &lt;status&gt;//状态栏" aria-label="输入要添加的标签" autocomplete="off" spellcheck="false">
+                                            <button id="blai-scope-tag-add-quick" type="button" aria-label="添加标签">添加</button>
+                                        </div>
+                                        <div id="blai-scope-tags-list" class="blai-clean-group-list"></div>
+                                    </section>
+                                </div>
+                                <div class="blai-clean-column">
+                                    <section class="blai-clean-section blai-clean-daily" aria-labelledby="blai-clean-daily-title">
+                                        <header class="blai-clean-section-header">
+                                            <h2 id="blai-clean-daily-title">日常 AI 改写</h2>
+                                            <label class="blai-ai-master">启用改写<span class="blai-ai-switch"><input type="checkbox" id="blai-ai-enabled"><span class="blai-switch-track" aria-hidden="true"><span></span></span></span></label>
+                                        </header>
+                                        <label class="blai-ai-setting-row">
+                                            <strong>自动触发改写</strong>
+                                            <span class="blai-ai-switch"><input type="checkbox" id="blai-ai-auto-trigger-enabled"><span class="blai-switch-track" aria-hidden="true"><span></span></span></span>
+                                        </label>
+                                        <p id="blai-clean-daily-state" role="status"></p>
+                                        <div class="blai-clean-alert" id="blai-clean-daily-issue" hidden>
+                                            <span id="blai-clean-daily-problem"></span>
+                                            <button type="button" data-page-target="ai" class="blai-clean-link">去 AI 配置</button>
+                                        </div>
+                                        <div class="blai-clean-alert" id="blai-clean-fallback" hidden>
+                                            <span id="blai-clean-fallback-text"></span>
+                                            <details>
+                                                <summary>查看相关规则</summary>
+                                                <p id="blai-clean-fallback-list"></p>
+                                                <button type="button" data-page-target="overview" class="blai-clean-link">前往规则页</button>
+                                            </details>
+                                        </div>
                                         <div class="blai-clean-label">
-                                            <h2 id="blai-clean-scope-title">标签净化范围</h2>
-                                            <span id="blai-clean-mode-help-slot"></span>
+                                            <strong>正文改写范围</strong>
+                                            <span id="blai-clean-body-help-slot"></span>
                                         </div>
-                                    </header>
-                                    <small id="blai-clean-mode-help" hidden>
-                                        <span>两种模式共用下方列表，影响程序替换、AI 改写和深度清理。实际修改还需命中规则</span>
-                                        <span>假设启用了「状态」标签，消息为「推开门 &lt;状态&gt;心情很好&lt;/状态&gt; 关上门」</span>
-                                        <span>跳过标签内 · 只处理「推开门」和「关上门」<br>仅处理标签内 · 只处理「心情很好」<br>两种模式都会保留已选标签的起止标记</span>
-                                        <span>日常 AI 改写还需符合「AI」页的正文范围。仅处理标签内时，范围外文字仍可能作为上下文发给 AI</span>
-                                    </small>
-                                    <div class="blai-clean-mode-cards" role="radiogroup" aria-label="标签净化范围" aria-describedby="blai-scope-tags-hint">
-                                        <button id="blai-scope-mode-protect" type="button" class="blai-clean-mode-card" data-mode="protect" role="radio" aria-checked="false">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.6 3.1 8.6 7.5 9.8 4.4-1.2 7.5-5.2 7.5-9.8V6L12 3Z"/><path d="m9.2 12 1.8 1.8 4-4"/></svg>
-                                            <span>跳过标签内</span>
-                                        </button>
-                                        <button id="blai-scope-mode-cleanse" type="button" class="blai-clean-mode-card" data-mode="cleanse-inside" role="radio" aria-checked="false">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5-5 7 5 7"/><path d="m16 5 5 7-5 7"/><path d="m14 3-4 18"/></svg>
-                                            <span>仅处理标签内</span>
-                                        </button>
-                                    </div>
-                                    <p id="blai-scope-tags-hint" class="blai-clean-mode-status" aria-live="polite"></p>
-                                    <p id="blai-scope-ai-range"></p>
-                                    <div id="blai-scope-conflict" class="blai-clean-warning" role="status" hidden>
-                                        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-                                        <div><span id="blai-scope-conflict-message"></span>
-                                            <button type="button" data-page-target="ai" class="blai-clean-link">前往 AI 设置</button>
+                                        <small id="blai-clean-body-help" hidden>
+                                            <span>填写回复中实际使用的标签，如 &lt;game&gt;。默认 &lt;content&gt;，标签闭合后可提前请求。没有固定正文标签时选择整条消息</span>
+                                            <span>仍遵守净化范围和内容保护。标签外文字也可能作为上下文发送给模型</span>
+                                            <span>开关只控制日常改写。深度清理单独选择处理模式，选择仅正文时沿用这里的标签，未指定时使用 &lt;content&gt;</span>
+                                        </small>
+                                        <div class="blai-clean-mode-cards" role="group" aria-label="正文改写范围">
+                                            <button type="button" class="blai-clean-mode-card" id="blai-clean-body-only" aria-pressed="false">仅正文标签内</button>
+                                            <button type="button" class="blai-clean-mode-card" id="blai-clean-body-whole" aria-pressed="false">整条消息</button>
                                         </div>
-                                    </div>
-                                    <div class="blai-clean-inspection">
-                                        <button type="button" class="blai-clean-link" id="blai-scope-inspect" aria-expanded="false" aria-controls="blai-scope-report">
-                                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                                            <span id="blai-scope-inspect-label">检查最近回复的净化范围</span>
-                                        </button>
-                                        <p>仅在本地检查，不修改消息，不发送 AI 请求</p>
-                                    </div>
-                                    <div id="blai-scope-report" class="blai-clean-report" aria-live="polite" hidden></div>
-                                </section>
-                                <section class="blai-clean-section blai-clean-protection" aria-labelledby="blai-clean-protection-title">
-                                    <header class="blai-clean-section-header">
-                                        <h2 id="blai-clean-protection-title">内容保护</h2>
-                                    </header>
-                                    <div class="blai-clean-settings-list">
-                                        <div class="blai-clean-setting-row">
-                                            <div>
-                                                <div class="blai-clean-label">
-                                                    <strong>保护用户输入与发言</strong>
-                                                    <span id="blai-clean-user-help-slot"></span>
+                                        <label id="blai-clean-body-tag">正文标签
+                                            <input type="text" id="blai-ai-xml-scope" placeholder="例如 &lt;content&gt;" spellcheck="false" aria-describedby="blai-scope-ai-range">
+                                        </label>
+                                        <p id="blai-scope-ai-range" aria-live="polite"></p>
+                                        <p id="blai-scope-conflict" class="blai-clean-alert" role="status" hidden><span id="blai-scope-conflict-message"></span></p>
+                                        <div id="blai-clean-migration" class="blai-clean-alert" hidden>
+                                            已保留当前范围，切换 API 预设不再切换正文范围
+                                            <button id="blai-clean-migration-ok" class="blai-clean-link" type="button">知道了</button>
+                                        </div>
+                                        <details id="blai-clean-old-scopes" hidden>
+                                            <summary>查看升级前各预设的正文范围</summary>
+                                            <p id="blai-clean-old-list"></p>
+                                        </details>
+                                        <p class="blai-clean-privacy">改写目标、相关上下文和改写要求会发送至所选 API 服务</p>
+                                    </section>
+                                    <section class="blai-clean-section blai-clean-protection" aria-labelledby="blai-clean-protection-title">
+                                        <header class="blai-clean-section-header">
+                                            <h2 id="blai-clean-protection-title">内容保护</h2>
+                                        </header>
+                                        <div class="blai-clean-settings-list">
+                                            <div class="blai-clean-setting-row">
+                                                <div>
+                                                    <div class="blai-clean-label">
+                                                        <strong>保护用户输入与发言</strong>
+                                                        <span id="blai-clean-user-help-slot"></span>
+                                                    </div>
+                                                    <p id="blai-clean-user-hint">输入框可应用程序替换，深度清理可处理用户消息</p>
+                                                    <small id="blai-clean-user-help" hidden>开启后，程序规则不会替换你正在输入的文字，深度清理也会跳过你的发言。关闭后，输入时可能自动替换。此开关不影响助手回复</small>
                                                 </div>
-                                                <p id="blai-clean-user-hint">输入框可应用程序替换，深度清理可处理用户消息</p>
-                                                <small id="blai-clean-user-help" hidden>开启后，程序规则不会替换你正在输入的文字，深度清理也会跳过你的发言。关闭后，输入时可能自动替换。此开关不影响助手回复</small>
+                                                <button id="blai-skip-user-toggle" type="button" class="blai-clean-switch" aria-pressed="false" aria-label="保护用户输入与发言" aria-describedby="blai-clean-user-hint">
+                                                    <span class="blai-switch-track" aria-hidden="true"><span></span></span>
+                                                    <span class="blai-switch-state">关闭</span>
+                                                </button>
                                             </div>
-                                            <button id="blai-skip-user-toggle" type="button" class="blai-clean-switch" aria-pressed="false" aria-label="保护用户输入与发言" aria-describedby="blai-clean-user-hint">
-                                                <span class="blai-switch-track" aria-hidden="true"><span></span></span>
-                                                <span class="blai-switch-state">关闭</span>
-                                            </button>
-                                        </div>
-                                        <div class="blai-clean-setting-row">
-                                            <div>
-                                                <div class="blai-clean-label">
-                                                    <strong>保护用户人设（Persona）</strong>
-                                                    <span id="blai-clean-persona-help-slot"></span>
+                                            <div class="blai-clean-setting-row">
+                                                <div>
+                                                    <div class="blai-clean-label">
+                                                        <strong>保护用户人设（Persona）</strong>
+                                                        <span id="blai-clean-persona-help-slot"></span>
+                                                    </div>
+                                                    <p id="blai-clean-persona-hint">可在深度清理中选择用户人设</p>
+                                                    <small id="blai-clean-persona-help" hidden>用户人设是你在酒馆中为自己设置的身份和描述。此开关与酒馆人设页的保护按钮同步，不影响角色卡或世界书</small>
                                                 </div>
-                                                <p id="blai-clean-persona-hint">可在深度清理中选择用户人设</p>
-                                                <small id="blai-clean-persona-help" hidden>用户人设是你在酒馆中为自己设置的身份和描述。此开关与酒馆人设页的保护按钮同步，不影响角色卡或世界书</small>
+                                                <button type="button" class="blai-clean-switch blai-persona-description-protect-toggle" aria-pressed="false" aria-label="保护用户人设" aria-describedby="blai-clean-persona-hint">
+                                                    <span class="blai-switch-track" aria-hidden="true"><span></span></span>
+                                                    <span class="blai-switch-state blai-persona-protect-text">关闭</span>
+                                                </button>
                                             </div>
-                                            <button type="button" class="blai-clean-switch blai-persona-description-protect-toggle" aria-pressed="false" aria-label="保护用户人设" aria-describedby="blai-clean-persona-hint">
-                                                <span class="blai-switch-track" aria-hidden="true"><span></span></span>
-                                                <span class="blai-switch-state blai-persona-protect-text">关闭</span>
-                                            </button>
-                                        </div>
-                                        <div class="blai-clean-setting-row">
-                                            <div>
-                                                <div class="blai-clean-label">
-                                                    <label for="blai-ai-protect-comments"><strong>AI 改写保护注释</strong></label>
-                                                    <span id="blai-clean-comments-help-slot"></span>
+                                            <div class="blai-clean-setting-row">
+                                                <div>
+                                                    <div class="blai-clean-label">
+                                                        <label for="blai-ai-protect-comments"><strong>AI 改写保护注释</strong></label>
+                                                        <span id="blai-clean-comments-help-slot"></span>
+                                                    </div>
+                                                    <p id="blai-clean-comments-hint">AI 改写可能处理注释内容</p>
+                                                    <small id="blai-clean-comments-help" hidden>HTML/XML 注释形如 &lt;!-- 隐藏说明 --&gt;。开启后，AI 改写会跳过并遮蔽完整注释的内容，普通程序替换仍可能修改注释</small>
                                                 </div>
-                                                <p id="blai-clean-comments-hint">AI 改写可能处理注释内容</p>
-                                                <small id="blai-clean-comments-help" hidden>HTML/XML 注释形如 &lt;!-- 隐藏说明 --&gt;。开启后，AI 改写会跳过并遮蔽完整注释的内容，普通程序替换仍可能修改注释</small>
-                                            </div>
-                                            <label class="blai-clean-switch">
-                                                <input type="checkbox" id="blai-ai-protect-comments" aria-label="AI 改写保护注释" aria-describedby="blai-clean-comments-hint">
-                                                <span class="blai-switch-track" aria-hidden="true"><span></span></span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                </section>
-                                <section class="blai-clean-section blai-clean-tags" aria-labelledby="blai-clean-list-title">
-                                    <header class="blai-clean-section-header">
-                                        <div class="blai-clean-label">
-                                            <h2 id="blai-clean-list-title"><span id="blai-scope-list-name">保护标签</span></h2>
-                                            <span id="blai-clean-tags-help-slot"></span>
-                                            <span id="blai-scope-tag-total-count" class="blai-clean-count-badge" aria-live="polite"></span>
-                                        </div>
-                                        <div class="blai-clean-list-actions">
-                                            <button id="blai-scope-group-add" type="button" class="blai-clean-toolbar-button" hidden>
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                                                <span>新增分组</span>
-                                            </button>
-                                            <button id="blai-scope-group-manage-open" type="button" class="blai-clean-toolbar-button" aria-pressed="false">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
-                                                <span class="blai-clean-toolbar-button-label">分组管理</span>
-                                            </button>
-                                        </div>
-                                    </header>
-                                    <small id="blai-clean-tags-help" hidden>
-                                        <span>输入 status 或 &lt;status&gt;，插件会自动补全结束标签。可在 // 后写备注，如 &lt;status&gt;//状态栏</span>
-                                        <span>点击「添加」或按回车保存，新标签在默认分组中启用。点击名称可编辑并更换分组</span>
-                                        <span>标签名称区分大小写，只识别完整配对、不带属性的标签。缺少结束标签时，后文不会因此受到保护</span>
-                                        <span>内置标签供使用对应扩展或特殊格式的用户选择，无需全部启用。合并显示的两种思考标签按一项统计</span>
-                                    </small>
-                                    <div id="blai-scope-manage-hint" hidden>
-                                        <p>分组只整理标签，不改变净化顺序。删除分组后，标签移至默认分组。修改自动保存</p>
-                                        <button type="button" id="blai-scope-restore" class="blai-clean-link">恢复缺失的内置标签</button>
-                                    </div>
-                                    <div class="blai-clean-add-field">
-                                        <input id="blai-scope-quick-input" type="text" placeholder="例如 &lt;status&gt;//状态栏" aria-label="输入要添加的标签" autocomplete="off" spellcheck="false">
-                                        <button id="blai-scope-tag-add-quick" type="button" aria-label="添加标签">添加</button>
-                                    </div>
-                                    <div id="blai-scope-tags-list" class="blai-clean-group-list"></div>
-                                </section>
-                                <section class="blai-clean-section blai-clean-deep" aria-labelledby="blai-clean-danger-title">
-                                    <header class="blai-clean-section-header">
-                                        <div class="blai-clean-label">
-                                            <h2 id="blai-clean-danger-title">深度清理</h2>
-                                            <span id="blai-clean-deep-help-slot"></span>
-                                        </div>
-                                        <span class="blai-clean-meta">批量操作</span>
-                                    </header>
-                                    <small id="blai-clean-deep-help" hidden>日常净化主要处理新回复，深度清理可处理已有内容。默认「仅程序 · 直接应用」，希望保存前先检查结果时，请选「批改后应用」</small>
-                                    <div class="blai-clean-danger-content">
-                                        <p>批量净化已有的聊天记录、角色卡、用户人设、世界书及关联的 Shujuku 数据</p>
-                                        <div class="blai-clean-warning" role="note">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4.5M12 17h.01"/></svg>
-                                            <div>
-                                                <strong>建议先备份</strong>
-                                                <p>选择范围和扫描不会修改内容。直接应用会按批保存，停止后不会撤销已保存的修改</p>
+                                                <label class="blai-clean-switch">
+                                                    <input type="checkbox" id="blai-ai-protect-comments" aria-label="AI 改写保护注释" aria-describedby="blai-clean-comments-hint">
+                                                    <span class="blai-switch-track" aria-hidden="true"><span></span></span>
+                                                </label>
                                             </div>
                                         </div>
-                                        <button id="blai-deep-clean-btn" type="button" class="blai-clean-danger-button">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 4-4 8 8H6a2 2 0 0 1-2-2v-2Z"/><path d="m9 13 6-9 5 3-5 9"/></svg>
-                                            <span>进入深度清理</span>
-                                            <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                                        </button>
-                                    </div>
-                                </section>
+                                    </section>
+                                    <section class="blai-clean-section blai-clean-deep" aria-labelledby="blai-clean-danger-title">
+                                        <header class="blai-clean-section-header">
+                                            <div class="blai-clean-label">
+                                                <h2 id="blai-clean-danger-title">深度清理</h2>
+                                                <span id="blai-clean-deep-help-slot"></span>
+                                            </div>
+                                            <span class="blai-clean-meta">批量操作</span>
+                                        </header>
+                                        <small id="blai-clean-deep-help" hidden>日常净化主要处理新回复，深度清理可处理已有内容。默认「仅程序 · 直接应用」，希望保存前先检查结果时，请选「批改后应用」</small>
+                                        <div class="blai-clean-danger-content">
+                                            <p>批量净化已有的聊天记录、角色卡、用户人设、世界书及关联的 Shujuku 数据</p>
+                                            <div class="blai-clean-warning" role="note">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4.5M12 17h.01"/></svg>
+                                                <div>
+                                                    <strong>建议先备份</strong>
+                                                    <p>选择范围和扫描不会修改内容。直接应用会按批保存，停止后不会撤销已保存的修改</p>
+                                                </div>
+                                            </div>
+                                            <button id="blai-deep-clean-btn" type="button" class="blai-clean-danger-button">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 4-4 8 8H6a2 2 0 0 1-2-2v-2Z"/><path d="m9 13 6-9 5 3-5 9"/></svg>
+                                                <span>进入深度清理</span>
+                                                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                    </section>
+                                </div>
                             </div>
                         </div>
                     </section>
@@ -548,12 +606,12 @@
                                             <p>在输入框旁显示按钮，点击后改写最近一条助手回复</p>
                                             <small id="blai-tools-composer-help" hidden>
                                                 <span>仅控制按钮显示，不修改输入框草稿，也不会开启自动改写</span>
-                                                <span>请在「AI」页启用改写并配置接口。只处理改写范围内命中 AI 规则的内容，无需开启自动触发</span>
+                                                <span>请在「净化」启用日常 AI 改写，并在「AI 配置」设置接口。只处理改写范围内命中 AI 规则的内容，无需开启自动触发</span>
                                                 <span>两种宿主都内置此按钮。SillyTavern 通常需要酒馆助手，无需安装旧脚本</span>
                                             </small>
                                             <div class="blai-tools-hint" role="status">
                                                 <span id="blai-tools-composer-issue" hidden></span>
-                                                <button type="button" id="blai-tools-composer-link" data-page-target="ai" hidden>去 AI 设置</button>
+                                                <button type="button" id="blai-tools-composer-link" data-page-target="ai" hidden>去 AI 配置</button>
                                             </div>
                                         </div>
                                         <button id="blai-composer-button-toggle" type="button" class="blai-tools-switch" aria-pressed="false" aria-label="显示 AI 改写按钮">
@@ -675,7 +733,7 @@
             </div>
             <nav class="bottom-nav">
                 <button type="button" class="nav-item active" data-page-target="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 1.5 1.5L7 4.5M11 6h10M3 12l1.5 1.5L7 10.5M11 12h10M3 18l1.5 1.5L7 16.5M11 18h10"/></svg><span>规则</span></button>
-                <button type="button" class="nav-item" data-page-target="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4ZM19 2v6m-3-3h6"/></svg><span>AI</span></button>
+                <button type="button" class="nav-item" data-page-target="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4ZM19 2v6m-3-3h6"/></svg><span>AI 配置</span></button>
                 <button type="button" class="nav-item" data-page-target="clean"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8L3 4Z"/></svg><span>净化</span></button>
                 <button type="button" class="nav-item" data-page-target="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>设置</span></button>
             </nav>
@@ -684,7 +742,7 @@
                     <div class="blai-ai-generation-modal-head">
                         <div>
                             <h3 id="blai-ai-generation-modal-title"><i class="fas fa-sliders" aria-hidden="true"></i>参数说明</h3>
-                            <p>模型支持的参数各不相同。修改后请在 AI 页顶部点「保存预设」</p>
+                            <p>日常改写和深度清理共用生成参数。预览根据当前配置计算，部分参数会随模型、宿主或高级设置调整</p>
                         </div>
                         <button id="blai-ai-generation-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭参数说明">
                             <i class="fas fa-times" aria-hidden="true"></i>
@@ -698,10 +756,10 @@
                         <dt>频率惩罚</dt><dd id="blai-ai-frequency-penalty-help">调高后，一个词出现的次数越多，就越不容易再次出现。填 0 不干预</dd>
                         <dt>存在惩罚</dt><dd id="blai-ai-presence-penalty-help">调高后，模型会尽量避开用过的词，无论用过几次。填 0 不干预</dd>
                         <dt>重复惩罚</dt><dd id="blai-ai-repetition-penalty-help">调高可减少重复用词。填 1 不干预。只有部分模型支持</dd>
-                        <dt>失败重试</dt><dd id="blai-ai-max-retries-help">普通改写遇到临时错误时，填 2 表示最多再试 2 次。填 0 时，深度清理也不自动恢复</dd>
-                        <dt>超时时间</dt><dd id="blai-ai-timeout-help">每次请求最多等待的秒数。模型回复较慢时可调高</dd>
-                        <dt>单次条目</dt><dd id="blai-ai-max-items-help">一次请求最多处理的改写目标数。一条消息可有多个目标。深度清理仅在选择「跟随 AI 配置」时使用此值</dd>
-                        <dt>上下文上限</dt><dd id="blai-ai-max-context-help">普通改写按字符数截取目标附近的原文。数值越大，模型能看到的前后文越多。深度清理不受此项限制</dd>
+                        <dt>失败重试次数</dt><dd id="blai-ai-max-retries-help">普通改写遇到可重试错误时，填 2 表示最多再试 2 次，可能额外计费。填 0 时，深度清理也不自动恢复</dd>
+                        <dt>单次请求超时</dt><dd id="blai-ai-timeout-help">每次请求最多等待的秒数，多批次和重试的总耗时可能更长</dd>
+                        <dt>单次改写目标上限</dt><dd id="blai-ai-max-items-help">一次请求最多处理的改写目标数。一条消息可有多个目标。深度清理仅在选择「跟随 AI 配置」时使用此值</dd>
+                        <dt>上下文参考长度</dt><dd id="blai-ai-max-context-help">普通改写按字符数截取当前回复中目标附近的原文。为保留完整目标，长度可能超过设定值。此值不限制历史聊天条数或深度清理</dd>
                     </dl>
                     <div class="blai-modal-actions">
                         <button id="blai-ai-generation-modal-done" type="button" class="blai-primary-btn">完成</button>

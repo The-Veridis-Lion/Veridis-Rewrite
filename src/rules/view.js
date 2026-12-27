@@ -36,7 +36,7 @@ export function formatAiRuleInspection(result, settings) {
     const lines = ['最近助手回复 · 本地检查，未发送请求'];
     if (result.reason) {
         lines.push(result.reason);
-        if (result.missingScope) lines.push('请核对「AI → XML 处理触发范围」。清空标签后可检查整条消息。');
+        if (result.missingScope) lines.push('请核对「净化 → 日常 AI 改写」的正文标签，或选择「整条消息」。');
         return lines.join('\n');
     }
     const source = result.retained ? '保留的原文' : '当前正文';

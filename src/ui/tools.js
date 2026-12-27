@@ -22,7 +22,11 @@ export function refreshToolsAvailability() {
         notice.textContent = !issue ? '' : helper ? '请启用或更新酒馆助手'
             : issue.code === 'disabled' ? 'AI 改写尚未启用' : '请检查 AI 连接和请求配置';
         notice.hidden = !issue;
-        document.getElementById('blai-tools-composer-link').hidden = !issue || helper;
+        const link = document.getElementById('blai-tools-composer-link');
+        link.hidden = !issue || helper;
+        const disabled = issue?.code === 'disabled';
+        link.setAttribute?.('data-page-target', disabled ? 'clean' : 'ai');
+        link.textContent = disabled ? '去净化页启用' : '去 AI 配置';
     }
     const state = document.getElementById('blai-tools-shujuku-state');
     if (state) {

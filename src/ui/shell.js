@@ -40,7 +40,7 @@ export function updateLegacyPurifierWarning() {
     return detected;
 }
 
-const pageTitles = { overview: '规则', ai: 'AI', clean: '净化', bind: '绑定', tools: '设置' };
+const pageTitles = { overview: '规则', ai: 'AI 配置', clean: '净化', bind: '绑定', tools: '设置' };
 
 export function showResponsivePage(pageId = 'overview') {
     const normalizedPage = Object.hasOwn(pageTitles, pageId) ? pageId : 'overview';

@@ -116,7 +116,7 @@ export function bindAiApiPresetEvents(onApplied) {
         const aiSettings = settings.aiRewrite;
         const name = String(aiSettings.activeApiPreset || '');
         if (!name || !aiSettings.apiPresets?.[name]) return;
-        if (!await confirmPresetChange(aiSettings, name, `确定删除 API 预设“${name}”吗？当前输入的连接配置会保留。`)) return;
+        if (!await confirmPresetChange(aiSettings, name, `确定删除 API 预设“${name}”吗？当前连接及密钥仍会保留，如需移除请另行清空。`)) return;
         delete aiSettings.apiPresets[name];
         savePresetList(aiSettings, '', `已删除 API 预设：${name}`);
     });

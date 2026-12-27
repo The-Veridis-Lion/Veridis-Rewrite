@@ -78,7 +78,7 @@ function normalizeImportedRuleList(rules) {
 }
 
 // Legacy rules can carry API settings even inside subrules. Follow the API profile schema.
-const apiFields = new Set(['apiPresets', 'activeApiPreset', ...Object.keys(normalizeAiApiPresetEntry({}))]);
+const apiFields = new Set(['apiPresets', 'activeApiPreset', 'xmlScopeTag', 'legacyXmlScopes', ...Object.keys(normalizeAiApiPresetEntry({}))]);
 
 function stripAiConnectionFields(value) {
     if (!value || typeof value !== 'object') return value;

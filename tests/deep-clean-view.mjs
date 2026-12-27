@@ -100,13 +100,13 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.match(hint.text, /5 条.*10 个目标/u);
     assert.doesNotMatch(hint.text, /。$/u);
     change('aiBatchMode', 'preset');
-    assert.match(hint.text, /AI → 请求设置 → 单次条目.*7 个.*目标/u);
+    assert.match(hint.text, /AI 配置 → 请求设置 → 单次改写目标上限.*7 个.*目标/u);
     assert.doesNotMatch(hint.text, /。$/u);
     const input = freezeDeepCleanInput(selection);
     assert.equal(input.aiBatchMode, 'preset');
     change('aiBatchMode', 'balanced');
     assert.match(hint.text, /20 条.*40 个目标/u);
-    assert.doesNotMatch(hint.text, /单次条目/u);
+    assert.doesNotMatch(hint.text, /单次改写目标上限/u);
     change('presetName', 'small');
     assert.equal(selection.presetName, 'small');
     assert.equal(content.htmlWrites, contentWrites);
@@ -142,10 +142,10 @@ test('run notice precedes every setting and scope hints follow the configured ta
     assert.match(content.html, /仅正文标签内[\s\S]*&lt;故事&gt;[^<]*跳过 AI 改写/u);
     assert.doesNotMatch(content.html, /<故事>|&lt;content&gt;/u);
     assert.match(content.html, /aria-describedby="blai-deep-clean-scope-hint"/u);
-    assert.match(content.html, /id="blai-deep-clean-scope-help" hidden>[\s\S]*XML 处理触发范围[\s\S]*上下文[\s\S]*Shujuku/u);
+    assert.match(content.html, /id="blai-deep-clean-scope-help" hidden>[\s\S]*净化 → 日常 AI 改写[\s\S]*上下文[\s\S]*Shujuku/u);
     settings.aiRewrite.xmlScopeTag = '';
     renderDeepCleanInitialSelection(selection, settings);
-    assert.match(content.html, /留空[^<]*&lt;content&gt;/u);
+    assert.match(content.html, /日常选择整条消息[^<]*&lt;content&gt;/u);
     const hint = fixture.register('#blai-deep-clean-scope-hint', 'small');
     const writes = content.htmlWrites;
     const choices = ['body', 'whole-message'].map(value => {
@@ -161,7 +161,7 @@ test('run notice precedes every setting and scope hints follow the configured ta
     assert.doesNotMatch(hint.text, /content/u);
     assert.deepEqual(choices.map(button => button.getAttribute('aria-pressed')), ['false', 'true']);
     choose.call(choices[0]);
-    assert.match(hint.text, /留空.*<content>/u);
+    assert.match(hint.text, /日常选择整条消息.*<content>/u);
     assert.equal(selection.messageAiScope, 'body');
     assert.deepEqual(choices.map(button => button.getAttribute('aria-pressed')), ['true', 'false']);
     assert.equal(content.htmlWrites, writes);

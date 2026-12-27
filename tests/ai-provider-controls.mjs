@@ -37,12 +37,12 @@ test('DeepSeek options reset on provider changes, follow API presets and leave r
     const writes = badge.writes;
     ui.input(thinking, 'max', 'change');
     assert.equal(apiSelect.selectedOptions[0].text, 'ds');
-    assert.equal(ui.field('#blai-ai-api-preset-state').text, '未保存');
+    assert.equal(ui.field('#blai-ai-api-preset-state').text, '预设有修改');
     ui.input(thinking, 'high', 'change');
     assert.equal(apiSelect.selectedOptions[0].text, 'ds');
     ui.input(json, 'json_object', 'change');
     assert.equal(apiSelect.selectedOptions[0].text, 'ds');
-    assert.equal(ui.field('#blai-ai-api-preset-state').text, '未保存');
+    assert.equal(ui.field('#blai-ai-api-preset-state').text, '预设有修改');
     ui.input(json, 'prompt', 'change');
     assert.equal(badge.writes, writes);
     await ui.input('#blai-ai-provider', 'openai', 'change');

@@ -167,7 +167,7 @@ export function formatDeepCleanBatchHint(selection, aiSettings) {
     const batch = deepCleanAiBatchLimits[mode];
     if (!batch) {
         const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
-        return `使用「AI → 请求设置 → 单次条目」，当前上限为 ${maxItemsPerRequest} 个目标，不另限内容条数`;
+        return `使用「AI 配置 → 请求设置 → 单次改写目标上限」，当前上限为 ${maxItemsPerRequest} 个目标，不另限内容条数`;
     }
     return `${batchOptions[mode].advice}，最多 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标`;
 }
@@ -198,7 +198,7 @@ function messageScopeHint(selection, aiSettings) {
         return '改写整条消息中命中规则的片段，已启用的内容保护仍然生效';
     }
     const { tagName } = getAiXmlScopeTag(aiSettings);
-    const prefix = tagName ? '' : 'XML 范围留空，默认';
+    const prefix = tagName ? '' : '日常选择整条消息，此处默认';
     return `${prefix}仅改写 <${deepCleanBodyTag(tagName)}> 内的命中片段，未找到正文的消息将跳过 AI 改写`;
 }
 
@@ -222,7 +222,7 @@ function renderMessageScope(selection, aiSettings) {
         </div>
         <small id="blai-deep-clean-scope-hint" aria-live="polite">${deepCleanSafeHtml(messageScopeHint(selection, aiSettings))}</small>
         <small id="blai-deep-clean-scope-help" hidden>
-            <span><b>仅正文标签内</b> 按「AI → XML 处理触发范围」查找正文，适合将正文和状态栏分开的消息</span>
+            <span><b>仅正文标签内</b> 按「净化 → 日常 AI 改写」查找正文，适合将正文和状态栏分开的消息</span>
             <span><b>整条消息</b> 适合没有固定标签的消息。标签外的文字也可能作为上下文发给 AI</span>
             <span>只影响聊天消息的 AI 改写。程序规则、角色卡、世界书、人设和 Shujuku 不受此选项影响</span>
         </small>

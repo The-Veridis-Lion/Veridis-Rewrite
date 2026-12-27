@@ -28,15 +28,15 @@ test('the provider selector describes its protocol and the refresh button keeps 
 
 test('DeepSeek explains both output modes and the shared format check next to the selector', () => {
     assertControl('blai-ai-thinking-mode', 'select', { 'aria-describedby': 'blai-ai-thinking-help' }, aiPage);
-    const selector = assertControl('blai-ai-json-mode', 'select', { 'aria-describedby': 'blai-ai-json-mode-help' }, aiPage);
+    const selector = assertControl('blai-ai-json-mode', 'select', { 'aria-label': '模型返回格式', 'aria-describedby': 'blai-ai-json-mode-help' }, aiPage);
     const options = contents(selector).match(/<option\b[^>]*>/gu);
     assert.deepEqual(options.map(tag => attribute(tag, 'value')), ['json_object', 'prompt']);
     const help = contents(assertControl('blai-ai-json-mode-help', 'small', {}, aiPage));
-    assert.match(help, /JSON Object.*接口/su);
+    assert.match(help, /接口约束 JSON.*接口/su);
     assert.match(help, /提示词约束 JSON.*文字/su);
     assert.match(help, /两种方式.*检查.*格式/su);
     assert.equal(help.match(/<span\b/gu)?.length, 3);
-    assert.deepEqual([...help.matchAll(/<b>([^<]+)<\/b>/gu)].map(match => match[1]), ['JSON Object', '提示词约束 JSON']);
+    assert.deepEqual([...help.matchAll(/<b>([^<]+)<\/b>/gu)].map(match => match[1]), ['接口约束 JSON', '提示词约束 JSON']);
     assert.match(aiCss, /#blai-ai-json-mode-help b\s*\{[^}]*white-space:\s*nowrap\b/u);
     const lines = aiCss.match(/#blai-ai-json-mode-help > span\s*\{([^}]*)\}/u)?.[1];
     assert.match(lines, /display:\s*block\b/u);
@@ -51,7 +51,7 @@ test('API presets have one toolbar above the AI columns with a named save action
     assert.deepEqual([...bar.matchAll(/<button\b[^>]*id="blai-ai-api-preset-(\w+)"/gu)].map(match => match[1]),
         ['new', 'edit', 'delete', 'save']);
     assertControl('blai-ai-api-preset-state', 'span', { role: 'status' }, bar);
-    assert.match(contents(tagById('blai-ai-api-preset-save', bar)), /保存预设/u);
+    assert.match(contents(tagById('blai-ai-api-preset-save', bar)), /保存为预设/u);
     assert.doesNotMatch(bar, /<label[^>]*>(?:(?!<\/label>)[\s\S])*<button/u);
 });
 
@@ -74,13 +74,21 @@ test('advanced request overrides start collapsed', () => {
 
 test('AI controls stay in the page on phones and share the settings cards and switches', () => {
     assert.deepEqual([...aiPage.matchAll(/<h2\b[^>]*id="blai-ai-([\w-]+)-title"/gu)].map(match => match[1]),
-        ['api-preset', 'connection', 'rewrite', 'generation', 'request']);
+        ['api-preset', 'connection', 'generation', 'request']);
+    const clean = page('clean');
+    assert.doesNotMatch(aiPage, /blai-ai-(?:enabled|auto-trigger-enabled|xml-scope)"/u);
+    assert.match(clean, /日常 AI 改写[\s\S]*仅正文标签内[\s\S]*整条消息[\s\S]*blai-ai-xml-scope/u);
+    assert.match(clean, /标签外文字.*上下文/u);
+    assert.match(aiPage, /模型列表[\s\S]*流式接收[\s\S]*测试连接/u);
+    assert.match(aiPage, /生效参数预览/u);
+    assert.doesNotMatch(aiPage, /边生成边预览|本次请求/u);
     for (const id of ['enabled', 'auto-trigger-enabled', 'streaming-enabled']) {
-        const tag = assertControl('blai-ai-' + id, 'input', { type: 'checkbox' }, aiPage);
-        assert.match(aiPage.slice(aiPage.indexOf(tag) + tag.length), /^\s*<span[^>]*class="blai-switch-track"/u);
+        const panel = id === 'streaming-enabled' ? aiPage : clean;
+        const tag = assertControl('blai-ai-' + id, 'input', { type: 'checkbox' }, panel);
+        assert.match(panel.slice(panel.indexOf(tag) + tag.length), /^\s*<span[^>]*class="blai-switch-track"/u);
     }
     assert.match(readStyle('foundation'), /:is\(\.blai-tools-section, \.blai-clean-section, \.blai-ai-section, \.blai-home-section\)/u);
-    assert.match(aiPage, /<header[^>]*>\s*<h2[^>]*id="blai-ai-connection-title"[^>]*>API 连接<\/h2>.*?id="blai-ai-connection-status"/su);
+    assert.match(aiPage, /<header[^>]*>\s*<h2[^>]*id="blai-ai-connection-title"[^>]*>API 连接<\/h2>.*?id="blai-ai-test-status"/su);
     assertControl('blai-ai-connection-status', 'span', { role: 'status' }, aiPage);
     const open = assertControl('blai-ai-generation-open', 'button', { 'aria-controls': 'blai-ai-generation-modal' }, aiPage);
     assert.match(contents(open), /参数说明/u);
