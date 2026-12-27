@@ -28,7 +28,7 @@
 | 启动/设置迁移 | 根目录 `index.js`、`host/bootGuard.js`、`extensionIdentity.js`、`settings/defaults.js`、`migration.js` | C-23、C-26、C-27，[兼容规则](development.md#设置与持久数据兼容) | `boot-guard`、`settings-cleanup`、`request-options`、`ai-prompt`、`builtin-preset`、`theme` |
 | 世界书编辑器写后同步 | 根目录 `index.js`、`host/worldInfoEditor.js`、`deepClean/apply/worldBook.js` | C-15、P-09，[硬边界](#硬边界) 1、7 | `world-info-editor`、`deep-clean-write-safety`、`deep-clean-write-lifecycle` |
 | 规则集与自动绑定 | `presets/application.js`、`model.js`、`bindings.js`、`state.js`、`builtin.js`、`view.js`、`events.js` | C-19、C-27，P-20 | `presets`、`builtin-preset`、`preset-save-state`、`event-bindings`、`ai-settings` |
-| 诊断/隐私 | `src/log.js`、`aiRewrite/logTime.js`、`debug.js`、`communicationMonitor.js`、`chat/cleanse.js`、`deepClean/diagnostics.js`、`diagnostics/view.js`、`records.js`、`events.js`、`styles/diagnostics.css`、`diagnostics/clipboard.js`、`diagnostics/export.js` | [硬边界](#硬边界) 6、10 | `privacy`、`log-time`、`luker-host`、`diagnostics-*` |
+| 诊断/隐私 | `src/log.js`、`aiRewrite/logTime.js`、`debug.js`、`communicationMonitor.js`、`chat/cleanse.js`、`deepClean/diagnostics.js`、`diagnostics/view.js`、`logView.js`、`requestView.js`、`records.js`、`events.js`、`styles/diagnostics.css`、`diagnostics/clipboard.js`、`diagnostics/export.js` | [硬边界](#硬边界) 6、10 | `privacy`、`log-time`、`luker-host`、`diagnostics-*` |
 | 已删除功能防回归 | [产品边界](development.md#产品边界与隐私) | C-20，P-16 | `removed-features`、`luker-host` |
 | 共享工具 | `util/primitives.js`、`regex.js`、`ui/html.js` | [共享入口](#共享工具与-canonical-入口) | `util-primitives` |
 | UI 弹窗/字号/主题 | `ui/modal.js`、`shell.js`、`notifications.js`、`theme.js`、`fontScale.js`、`styles/*`，共享层级、控件和预设栏见 `styles/foundation.css` | C-23、P-26，P-19（仅相关事件时） | `ui-markup`、`ai-markup`、`ui-layers`、`ui-flows`、`event-bindings`、`ui-contrast`、`ui-motion`、`font-scale`、`theme-surfaces`、`theme`、`rules-focus` |
@@ -146,7 +146,7 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/aiRewrite/apply.js` | 合成 AI/fallback 文本、重跑 Program、保留手写尾部、边界修剪、元数据与消息原子提交 | `applyAcceptedRewrites`、`applyProgramFallbackRewrites` |
 | `src/aiRewrite/boundaryDialogue.js`、`boundaryCompletion.js`、`narrationCopies.js`、`adjacentContinuation.js`、`boundaryRepair.js` | 回抄边界防护、锚定补全、二次纠正请求 | 各模块 `trim*` / `repair*` 入口 |
 | `src/aiRewrite/composerButton.js` | 两宿主共用原生按钮。`send_form` 出现后观察表单子树及各级祖先的直接子节点，兼容整个输入区重建。点击时经 `chat/cleanse.js` 选择最近的助手回复，跳过用户和系统消息 | `syncComposerButton`、`updateComposerButtonSetting`、`requestLatestMessageRewrite` |
-| `src/aiRewrite/debug.js`、`communicationMonitor.js` | 最近 60 条日志与 160 条关键事件按时间和同毫秒序号去重，旧记录用时间、阶段和详情。按任务展示，组内最新在前，复制和导出顺序不变。清除时作废待写日志，删除失败须报告并清空页面缓存。两类 AI 通信各留最近 10 条，按来源清除时拒绝迟到记录，不取消改写（硬边界 10） | `recordAiRewriteDebug`、`clearAiRewriteDebugLog`、`formatAiCommunicationRecords`、`getAiCommunicationExportRecords` |
+| `src/aiRewrite/debug.js`、`communicationMonitor.js` | 最近 60 条日志与 160 条关键事件按时间和同毫秒序号去重，旧记录用时间、阶段和详情。按任务展示，组内最新在前。保存事件独立显示，无法归属的事件不推断楼层。筛选只改变可见步骤，复制和导出的范围与顺序不变。清除时作废待写日志，删除失败须报告并清空页面缓存。两类 AI 通信各留最近 10 条，按来源清除时拒绝迟到记录，不取消改写（硬边界 10） | `recordAiRewriteDebug`、`clearAiRewriteDebugLog`、`formatAiCommunicationRecords`、`getAiCommunicationExportRecords` |
 | `src/aiRewrite/logTime.js` | 按设备时区展示时间，保留原始时间戳 | `formatLocalLogTime` |
 
 ### 聊天、差异与保存
@@ -230,7 +230,7 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/ui/inlineHelp.js` | 深度清理和诊断中心共用的问号按钮、悬浮预览、点按固定和局部 Esc | `renderInlineHelpButton`、`bindInlineHelp` |
 | `src/ui/personaProtection.js` | 同步宿主人设抽屉与插件内的人设保护开关 | `syncPersonaDescriptionProtectionControl` |
 | `src/diagnostics/deepCleanView.js` | 深度清理记录按结束时间倒序展示，分列 AI 处理和保存回执，按原存储位置关联安全 JSON | `deepCleanPanel` |
-| `src/diagnostics/*` | 本地诊断、复制和导出。`records.js` 按需展示纯文本，分区确认清除。复制和下载由宿主注入，非 Luker 缺复制时回退助手。本地版本缺失时省略 | `bindDiagnosticsEvents`、`renderDiagnostics`、`renderDiagnosticList`、`copyDiagnosticText`、`downloadDiagnosticReport` |
+| `src/diagnostics/*` | 本地诊断、复制和导出。`records.js` 按记录复用展开行，正文和技术详情按需填入纯文本。`logView.js` 分组筛选，`requestView.js` 区分收到回复和校验结果，`advice.js` 共用异常建议。分区确认清除。复制和下载由宿主注入，非 Luker 缺复制时回退助手。本地版本缺失时省略 | `bindDiagnosticsEvents`、`renderDiagnostics`、`renderDiagnosticList`、`copyDiagnosticText`、`downloadDiagnosticReport` |
 | `src/util/primitives.js`、`regex.js` | 纯共享工具 | `isRecord`、`cloneJson`、`stableStringify`、`createId`、`escapeRegExp` |
 
 ## 硬边界
@@ -246,9 +246,9 @@ index.js（唯一直接导入宿主模块的组合根）
 7. **深度清理资源写入只允许 `deepClean/apply/*` 的 unit。** 不得在扫描、Review 或 UI 中直接写世界书/人设/角色/聊天。
 8. **Shujuku 持久结构只允许 `src/shujuku/**` 解释。** 上层只消费单元格读取/写入结果。
 9. **UI 仅投影与转发。** 两宿主的输入框按钮只管理 `#blai-composer-button-bar`，启动、开关和表单重建均不访问脚本库。点击直接进入手动改写流程。仅在用户确认旧版维护后才可清理匹配的自有脚本（P-23）。
-10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。普通净化调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次异常记录，不含模型名。两类安全导出均不得读取页面正文或 AI 上下文。
+10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。普通净化调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次异常记录，不含模型名。两类安全导出均不得读取页面正文或 AI 请求记录。
 
-    **AI 上下文单独处理。** 通信仅存内存，不自动上传。普通改写遮蔽地址、密钥、请求头与附加参数。深度清理只取实际尝试的提示词，按最终校验记成功、部分成功或失败，仅成功保留回复。用户主动导出时须提示隐私风险。`getAiCommunicationExportRecords` 按时间倒序提取时间、耗时、状态、原始提示词、原始回复或安全错误，排除请求配置、任务标识、原始异常和宿主 API 错误正文。
+    **AI 请求记录单独处理。** 通信仅存内存，不自动上传。普通改写遮蔽地址、密钥、请求头与附加参数。深度清理只取实际尝试的提示词，按最终校验记成功、部分成功或失败，仅成功保留回复。普通改写收到非空回复后还需校验，不能由请求推断应用或保存成功。界面按请求开始时间倒序展示，等待中的请求单独计数。导出使用原有 v1 类型 `ai-context` 和 `deep-clean-ai-context`。确认前说明来源、条数和隐私风险，确认后核对来源与记录身份。`getAiCommunicationExportRecords` 沿用完成顺序，最新在前，仅提取时间、耗时、状态、可用诊断字段、原始提示词、原始回复或安全错误，排除请求配置、任务标识、原始异常和宿主 API 错误正文。
 
 ### 供应商与请求参数
 
