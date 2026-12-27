@@ -114,6 +114,28 @@ test('Difference centers inside an explicit viewport even when the mobile host f
     assert.match(diff, /\.blai-diff-modal-content\s*\{[^}]*overflow-y:\s*auto/u);
 });
 
+test('Mobile Difference keeps paired actions, three sources and navigation together', () => {
+    const group = name => markup.split('class="blai-diff-' + name + '"')[1]?.split('</div>')[0] || '';
+    const actions = group('message-actions');
+    for (const id of ['blai-diff-revert-toggle', 'blai-diff-ai-rewrite']) {
+        assert.doesNotMatch(tagById(id, actions), /\bblai-icon-btn\b/u, 'shared icon-only styles override the text button padding and border');
+    }
+    assert.doesNotMatch(actions, /blai-diff-menu-toggle|blai-diff-modal-close/u);
+    const sources = group('source-list');
+    assert.equal(sources.match(/<button\b/gu)?.length, 3, 'reset must not wrap onto a fourth grid cell');
+    assert.doesNotMatch(sources, /blai-diff-filter-clear/u);
+    assertControl('blai-diff-filter-clear', 'button', { 'aria-label': '查看全部来源，清空来源筛选' }, markup);
+    assert.match(markup, /class="blai-diff-nav-tools">\s*<div class="blai-diff-nav"[^]*?<\/div>\s*<span[^>]*><\/span>\s*<button[^>]*id="blai-diff-search-toggle"/u);
+
+    const diff = readStyle('diff');
+    const mobile = diff.slice(diff.indexOf('@media (max-width: 760px)'));
+    assert.match(mobile, /\.blai-diff-message-actions\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/u);
+    assert.match(mobile, /\.blai-diff-source-list\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/u);
+    assert.match(mobile, /\.blai-diff-filter-clear\s*\{[^}]*grid-row:\s*1\b/u);
+    assert.doesNotMatch(mobile, /\.blai-diff-unchanged-key\s*\{[^}]*width:\s*100%|\.blai-diff-filter-clear span\s*\{[^}]*display:\s*none/u);
+    assert.doesNotMatch(diff, /#blai-diff-modal \.blai-diff-filter-chip\s*\{[^}]*--blai-diff-chip-color\s*:/u, 'a more specific default would mask all three source colors');
+});
+
 test('every modal card declares an accessible labelled dialog', () => {
     assert.equal((markup.match(/role="dialog"/gu) || []).length, modals.length + 3);
     for (const { id, card, title } of modals) {

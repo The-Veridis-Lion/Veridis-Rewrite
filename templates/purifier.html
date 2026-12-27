@@ -784,12 +784,14 @@
                 <div class="blai-diff-modal-header">
                     <h3 id="blai-diff-modal-title" class="blai-diff-modal-title"><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i><span class="blai-diff-title-text">改动明细</span><span class="blai-diff-readonly-tag">只读对比</span></h3>
                     <div class="blai-diff-header-actions">
-                        <button id="blai-diff-revert-toggle" type="button" class="blai-icon-btn blai-diff-header-btn" title="撤回净化并保护原文" aria-label="撤回净化并保护原文">
-                            <i id="blai-diff-revert-icon" class="fas fa-rotate-left"></i> <span id="blai-diff-revert-text">撤回</span>
-                        </button>
-                        <button id="blai-diff-ai-rewrite" type="button" class="blai-icon-btn blai-diff-header-btn" title="对当前消息手动执行 AI 改写" aria-label="对当前消息手动执行 AI 改写">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI 改写</span>
-                        </button>
+                        <div class="blai-diff-message-actions">
+                            <button id="blai-diff-revert-toggle" type="button" class="blai-diff-header-btn" title="撤回净化并保护原文" aria-label="撤回净化并保护原文">
+                                <i id="blai-diff-revert-icon" class="fas fa-rotate-left"></i> <span id="blai-diff-revert-text">撤回</span>
+                            </button>
+                            <button id="blai-diff-ai-rewrite" type="button" class="blai-diff-header-btn" title="对当前消息手动执行 AI 改写" aria-label="对当前消息手动执行 AI 改写">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>AI 改写</span>
+                            </button>
+                        </div>
                         <div class="blai-diff-menu-wrap">
                             <button id="blai-diff-menu-toggle" type="button" class="blai-icon-btn blai-diff-header-btn blai-diff-menu-toggle" title="更多操作" aria-label="更多操作" aria-haspopup="true" aria-expanded="false">
                                 <i class="fa-solid fa-ellipsis"></i>
@@ -818,8 +820,8 @@
                         <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="program" data-source="program" aria-pressed="false" title="筛选程序改写，可多选"><span>程序改写</span><span id="blai-diff-stat-program" class="blai-diff-source-count">0</span></button>
                         <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="ai" data-source="ai" aria-pressed="false" title="筛选 AI 改写，可多选"><span>AI 改写</span><span id="blai-diff-stat-ai" class="blai-diff-source-count">0</span></button>
                         <button type="button" class="blai-diff-filter-chip" data-blai-diff-filter-source="manual" data-source="manual" aria-pressed="false" title="筛选插件改写后的手动修改，可多选"><span>手动改写</span><span id="blai-diff-stat-manual" class="blai-diff-source-count">0</span></button>
-                        <button type="button" id="blai-diff-filter-clear" class="blai-diff-filter-clear" title="查看全部来源，清空来源筛选" aria-label="查看全部来源，清空来源筛选"><i class="fas fa-rotate-left" aria-hidden="true"></i><span>全部来源</span></button>
                     </div>
+                    <button type="button" id="blai-diff-filter-clear" class="blai-diff-filter-clear" title="查看全部来源，清空来源筛选" aria-label="查看全部来源，清空来源筛选"><i class="fas fa-rotate-left" aria-hidden="true"></i><span>全部来源</span></button>
                     <div class="blai-diff-source-note" aria-label="正文标记说明"><span class="blai-diff-original-key">未改动正文</span><span class="blai-diff-unchanged-key">AI 未修改（原文）</span></div>
                 </section>
                 <div class="blai-diff-toolbar" aria-label="显示范围与改写项定位">
@@ -829,13 +831,15 @@
                         <button type="button" id="blai-diff-mode-full" data-blai-diff-mode="full" aria-pressed="false" title="保留完整段落上下文">全文</button>
                     </div>
                     <span id="blai-diff-nav-summary" class="blai-diff-view-summary">0 处改动 · 保留改动附近的上下文</span>
-                    <div class="blai-diff-nav" role="group" aria-label="逐条定位改写项">
-                        <button type="button" id="blai-diff-nav-prev" class="blai-icon-btn blai-diff-nav-btn" title="上一个改写项" aria-label="上一个改写项"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
-                        <span id="blai-diff-nav-count" class="blai-diff-nav-count" aria-live="polite">0 / 0</span>
-                        <button type="button" id="blai-diff-nav-next" class="blai-icon-btn blai-diff-nav-btn" title="下一个改写项" aria-label="下一个改写项"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                    <div class="blai-diff-nav-tools">
+                        <div class="blai-diff-nav" role="group" aria-label="逐条定位改写项">
+                            <button type="button" id="blai-diff-nav-prev" class="blai-icon-btn blai-diff-nav-btn" title="上一个改写项" aria-label="上一个改写项"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                            <span id="blai-diff-nav-count" class="blai-diff-nav-count" aria-live="polite">0 / 0</span>
+                            <button type="button" id="blai-diff-nav-next" class="blai-icon-btn blai-diff-nav-btn" title="下一个改写项" aria-label="下一个改写项"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                        </div>
+                        <span class="blai-diff-tool-divider" aria-hidden="true"></span>
+                        <button type="button" id="blai-diff-search-toggle" class="blai-icon-btn blai-diff-nav-btn" title="在正文中搜索" aria-label="在正文中搜索" aria-expanded="false" aria-controls="blai-diff-search-row"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
-                    <span class="blai-diff-tool-divider" aria-hidden="true"></span>
-                    <button type="button" id="blai-diff-search-toggle" class="blai-icon-btn blai-diff-nav-btn" title="在正文中搜索" aria-label="在正文中搜索" aria-expanded="false" aria-controls="blai-diff-search-row"><i class="fas fa-magnifying-glass" aria-hidden="true"></i></button>
                 </div>
                 <div id="blai-diff-search-row" class="blai-diff-search-row" role="group" aria-label="正文搜索" hidden>
                     <button type="button" id="blai-diff-search-back" class="blai-icon-btn blai-diff-nav-btn" title="退出搜索" aria-label="退出搜索"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
