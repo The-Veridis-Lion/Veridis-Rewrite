@@ -1,7 +1,9 @@
 // Public Deep Clean view entry and initial resource selection. Lifecycle and writes stay outside the views.
 import { normalizeAiGenerationSettings } from '../settings/defaults.js';
 import { formatAiSamplingPreview } from '../aiRewrite/samplingPreview.js';
+import { getAiXmlScopeTag } from '../aiRewrite/matching.js';
 import { deepCleanAiBatchLimits, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
+import { deepCleanBodyTag } from './scan.js';
 import { offerDeepCleanTourFirstUse } from '../ui/tour.js';
 import { deepCleanSafeHtml, deepCleanWideLayout, setDeepCleanClosableHeader } from './workspaceView.js';
 
@@ -170,16 +172,21 @@ export function formatDeepCleanBatchHint(selection, aiSettings) {
     return `${batchOptions[mode].advice}，最多 ${batch.maxItems} 条内容、${batch.maxTargets} 个目标`;
 }
 
+function renderOptionHelpButton(option, label) {
+    const id = `blai-deep-clean-${option}-help`;
+    return `<button id="${id}-toggle" class="blai-deep-clean-help-toggle" type="button" aria-label="${label}说明" aria-expanded="false" aria-controls="${id}">
+        <i class="fas fa-circle-question" aria-hidden="true"></i>
+    </button>`;
+}
+
 function renderAiBatchOption(selection, aiSettings) {
     const mode = resolveDeepCleanAiBatchMode(selection);
     const { maxItemsPerRequest } = normalizeAiGenerationSettings(aiSettings);
     return `
         <div class="blai-deep-clean-option">
-            <div class="blai-deep-clean-batch-heading">
+            <div class="blai-deep-clean-option-heading">
                 <label for="blai-deep-clean-batch-size">单次 AI 请求规模</label>
-                <button id="blai-deep-clean-batch-help-toggle" type="button" aria-label="单次 AI 请求规模说明" aria-expanded="false" aria-controls="blai-deep-clean-batch-help">
-                    <i class="fas fa-circle-question" aria-hidden="true"></i>
-                </button>
+                ${renderOptionHelpButton('batch', '单次 AI 请求规模')}
             </div>
             <select id="blai-deep-clean-batch-size" class="blai-deep-clean-select" data-deep-clean-option="aiBatchMode" aria-label="单次 AI 请求规模" aria-describedby="blai-deep-clean-batch-hint">
                 ${Object.entries(deepCleanAiBatchLimits).map(([id, batch]) => {
@@ -191,6 +198,50 @@ function renderAiBatchOption(selection, aiSettings) {
             <small id="blai-deep-clean-batch-help" hidden>一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，截断或出错风险越高。插件会根据文本长度和输出上限提前分组</small>
             <small id="blai-deep-clean-sampling-preview">${deepCleanSafeHtml(formatAiSamplingPreview(aiSettings, { keepValuesTogether: true }))}</small>
         </div>`;
+}
+
+function runModeLabel(selection) {
+    if (selection.processingMode === 'program') {
+        return `仅程序 · ${selection.programApplyPolicy === 'direct' ? '直接应用' : '批改后应用'}`;
+    }
+    return `程序 + AI · ${selection.messageAiScope === 'whole-message' ? '整条消息' : '仅正文标签内'}`;
+}
+
+function messageScopeHint(selection, aiSettings) {
+    if (selection.messageAiScope === 'whole-message') {
+        return '改写整条消息中命中规则的片段，已启用的内容保护仍然生效';
+    }
+    const { tagName } = getAiXmlScopeTag(aiSettings);
+    const prefix = tagName ? '' : 'XML 范围留空，默认';
+    return `${prefix}仅改写 <${deepCleanBodyTag(tagName)}> 内的命中片段，未找到正文的消息将跳过 AI 改写`;
+}
+
+export function updateDeepCleanMessageScope(selection, aiSettings) {
+    for (const value of ['body', 'whole-message']) {
+        $(`[data-deep-clean-option-value="${value}"]`).attr('aria-pressed', String(selection.messageAiScope === value));
+    }
+    $('#blai-deep-clean-scope-hint').text(messageScopeHint(selection, aiSettings));
+    $('#blai-deep-clean-mode-summary').text(runModeLabel(selection));
+}
+
+function renderMessageScope(selection, aiSettings) {
+    const whole = selection.messageAiScope === 'whole-message';
+    return `<div class="blai-deep-clean-option">
+        <div class="blai-deep-clean-option-heading">
+            <span id="blai-deep-clean-scope-label">聊天消息改写范围</span>
+            ${renderOptionHelpButton('scope', '聊天消息改写范围')}
+        </div>
+        <div class="blai-deep-clean-option-choices" role="group" aria-labelledby="blai-deep-clean-scope-label" aria-describedby="blai-deep-clean-scope-hint">
+            <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="body" aria-pressed="${!whole}">仅正文标签内</button>
+            <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="whole-message" aria-pressed="${whole}">整条消息</button>
+        </div>
+        <small id="blai-deep-clean-scope-hint" aria-live="polite">${deepCleanSafeHtml(messageScopeHint(selection, aiSettings))}</small>
+        <small id="blai-deep-clean-scope-help" hidden>
+            <span><b>仅正文标签内</b> 按「AI → XML 处理触发范围」查找正文，适合将正文和状态栏分开的消息</span>
+            <span><b>整条消息</b> 适合没有固定标签的消息。标签外的文字也可能作为上下文发给 AI</span>
+            <span>只影响聊天消息的 AI 改写。程序规则、角色卡、世界书、人设和 Shujuku 不受此选项影响</span>
+        </small>
+    </div>`;
 }
 
 function renderMode(selection, name, label, choices) {
@@ -208,8 +259,6 @@ function renderMode(selection, name, label, choices) {
 function renderRunSettings(selection, settings, open) {
     const program = selection.processingMode === 'program';
     const direct = selection.programApplyPolicy === 'direct';
-    const scope = selection.messageAiScope === 'body' ? '仅正文' : '整条消息';
-    const mode = program ? `仅程序 · ${direct ? '直接应用' : '批改后应用'}` : `程序 + AI · ${scope}`;
     return `<aside class="blai-deep-clean-panel blai-deep-clean-side">
         <details id="blai-deep-clean-controls" class="blai-deep-clean-section" ${open ? 'open' : ''}>
             <summary>
@@ -217,9 +266,13 @@ function renderRunSettings(selection, settings, open) {
                     <span id="blai-deep-clean-options-title"><i class="fas fa-sliders" aria-hidden="true"></i>运行设置</span>
                     <i class="fas fa-chevron-down" aria-hidden="true"></i>
                 </span>
-                <small><span id="blai-deep-clean-preset-summary">${deepCleanSafeHtml(selection.presetName)}</span> · ${mode}</small>
+                <small><span id="blai-deep-clean-preset-summary">${deepCleanSafeHtml(selection.presetName)}</span> · <span id="blai-deep-clean-mode-summary">${runModeLabel(selection)}</span></small>
             </summary>
             <div class="blai-deep-clean-options">
+                <p class="blai-deep-clean-settings-note">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    <span><span>以下设置仅用于本次深度清理，</span><span>不会修改日常净化配置</span></span>
+                </p>
                 <label class="blai-deep-clean-option"><span>深度清理规则集</span>
                     <select class="blai-deep-clean-select" data-deep-clean-option="presetName" aria-label="深度清理规则集">
                         ${Object.keys(settings.presets || {}).map(name => `<option value="${deepCleanSafeHtml(name)}" ${name === selection.presetName ? 'selected' : ''}>${deepCleanSafeHtml(name)}</option>`).join('')}
@@ -231,13 +284,7 @@ function renderRunSettings(selection, settings, open) {
                     <p class="blai-deep-clean-policy">${direct ? '确认扫描结果后按批保存，跳过审核。请先备份' : '每批处理后进入审核，可调整结果'}</p>
                 ` : `
                     ${renderAiBatchOption(selection, settings.aiRewrite)}
-                    <fieldset class="blai-deep-clean-option"><legend>消息 AI 范围</legend>
-                        <div class="blai-deep-clean-option-choices" role="group" aria-label="消息 AI 范围">
-                            <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="body" aria-pressed="${selection.messageAiScope === 'body'}">仅正文</button>
-                            <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="whole-message" aria-pressed="${selection.messageAiScope === 'whole-message'}">整条消息</button>
-                        </div>
-                    </fieldset>`}
-                <p class="blai-deep-clean-note"><i class="fas fa-circle-info" aria-hidden="true"></i>仅本次运行生效，不更改全局设置</p>
+                    ${renderMessageScope(selection, settings.aiRewrite)}`}
             </div>
         </details>
     </aside>`;

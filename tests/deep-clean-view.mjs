@@ -5,9 +5,11 @@ import { getAppContext } from '../src/host/appContext.js';
 import { extensionName } from '../src/settings/defaults.js';
 import { builtinPresetName } from '../src/presets/builtin.js';
 import { freezeDeepCleanInput } from '../src/deepClean/selection.js';
+import { deepCleanRuntimeState } from '../src/deepClean/state.js';
 import {
     renderDeepCleanInitialSelection,
     renderDeepCleanScanProgress,
+    renderDeepCleanScanResult,
     updateDeepCleanSelectionProjection,
 } from '../src/deepClean/view.js';
 import { bindDeepCleanEvents } from '../src/deepClean/events.js';
@@ -111,16 +113,84 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.equal(input.aiConnection.maxItemsPerRequest, 7);
 });
 
-test('request size help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
+test('run notice precedes every setting and scope hints follow the configured tag, blank fallback and explicit whole message', t => {
+    const fixture = installViewFixture(t);
+    const settings = getAppContext().extension_settings[extensionName];
+    const selection = makeSelection();
+    const { content } = fixture.render(selection);
+    assert.match(content.html.replace(/<[^>]*>/gu, ''), /运行设置[\s\S]*以下设置仅用于本次深度清理，不会修改日常净化配置[\s\S]*深度清理规则集/u);
+    assert.doesNotMatch(content.html, /仅本次运行生效|聊天消息改写范围|blai-deep-clean-scope-help/u);
+    bindDeepCleanEvents();
+    settings.aiRewrite.xmlScopeTag = '<故事>';
+    selection.processingMode = 'program-ai';
+    renderDeepCleanInitialSelection(selection, settings);
+    assert.match(content.html, /聊天消息改写范围[\s\S]*aria-controls="blai-deep-clean-scope-help"/u);
+    assert.match(content.html, /仅正文标签内[\s\S]*&lt;故事&gt;[^<]*跳过 AI 改写/u);
+    assert.doesNotMatch(content.html, /<故事>|&lt;content&gt;/u);
+    assert.match(content.html, /aria-describedby="blai-deep-clean-scope-hint"/u);
+    assert.match(content.html, /id="blai-deep-clean-scope-help" hidden>[\s\S]*XML 处理触发范围[\s\S]*上下文[\s\S]*Shujuku/u);
+    settings.aiRewrite.xmlScopeTag = '';
+    renderDeepCleanInitialSelection(selection, settings);
+    assert.match(content.html, /留空[^<]*&lt;content&gt;/u);
+    const hint = fixture.register('#blai-deep-clean-scope-hint', 'small');
+    const summary = fixture.register('#blai-deep-clean-mode-summary', 'span');
+    const writes = content.htmlWrites;
+    const choices = ['body', 'whole-message'].map(value => {
+        const button = fixture.register('#' + value, 'button');
+        button.setAttribute('data-deep-clean-option-choice', 'messageAiScope');
+        button.setAttribute('data-deep-clean-option-value', value);
+        return button;
+    });
+    const choose = fixture.handlers.get('click:[data-deep-clean-option-choice]');
+    choose.call(choices[1]);
+    assert.equal(selection.messageAiScope, 'whole-message');
+    assert.match(hint.text, /整条消息.*保护/u);
+    assert.doesNotMatch(hint.text, /content/u);
+    assert.match(summary.text, /整条消息/u);
+    assert.deepEqual(choices.map(button => button.getAttribute('aria-pressed')), ['false', 'true']);
+    choose.call(choices[0]);
+    assert.match(hint.text, /留空.*<content>/u);
+    assert.match(summary.text, /仅正文标签内/u);
+    assert.equal(content.htmlWrites, writes);
+    assert.equal(settings.aiRewrite.xmlScopeTag, '');
+});
+
+test('a scan with no matching rules still offers a safe return for missing tags and focuses the scope controls', t => {
+    const { content, handlers, register } = installViewFixture(t);
+    const body = register('#choice', 'button');
+    body.setAttribute('data-deep-clean-option-value', 'body');
+    const scanResult = { missingBodyCount: 2, affectedItemCount: 0 };
+    const initialSelection = { ...makeSelection(), processingMode: 'program-ai', chatKeys: ['char-a/chat-a'] };
+    deepCleanRuntimeState.deepCleanPhase = 'scan-result';
+    deepCleanRuntimeState.deepCleanSelection = { initialSelection, run: {
+        input: { processingMode: 'program-ai', messageAiScope: 'body', processingSemantics: { aiXmlScopeTag: 'story' } },
+        scanResult,
+    } };
+    renderDeepCleanScanResult(scanResult);
+    assert.match(content.html, /2 条聊天消息<\/strong>[^<]*&lt;story&gt;[^<]*跳过 AI 改写/u);
+    assert.match(content.html, /id="blai-deep-clean-adjust-scope"[^>]*>返回调整范围/u);
+    bindDeepCleanEvents();
+    handlers.get('click:#blai-deep-clean-adjust-scope')();
+    assert.equal(deepCleanRuntimeState.deepCleanPhase, 'initial-selection');
+    assert.deepEqual(deepCleanRuntimeState.deepCleanSelection.chatKeys, ['char-a/chat-a']);
+    assert.equal($('#blai-deep-clean-controls').prop('open'), true);
+    assert.equal(document.activeElement, body);
+    assert.match(content.html, /data-deep-clean-option-value="body" aria-pressed="true"/u);
+    renderDeepCleanScanResult({ missingBodyCount: 0 });
+    assert.doesNotMatch(content.html, /返回调整范围|跳过 AI 改写/u);
+});
+
+for (const option of ['batch', 'scope']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
     const fixture = installViewFixture(t);
     const selection = { ...makeSelection(), processingMode: 'program-ai', aiBatchMode: 'balanced' };
     const { content } = fixture.render(selection);
     const writes = content.htmlWrites;
-    const toggle = fixture.register('#blai-deep-clean-batch-help-toggle', 'button');
-    const help = fixture.register('#blai-deep-clean-batch-help', 'small');
+    const selector = '#blai-deep-clean-' + option + '-help';
+    const toggle = fixture.register(selector + '-toggle', 'button');
+    const help = fixture.register(selector, 'small');
     help.properties.hidden = true;
     bindDeepCleanEvents();
-    const fire = (type, event = {}) => fixture.handlers.get(type + ':#blai-deep-clean-batch-help-toggle').call(toggle, event);
+    const fire = (type, event = {}) => fixture.handlers.get(type + ':' + selector + '-toggle').call(toggle, event);
     const visible = state => {
         assert.equal(help.properties.hidden, !state);
         assert.equal(toggle.getAttribute('aria-expanded'), String(state));

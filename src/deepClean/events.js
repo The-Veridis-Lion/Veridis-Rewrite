@@ -11,6 +11,7 @@ import {
     getDeepCleanLookaheadProgress,
     getDeepCleanReviewSession,
     requestDeepCleanStop,
+    returnToDeepCleanSelection,
     setDeepCleanFinalSelection,
     setDeepCleanLocalOption,
     runDeepCleanProgramProcessing,
@@ -32,6 +33,7 @@ import {
     openDeepCleanInitialSelection,
     formatDeepCleanBatchHint,
     renderDeepCleanInitialSelection,
+    updateDeepCleanMessageScope,
     updateDeepCleanSelectionProjection,
     renderDeepCleanScanProgress,
     renderDeepCleanScanResult,
@@ -126,6 +128,14 @@ $(document).off('click', '#blai-deep-clean-scan').on('click', '#blai-deep-clean-
         logger.error('[深度清理] scan failed', error);
         showDeepCleanInitialSelectionError(error);
     }
+});
+
+$(document).off('click', '#blai-deep-clean-adjust-scope').on('click', '#blai-deep-clean-adjust-scope', () => {
+    const selection = returnToDeepCleanSelection();
+    if (!selection) return;
+    renderDeepCleanSelection(selection);
+    $('#blai-deep-clean-controls').prop('open', true);
+    $('[data-deep-clean-option-value="body"]').trigger('focus');
 });
 
 $(document).off('click', '#blai-deep-clean-process-program').on('click', '#blai-deep-clean-process-program', async () => {
@@ -280,35 +290,38 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
 
 // A mouse preview lasts until pointer leave. An explicit click keeps the help
 // open until the next click, focus change or Escape, including on touch screens.
-const batchHelpToggle = '#blai-deep-clean-batch-help-toggle';
-const showBatchHelp = (button, visible) => {
-    $(button).attr('aria-expanded', String(visible));
-    $('#blai-deep-clean-batch-help').prop('hidden', !visible);
-    if (!visible) $(button).removeAttr('data-blai-local-escape');
-};
-$(document).off('pointerenter', batchHelpToggle).on('pointerenter', batchHelpToggle, function(event) {
-    if (event.pointerType === 'mouse') showBatchHelp(this, true);
-});
-$(document).off('pointerleave', batchHelpToggle).on('pointerleave', batchHelpToggle, function() {
-    if (this.getAttribute('data-blai-local-escape') === null) showBatchHelp(this, false);
-});
-$(document).off('click', batchHelpToggle).on('click', batchHelpToggle, function() {
-    const pin = this.getAttribute('data-blai-local-escape') === null;
-    if (pin) {
-        this.focus({ preventScroll: true });
-        $(this).attr('data-blai-local-escape', '');
-    }
-    showBatchHelp(this, pin);
-});
-$(document).off('focusout', batchHelpToggle).on('focusout', batchHelpToggle, function() {
-    showBatchHelp(this, false);
-});
-$(document).off('keydown', batchHelpToggle).on('keydown', batchHelpToggle, function(event) {
-    if (event.key !== 'Escape' || this.getAttribute('aria-expanded') !== 'true') return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    showBatchHelp(this, false);
-});
+for (const option of ['batch', 'scope']) {
+    const help = '#blai-deep-clean-' + option + '-help';
+    const toggle = help + '-toggle';
+    const showHelp = (button, visible) => {
+        $(button).attr('aria-expanded', String(visible));
+        $(help).prop('hidden', !visible);
+        if (!visible) $(button).removeAttr('data-blai-local-escape');
+    };
+    $(document).off('pointerenter', toggle).on('pointerenter', toggle, function(event) {
+        if (event.pointerType === 'mouse') showHelp(this, true);
+    });
+    $(document).off('pointerleave', toggle).on('pointerleave', toggle, function() {
+        if (this.getAttribute('data-blai-local-escape') === null) showHelp(this, false);
+    });
+    $(document).off('click', toggle).on('click', toggle, function() {
+        const pin = this.getAttribute('data-blai-local-escape') === null;
+        if (pin) {
+            this.focus({ preventScroll: true });
+            $(this).attr('data-blai-local-escape', '');
+        }
+        showHelp(this, pin);
+    });
+    $(document).off('focusout', toggle).on('focusout', toggle, function() {
+        showHelp(this, false);
+    });
+    $(document).off('keydown', toggle).on('keydown', toggle, function(event) {
+        if (event.key !== 'Escape' || this.getAttribute('aria-expanded') !== 'true') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showHelp(this, false);
+    });
+}
 
 $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-clean-option]', function() {
     const option = String($(this).attr('data-deep-clean-option') || '');
@@ -331,8 +344,7 @@ $(document).off('click', '[data-deep-clean-option-choice]').on('click', '[data-d
         String($(this).attr('data-deep-clean-option-value') || ''),
     );
     if (!selection) return;
-    renderDeepCleanSelection(selection);
-    $('[data-deep-clean-option-choice][aria-pressed="true"]').trigger('focus');
+    updateDeepCleanMessageScope(selection, getAppContext().extension_settings[extensionName].aiRewrite);
 });
 
 $(document).off('input', '[data-deep-clean-search]').on('input', '[data-deep-clean-search]', function() {

@@ -208,6 +208,8 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.doesNotMatch(source, /净化前文透视/u);
     assert.match(source, /深度清理规则集/u);
     assert.match(source, /单次 AI 请求规模.*稳定.*跟随 AI 配置.*单次条目/u);
+    assert.match(source, /聊天消息改写范围.*仅正文标签内.*整条消息/u);
+    assert.match(source, /返回调整范围/u);
     assert.match(source, /「对照」/u);
     assert.doesNotMatch(source, /快速选择|酒馆全部|deep-clean-quick/u);
     assert.doesNotMatch(source, /规则集覆盖|全部跟随 API/u);

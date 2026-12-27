@@ -1,5 +1,6 @@
 // Scan checkpoint and terminal screens present counts and receipts supplied by the lifecycle.
 import { deepCleanRuntimeState } from './state.js';
+import { deepCleanBodyTag } from './scan.js';
 import { getReasoningLimitHint } from '../diagnostics/fields.js';
 import {
     deepCleanApplyResourceTypeLabel, deepCleanSafeHtml, formatDeepCleanError,
@@ -22,8 +23,10 @@ export function renderDeepCleanScanResult(scanResult = {}) {
         ['World Book', '世界书'],
         ['Shujuku', 'Shujuku'],
     ];
-    const directProgramApply = deepCleanRuntimeState.deepCleanSelection?.run?.input?.processingMode === 'program'
-        && deepCleanRuntimeState.deepCleanSelection?.run?.input?.programApplyPolicy === 'direct';
+    const input = deepCleanRuntimeState.deepCleanSelection?.run?.input;
+    const directProgramApply = input?.processingMode === 'program' && input.programApplyPolicy === 'direct';
+    const missing = scanResult.missingBodyCount;
+    const tag = deepCleanBodyTag(input?.processingSemantics?.aiXmlScopeTag);
     setDeepCleanWorkspaceHeader(
         '深度清理 · 扫描结果',
         '扫描结果',
@@ -32,6 +35,11 @@ export function renderDeepCleanScanResult(scanResult = {}) {
     $('#blai-deep-clean-content').removeAttr('data-deep-clean-progress-key').html(`
         <section class="blai-deep-clean-result" aria-label="深度清理扫描结果">
             <header><h3>扫描完成</h3><p>仅显示本次扫描的规则命中情况，尚未处理或写入</p></header>
+            ${missing > 0 ? `
+                <div class="blai-deep-clean-scope-warning">
+                    <p role="status"><strong>${Number(missing)} 条聊天消息</strong>未找到完整且非空的 &lt;${deepCleanSafeHtml(tag)}&gt; 正文，将跳过 AI 改写。程序规则仍会生效</p>
+                    <button id="blai-deep-clean-adjust-scope" class="blai-deep-clean-secondary-action" type="button">返回调整范围</button>
+                </div>` : ''}
             <div class="blai-deep-clean-scan-metrics">
                 ${metrics.map(([label, value]) => `<div><span>${deepCleanSafeHtml(label)}</span><strong>${Number(value) || 0}</strong></div>`).join('')}
             </div>
