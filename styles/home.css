@@ -1163,7 +1163,7 @@
 }
 
 #blai-purifier-popup .blai-home-content .blai-preset-actions span {
-    display: none;
+    display: inline;
 }
 
 #blai-purifier-popup .blai-home-content button.blai-home-danger-action:not(:disabled):hover {
@@ -1817,3 +1817,48 @@
     align-items: center !important;
     justify-content: center !important;
 }}
+
+/* Keep the current draft, the saved ruleset and the built-in version distinct. */
+#blai-purifier-popup .blai-home-content [hidden],
+#blai-risk-confirm-modal [hidden] { display: none !important; }
+#blai-purifier-popup .blai-home-content .blai-preset-picker { flex-wrap: wrap; }
+#blai-purifier-popup .blai-home-content .blai-preset-actions { flex: 0 1 auto; gap: 4px; }
+#blai-purifier-popup .blai-home-save-note,
+#blai-purifier-popup .blai-home-prompt-note {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    border-top: 1px solid var(--blai-panel-line);
+    padding-top: 8px;
+    color: var(--text-secondary);
+    font-size: .92em;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+#blai-purifier-popup .blai-home-save-note b:empty,
+#blai-purifier-popup #blai-ai-prompt[hidden] + .blai-home-prompt-note { display: none; }
+#blai-purifier-popup .blai-home-prompt-note span { flex: 1 1 24em; }
+#blai-purifier-popup .blai-home-save-note small { flex-basis: 100%; font-size: inherit; }
+#blai-purifier-popup .blai-home-more { color: var(--text-secondary); padding: 6px; }
+#blai-purifier-popup .blai-home-content summary { cursor: pointer; }
+#blai-purifier-popup .blai-home-more[open] { flex: 1 0 100%; }
+#blai-purifier-popup .blai-home-more > div { display: flex; gap: 10px; flex-wrap: wrap; }
+#blai-purifier-popup .blai-home-save-note button {
+    border: none;
+    background: transparent;
+    color: var(--accent-color);
+    padding: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+#blai-import-choice-summary { white-space: pre-line; overflow-wrap: anywhere; }
+#blai-risk-confirm-modal .blai-modal-actions { flex-wrap: wrap; }
+#blai-risk-confirm-modal #blai-risk-confirm-discard { color: var(--status-danger); }
+@container blai-home (max-width: 39em) {
+    #blai-purifier-popup .blai-home-content .blai-preset-actions { width: 100%; justify-content: space-between; }
+    #blai-purifier-popup .blai-home-content .blai-preset-picker select { max-width: none; }
+    #blai-purifier-popup .blai-home-prompt #blai-home-prompt-state { display: inline; }
+}

@@ -36,20 +36,34 @@
                                 <button id="blai-close-legacy-plugin" type="button" class="blai-legacy-warning-action">关闭旧插件</button>
                             </div>
                             <section class="blai-home-section blai-preset-bar blai-home-dataset-row" aria-label="当前规则集">
-                                <h2><label for="blai-preset-select">规则集</label></h2>
+                                <h2><label for="blai-preset-select">规则集</label> <span id="blai-home-preset-help-slot"></span></h2>
                                 <div class="blai-preset-picker">
                                     <select id="blai-preset-select" class="blai-home-preset-select" aria-label="当前规则集" aria-describedby="blai-preset-save-state"></select>
                                     <div class="blai-preset-actions" aria-label="规则集操作">
                                         <button type="button" id="blai-preset-new" title="新建规则集" aria-label="新建规则集"><i class="fas fa-plus" aria-hidden="true"></i><span>新建</span></button>
-                                        <button type="button" id="blai-preset-rename" title="重命名规则集" aria-label="重命名规则集"><i class="fas fa-pen" aria-hidden="true"></i><span>重命名</span></button>
+                                        <button type="button" id="blai-preset-copy" title="复制当前规则和提示词为新规则集"><i class="fas fa-copy" aria-hidden="true"></i><span>另存为</span></button>
                                         <button type="button" id="blai-preset-import" title="导入规则集" aria-label="导入规则集"><i class="fas fa-file-import" aria-hidden="true"></i><span>导入</span></button>
                                         <button type="button" id="blai-preset-export" title="导出规则集" aria-label="导出规则集"><i class="fas fa-file-export" aria-hidden="true"></i><span>导出</span></button>
-                                        <button type="button" class="blai-home-danger-action" id="blai-preset-delete" title="删除规则集" aria-label="删除规则集"><i class="fas fa-trash" aria-hidden="true"></i><span>删除</span></button>
+                                        <details class="blai-home-more">
+                                            <summary>更多</summary>
+                                            <div>
+                                            <button type="button" id="blai-preset-rename" title="重命名规则集" aria-label="重命名规则集"><i class="fas fa-pen" aria-hidden="true"></i><span>重命名</span></button>
+                                                <button type="button" data-page-target="tools">绑定设置</button>
+                                            <button type="button" class="blai-home-danger-action" id="blai-preset-delete" title="删除规则集" aria-label="删除规则集"><i class="fas fa-trash" aria-hidden="true"></i><span>删除</span></button>
+                                            </div>
+                                        </details>
                                     </div>
                                 </div>
                                 <div class="blai-preset-save">
                                     <span id="blai-preset-save-state" class="blai-home-preset-save-state" role="status" aria-live="polite"></span>
-                                    <button type="button" id="blai-preset-save" title="保存当前规则集"><i class="fas fa-floppy-disk" aria-hidden="true"></i>保存规则集</button>
+                                    <button type="button" id="blai-preset-save" title="保存当前规则集">更新规则集</button>
+                                </div>
+                                <div class="blai-home-save-note">
+                                    <b id="blai-preset-origin"></b>
+                                    <span>修改立即生效，保存后切换规则集可保留修改</span>
+                                    <details id="blai-rule-changes" hidden><summary>查看修改项</summary><span id="blai-rule-changed-fields"></span></details>
+                                    <button type="button" id="blai-preset-revert" hidden>放弃修改</button>
+                                    <small id="blai-home-preset-help" hidden>规则集保存规则和改写提示词。另存为会复制当前修改，不改变原规则集与绑定。导出包含当前修改和提示词，不含 API 配置或净化范围，分享前请核对私人内容</small>
                                 </div>
                             </section>
 
@@ -57,19 +71,25 @@
                                 <summary id="blai-builtin-summary">查看默认规则更新</summary>
                                 <p>本版减少了台词、称呼和身体反应的重复命中，补充了真实动作、专业用语和明确意愿的保留条件</p>
                                 <div id="blai-builtin-actions" hidden>
-                                    <button type="button" class="blai-home-toolbar-button" id="blai-builtin-backup-update">另存当前配置并更新</button>
-                                    <button type="button" class="blai-home-toolbar-button" id="blai-builtin-restore">恢复推荐配置</button>
+                                    <p>恢复会覆盖当前规则和改写提示词，保留 API 配置和绑定关系</p>
+                                    <button type="button" class="blai-home-toolbar-button" id="blai-builtin-backup-update">备份并恢复推荐规则</button>
+                                    <button type="button" class="blai-home-toolbar-button" id="blai-builtin-restore">直接恢复推荐规则</button>
                                 </div>
                             </details>
 
                             <section class="blai-home-section blai-home-prompt" aria-labelledby="blai-ai-prompt-title">
                                 <header>
-                                    <h2 id="blai-ai-prompt-title">规则集提示词</h2>
-                                    <small>应用于当前规则集的所有 AI 改写</small>
+                                    <h2 id="blai-ai-prompt-title">AI 改写提示词</h2>
+                                    <small id="blai-home-prompt-state"></small>
                                     <button type="button" id="blai-ai-prompt-expand" aria-label="全屏编辑规则集提示词"><i class="fas fa-expand" aria-hidden="true"></i>全屏编辑</button>
-                                    <button type="button" id="blai-ai-prompt-toggle" aria-controls="blai-ai-prompt" aria-expanded="true" aria-label="收起提示词" title="收起提示词"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+                                    <button type="button" id="blai-ai-prompt-toggle" aria-controls="blai-ai-prompt" aria-expanded="false" aria-label="展开提示词" title="展开提示词"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
                                 </header>
-                                <textarea id="blai-ai-prompt" rows="3" aria-labelledby="blai-ai-prompt-title"></textarea>
+                                <textarea id="blai-ai-prompt" rows="3" aria-labelledby="blai-ai-prompt-title" hidden></textarea>
+                                <div class="blai-home-prompt-note">
+                                    <span>统一当前规则集的改写要求，单条规则可追加要求。程序替换不使用提示词，清空后沿用默认提示词</span>
+                                    <button type="button" id="blai-prompt-default-view">查看默认</button>
+                                    <button type="button" id="blai-prompt-default-reset">恢复默认</button>
+                                </div>
                             </section>
 
                             <div class="blai-home-sticky-controls">
@@ -837,6 +857,7 @@
                 <p id="blai-risk-confirm-text"></p>
                 <div class="blai-modal-actions">
                     <button id="blai-risk-confirm-cancel" type="button" class="blai-secondary-btn">取消</button>
+                    <button id="blai-risk-confirm-discard" type="button" class="blai-secondary-btn" hidden>放弃并切换</button>
                     <button id="blai-risk-confirm-ok" type="button" class="blai-primary-btn">确定</button>
                 </div>
             </div>
@@ -857,8 +878,8 @@
             <div class="blai-modal-card blai-ai-prompt-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-prompt-modal-title">
                 <div class="blai-ai-prompt-modal-head">
                     <div class="blai-ai-prompt-modal-title">
-                        <h3 id="blai-ai-prompt-modal-title"><i class="fas fa-pen-to-square"></i> 规则集提示词</h3>
-                        <p>用于当前规则集中的所有 AI 改写。单条规则可追加专用要求</p>
+                        <h3 id="blai-ai-prompt-modal-title"><i class="fas fa-pen-to-square"></i> AI 改写提示词</h3>
+                        <p>应用后立即生效，更新规则集后保留修改</p>
                     </div>
                     <button id="blai-ai-prompt-modal-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭规则集提示词编辑器">
                         <i class="fas fa-times"></i>
@@ -867,7 +888,7 @@
                 <textarea id="blai-ai-prompt-expanded" class="blai-textarea blai-ai-prompt-expanded" aria-label="全屏编辑规则集提示词"></textarea>
                 <div class="blai-modal-actions blai-ai-prompt-modal-actions">
                     <button id="blai-ai-prompt-modal-cancel" type="button" class="blai-secondary-btn">关闭</button>
-                    <button id="blai-ai-prompt-modal-apply" type="button" class="blai-primary-btn"><i class="fas fa-check"></i> 应用</button>
+                    <button id="blai-ai-prompt-modal-apply" type="button" class="blai-primary-btn"><i class="fas fa-check"></i> 应用修改</button>
                 </div>
             </div>
         </div>
@@ -900,15 +921,15 @@
                 <div class="blai-import-choice-actions">
                     <button id="blai-import-only" type="button" class="blai-secondary-btn blai-import-choice-btn">
                         <i class="fas fa-box-archive"></i>
-                        <span>只导入为新规则集</span>
+                        <span>导入并保留当前配置</span>
                     </button>
                     <button id="blai-import-switch" type="button" class="blai-primary-btn blai-import-choice-btn">
                         <i class="fas fa-right-left"></i>
-                        <span>导入并切换使用</span>
+                        <span>导入并立即使用</span>
                     </button>
                     <button id="blai-import-preview" type="button" class="blai-secondary-btn blai-import-choice-btn">
                         <i class="fas fa-eye"></i>
-                        <span>仅临时预览</span>
+                        <span>临时使用</span>
                     </button>
                 </div>
             </div>

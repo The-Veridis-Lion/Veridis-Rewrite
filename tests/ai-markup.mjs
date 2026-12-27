@@ -15,7 +15,7 @@ test('generation controls appear once and no longer offer rule-level overrides',
     assert.doesNotMatch(markup, /规则集覆盖|全部跟随 API|-override"|规则集请求设置/u);
     tagById('blai-ai-sampling-preview', aiPage);
     const rules = page('overview');
-    assert.match(rules, /规则集提示词/u);
+    assert.match(rules, /AI 改写提示词/u);
     tagById('blai-ai-prompt', rules);
 });
 
@@ -56,7 +56,7 @@ test('API presets have one toolbar above the AI columns with a named save action
 });
 
 test('ruleset instructions start open with a compact editor and an independent fullscreen action', () => {
-    assertControl('blai-ai-prompt-toggle', 'button', { 'aria-controls': 'blai-ai-prompt', 'aria-expanded': 'true' });
+    assertControl('blai-ai-prompt-toggle', 'button', { 'aria-controls': 'blai-ai-prompt', 'aria-expanded': 'false' });
     assertControl('blai-ai-prompt', 'textarea', { rows: '3', 'aria-labelledby': 'blai-ai-prompt-title' });
     assert.match(contents(tagById('blai-ai-prompt-expand')), /全屏编辑/u);
 });

@@ -51,7 +51,7 @@ test('desktop and mobile share compact titles and a single save action inside Ru
     }
     const overview = page('overview');
     tagById('blai-preset-save', overview);
-    assert.match(overview, /blai-preset-bar[\s\S]*id="blai-preset-save-state"[\s\S]*id="blai-preset-save"[^>]*>.*保存规则集<\/button>/u);
+    assert.match(overview, /blai-preset-bar[\s\S]*id="blai-preset-save-state"[\s\S]*id="blai-preset-save"[^>]*>.*更新规则集<\/button>/u);
     assert.doesNotMatch(markup, /blai-responsive-description/u);
     const tour = readFileSync(new URL('../src/ui/tour.js', import.meta.url), 'utf8');
     assert.doesNotMatch(tour, /首页|工具页/u);
@@ -66,8 +66,8 @@ test('the rules toolbar labels enabled counts separately from AI readiness and l
 test('local rule updates have a collapsed summary and two explicit actions', () => {
     const details = markup.match(/<details id="blai-builtin-update"[^>]*hidden>[\s\S]*?<\/details>/u)?.[0];
     assert.match(details, /<summary id="blai-builtin-summary">/u);
-    assert.match(details, /id="blai-builtin-backup-update">另存当前配置并更新/u);
-    assert.match(details, /id="blai-builtin-restore">恢复推荐配置/u);
+    assert.match(details, /id="blai-builtin-backup-update">备份并恢复推荐规则/u);
+    assert.match(details, /id="blai-builtin-restore">直接恢复推荐规则/u);
 });
 
 const modals = [

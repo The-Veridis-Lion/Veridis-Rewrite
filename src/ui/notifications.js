@@ -62,6 +62,7 @@ function presentConfirmation() {
     const current = confirmations[0];
     const unbind = () => {
         $('#blai-risk-confirm-cancel, #blai-risk-confirm-ok').off('.blaiRiskConfirm');
+        if (current.discardLabel) $('#blai-risk-confirm-discard').off('.blaiRiskConfirm').prop('hidden', true);
         if (current.cancelLabel) $('#blai-risk-confirm-cancel').text('取消');
         if (current.confirmLabel) $('#blai-risk-confirm-ok').text('确定');
     };
@@ -75,6 +76,8 @@ function presentConfirmation() {
     };
 
     $('#blai-risk-confirm-text').text(String(current.message || ''));
+    if (current.discardLabel) $('#blai-risk-confirm-discard').prop('hidden', false)
+        .text(current.discardLabel).on('click.blaiRiskConfirm', () => finish('discard'));
     if (current.cancelLabel) $('#blai-risk-confirm-cancel').text(current.cancelLabel);
     if (current.confirmLabel) $('#blai-risk-confirm-ok').text(current.confirmLabel);
     $('#blai-risk-confirm-cancel').on('click.blaiRiskConfirm', () => finish(false));
@@ -91,9 +94,9 @@ function presentConfirmation() {
     });
 }
 
-export function showRiskConfirmModal(message, { cancelLabel, confirmLabel } = {}) {
+export function showRiskConfirmModal(message, { cancelLabel, confirmLabel, discardLabel } = {}) {
     return new Promise((resolve) => {
-        confirmations.push({ message, cancelLabel, confirmLabel, resolve });
+        confirmations.push({ message, cancelLabel, confirmLabel, discardLabel, resolve });
         if (confirmations.length === 1) presentConfirmation();
     });
 }

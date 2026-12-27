@@ -6,7 +6,8 @@ import { getAppContext } from '../host/appContext.js';
 import { renderDailySettings, hideScopeInspection } from '../scope/view.js';
 import { bindInlineHelpSlots } from '../ui/inlineHelp.js';
 import { parseScopeTagInput } from '../scope/model.js';
-import { confirmAction, showToast } from '../ui/notifications.js';
+import { buildBuiltinPresetPrompt, isBuiltinPreset } from '../presets/builtin.js';
+import { confirmAction, showRiskInfoModal, showToast } from '../ui/notifications.js';
 import { closeModal, openModal } from '../ui/modal.js';
 import { injectDiffButtons } from '../diff/view.js';
 import { syncPresetPromptUI, syncPresetSaveStateUI } from '../presets/view.js';
@@ -218,6 +219,16 @@ export function bindAiSettingsEvents() {
         $('#blai-ai-prompt').prop('hidden', !expanded);
         $('#blai-ai-prompt-toggle').attr('aria-expanded', String(expanded)).attr('aria-label', label).attr('title', label);
     };
+    const defaultPrompt = () => isBuiltinPreset(settings.activePreset) ? buildBuiltinPresetPrompt() : defaultAiRewriteSettings.promptTemplate;
+    $(document).off('click', '#blai-prompt-default-view').on('click', '#blai-prompt-default-view', () => showRiskInfoModal(defaultPrompt()));
+    $(document).off('click', '#blai-prompt-default-reset').on('click', '#blai-prompt-default-reset', async () => {
+        const { activePreset, aiRewrite } = settings;
+        const before = aiRewrite.promptTemplate;
+        if (!await confirmAction('恢复当前规则集的默认改写提示词？现有提示词将被替换')) return;
+        if (settings.activePreset !== activePreset || aiRewrite !== settings.aiRewrite || before !== aiRewrite.promptTemplate) return;
+        $('#blai-ai-prompt').val(defaultPrompt());
+        updateAiRewriteSetting('promptTemplate', defaultPrompt());
+    });
     const openAiPromptEditor = () => {
         const aiSettings = settings.aiRewrite;
         $('#blai-ai-prompt-expanded').val(aiSettings.promptTemplate || defaultAiRewriteSettings.promptTemplate);

@@ -53,7 +53,7 @@ export function applyPresetByName(name, options = {}) {
     if (!options.skipRender) refreshPresetUI();
 }
 
-function hasTemporaryDraft(settings) {
+export function hasTemporaryDraft(settings) {
     if (settings.rules?.length) return true;
     const prompt = settings.aiRewrite?.promptTemplate;
     return Boolean(prompt) && prompt !== defaultAiRewriteSettings.promptTemplate && !isKnownBuiltInAiRewritePrompt(prompt);

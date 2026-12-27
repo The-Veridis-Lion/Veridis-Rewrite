@@ -118,3 +118,17 @@ export function normalizeImportedRulesPayload(payload) {
 
     throw new Error('未识别的预设格式');
 }
+
+// Compare group identities separately from order. Duplicate names are valid.
+export function describeRuleChanges(rules, saved) {
+    const previous = getPresetRules(saved);
+    const names = list => list.map(rule => rule?.name);
+    const switches = list => list.map(rule => [rule?.enabled !== false, ...(rule?.subRules || []).map(sub => sub.enabled !== false)]);
+    const content = list => list.map(rule => JSON.stringify(rule, (key, value) => key === 'enabled' ? undefined : value));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const changes = [];
+    if (!same(names(rules), names(previous)) && same(names(rules).sort(), names(previous).sort())) changes.push('规则组顺序');
+    if (!same(content(rules).sort(), content(previous).sort())) changes.push('规则内容');
+    if (!changes.length || (same(names(rules), names(previous)) && !same(switches(rules), switches(previous)))) changes.push('规则开关');
+    return changes;
+}

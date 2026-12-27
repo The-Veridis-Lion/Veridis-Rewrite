@@ -9,7 +9,7 @@ import { getCurrentCharacterContext, getCurrentChatCompletionPresetName } from '
 import { getPresetBindingInspection, getPresetBindingResolution, getPresetBindingUsage } from './bindings.js';
 import { buildBuiltinPresetPrompt, builtinRulesVersion, isBuiltinPreset } from './builtin.js';
 import { builtinDefaultRules } from './builtinRules.js';
-import { hasPresetAiRewriteChanges, hasPresetRuleChanges } from './model.js';
+import { describeRuleChanges, hasPresetAiRewriteChanges, hasPresetRuleChanges } from './model.js';
 import { safeHtml } from '../ui/html.js';
 
 export function syncPresetPromptUI(settings) {
@@ -47,6 +47,9 @@ export function refreshCharacterBindingUI() {
     const activeUsage = getPresetBindingUsage(activePreset);
 
     const isDefaultActive = !!(activePreset && settings.defaultPreset === activePreset);
+    $('#blai-preset-origin').text([isBuiltinPreset(activePreset) && '内置', isDefaultActive && '全局默认',
+        activePreset && currentBound === activePreset && '当前角色绑定',
+        activePreset && currentChatBound === activePreset && '对话补全预设绑定'].filter(Boolean).join(' · '));
     syncBindingButton($defaultBtn, isDefaultActive, !activePreset,
         activePreset ? (isDefaultActive ? `已设为全局默认：${activePreset}（点击取消）` : `将当前规则集设为全局默认：${activePreset}`) : '请先选择一个规则集');
 
@@ -122,9 +125,9 @@ function syncBuiltinUpdateUI(settings, hasUnsavedChanges) {
     }
     const recommended = !hasUnsavedChanges && presetsRuntimeState.ruleComparison.factoryRules
         && settings.aiRewrite?.promptTemplate === buildBuiltinPresetPrompt();
-    const label = recommended ? '已使用推荐配置'
-        : settings.builtinRulesVersion === builtinRulesVersion ? '当前配置已调整' : '有推荐配置可用';
-    $('#blai-builtin-summary').text(`${label} · 默认规则 v${builtinRulesVersion}`);
+    const label = recommended ? '正在使用内置推荐规则'
+        : settings.builtinRulesVersion === builtinRulesVersion ? '已修改内置推荐规则' : '有新版推荐规则可用';
+    $('#blai-builtin-summary').text(`${label} v${builtinRulesVersion}`);
     $('#blai-builtin-actions').prop('hidden', recommended);
 }
 
@@ -141,15 +144,27 @@ export function syncPresetSaveStateUI({ aiOnly = false } = {}) {
             factoryRules: isBuiltinPreset(activePreset) && !hasPresetRuleChanges(rules, { rules: builtinDefaultRules }),
         };
     }
-    const hasUnsavedChanges = !!activePreset
-        && (presetsRuntimeState.ruleComparison.changed || hasPresetAiRewriteChanges(aiRewrite, saved));
+    const comparison = presetsRuntimeState.ruleComparison;
+    const changes = comparison.changed ? [...(comparison.fields ??= describeRuleChanges(rules, saved))] : [];
+    if (activePreset && hasPresetAiRewriteChanges(aiRewrite, saved)) changes.push('AI 改写提示词');
+    const hasUnsavedChanges = changes.length > 0;
+    const $summary = $('#blai-rule-changes');
+    if ($summary.length) {
+        $summary.prop('hidden', !hasUnsavedChanges);
+        $('#blai-rule-changed-fields').text(changes.join('、'));
+        $('#blai-preset-revert').prop('hidden', !hasUnsavedChanges);
+        $('#blai-preset-copy').prop('hidden', !activePreset);
+        const prompt = aiRewrite?.promptTemplate || defaultAiRewriteSettings.promptTemplate;
+        const standard = prompt === defaultAiRewriteSettings.promptTemplate || prompt === buildBuiltinPresetPrompt();
+        $('#blai-home-prompt-state').text(standard ? '使用内置提示词' : '已自定义');
+    }
     syncBuiltinUpdateUI(settings, hasUnsavedChanges);
     const state = !activePreset ? 'temporary' : hasUnsavedChanges ? 'dirty' : 'saved';
-    const actionLabel = !activePreset ? '另存为规则集' : hasUnsavedChanges ? '保存当前规则集（有未保存改动）' : '保存当前规则集';
+    const actionLabel = !activePreset ? '另存为规则集' : hasUnsavedChanges ? '更新规则集（有未保存改动）' : '更新规则集';
     $('#blai-preset-save-state')
         .attr('data-state', state)
-        .text({ temporary: '临时规则', dirty: '未保存', saved: '已保存' }[state]);
-    $('#blai-preset-save')
+        .text({ temporary: '未关联规则集', dirty: '规则集有修改', saved: '与规则集一致' }[state]);
+    $('#blai-preset-save').text(activePreset ? '更新规则集' : '保存为规则集')
         .attr('title', hasUnsavedChanges
             ? '当前规则集有未保存的规则或提示词改动；点击保存'
             : actionLabel)
@@ -175,8 +190,8 @@ export function updateToolbarUI() {
     const builtinActive = isBuiltinPreset(settings.activePreset);
     const builtinActionTitle = builtinActive ? '内置规则集不能删除或重命名' : '';
     $('#blai-preset-delete, #blai-preset-rename')
-        .prop('disabled', builtinActive)
-        .attr('aria-disabled', String(builtinActive));
+        .prop('disabled', builtinActive || !settings.activePreset)
+        .attr('aria-disabled', String(builtinActive || !settings.activePreset));
     $('#blai-preset-delete').attr('title', builtinActionTitle || '删除规则集');
     $('#blai-preset-rename').attr('title', builtinActionTitle || '重命名规则集');
 
