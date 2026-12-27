@@ -32,6 +32,20 @@ test('user cancellation is single-shot while programmatic close preserves onClos
     assert.equal(legacyCloseCallbacks, 0);
 });
 
+test('batch confirmation labels stay with their own dialog and Escape continues review', async t => {
+    const fixture = installFixture(t);
+    const batch = showRiskConfirmModal('未查看', { cancelLabel: '继续审核', confirmLabel: '确认保存' });
+    const next = confirmAction('next');
+    assert.equal($('#blai-risk-confirm-cancel').text(), '继续审核');
+    assert.equal($('#blai-risk-confirm-ok').text(), '确认保存');
+    fixture.escape();
+    assert.equal(await batch, false);
+    assert.equal($('#blai-risk-confirm-cancel').text(), '取消');
+    assert.equal($('#blai-risk-confirm-ok').text(), '确定');
+    getElement('blai-risk-confirm-cancel').click();
+    assert.equal(await next, false);
+});
+
 test('each shared confirmation needs a separate answer in request order', async t => {
     const fixture = installFixture(t);
     const answers = [];
