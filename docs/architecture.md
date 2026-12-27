@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 规则语法/替换 | `rules/engine.js`、`regex.js`、`model.js`、`events.js` | C-12～C-13，P-13、P-18 | `rules-input`、`diff-related-rules` |
 | 规则卡片、批量操作、编辑与搜索 | `rules/state.js`、`view.js`、`batch.js`、`editorView.js`、`events.js`、`search.js`、`styles/home.css`，最近回复检查见 `aiRewrite/targets.js` | C-12、C-13、C-19，P-24 | `rules-editor`、`rules-batch`、`rules-search`、`rules-focus`、`rules-input`、`preset-save-state`、`diff-related-rules` |
-| 范围标签/正文保护 | `scope/model.js`、`rules/engine.js`、`aiRewrite/matching.js`、`commentProtection.js`、`aiRewrite/planning.js`、`deepClean/aiPlanning.js`、`scope/events.js`、`scope/view.js`、`dom/protection.js`、`ui/personaProtection.js` | [缺测区](testing.md#已知缺测区) | `scope-tags`、`rules-input`、`rewrite-targets`、`deep-clean-planning`、`diff-button-live` |
+| 范围标签/正文保护 | `scope/model.js`、`scope/inspection.js`、`rules/engine.js`、`aiRewrite/matching.js`、`commentProtection.js`、`aiRewrite/planning.js`、`deepClean/aiPlanning.js`、`scope/events.js`、`scope/view.js`、`dom/protection.js`、`ui/personaProtection.js` | P-29、[缺测区](testing.md#已知缺测区) | `scope-tags`、`scope-inspection`、`rules-input`、`rewrite-targets`、`deep-clean-planning`、`diff-button-live` |
 | 句子切分/AI 目标 | `text/sentences.js`、`aiRewrite/matching.js` | C-05；P-14 | `text-sentences`、`manual-rebase`、`rewrite-targets`、`boundary-*` |
 | AI Prompt/响应协议 | `aiRewrite/planning.js`、`response.js`、`requestOptions.js`，默认全局提示词在 `settings/defaults.js`，默认规则集附加约束在 `presets/builtinPrompt.js` | C-14、C-26 | `request-options`、`boundary-writeback`、`privacy`、`ai-prompt`、`builtin-preset`、`deep-clean-planning`、`deep-clean-execution` |
 | 宿主识别、生成与模型列表 | `integrations/luker.js`、`tavernHelper.js`、`aiRewrite/generation.js`、`isolatedRequest.js`、`nativeResponse.js`、`modelList.js` | [硬边界](#硬边界) 6，C-25、C-28，P-21、P-23 | `luker-host`、`ai-model-list`、`tavern-helper-boundary`、`streaming`、`ai-transport`、`sillytavern-lifecycle` |
@@ -103,9 +103,10 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/rules/search.js` | 搜索、结果菜单与搜索状态，选中结果后交回编辑入口 | `bindRuleSearchEvents`、`openRuleSearchModal`、`closeRuleSearchModal` |
 | `src/text/sentences.js` | AI 与 Diff 共用的句子切分。显示分块另见 `diff/sentenceBlocks.js` | `splitTextRangeIntoSentences` |
 | `src/text/variableUpdates.js` | `<UpdateVariable>` 范围收集与剔除 | `collectVariableUpdateRanges`、`omitVariableUpdates` |
-| `src/scope/events.js` | 标签与分组编辑、保存和模式切换，校验失败保留草稿 | `bindScopeEvents`、`persistScopeTags`、`persistGroups` |
-| `src/scope/view.js` | 渲染标签与分组，管理编辑器打开和重置 | `renderScopeTagsModal`、`openScopeTagEditor`、`resetScopeTagEditor`、`closeScopeTagsModal` |
-| `src/scope/model.js` | Program 与 AI 共用标签边界。按名称由内向外配对，保留标记，孤立标记不影响后文。含内置标签与 COT/MVU 判定 | `parseScopeTagInput`、`mergeScopeTagsWithBuiltins`、`resolveScopeRanges` |
+| `src/scope/events.js` | 标签与分组编辑、保存、手动恢复内置项。模式切换与删除复核确认对象，合并项一并校验后保存 | `bindScopeEvents`、`persistScopeTags`、`persistGroups` |
+| `src/scope/view.js` | 渲染标签、分组和只读检查报告，管理编辑器打开和重置 | `showScopeInspection`、`renderScopeTagsModal`、`openScopeTagEditor`、`resetScopeTagEditor`、`closeScopeTagsModal` |
+| `src/scope/model.js` | Program 与 AI 共用标签边界。按名称由内向外配对，保留标记，孤立标记不影响后文。含内置标签与 COT/MVU 判定 | `getScopeTagRows`、`parseScopeTagInput`、`mergeScopeTagsWithBuiltins`、`resolveScopeRanges` |
+| `src/scope/inspection.js` | 只检查当前分支的最近助手回复，复用程序计数、AI 正文分段、可编辑区和规则匹配，返回标签与命中摘要。不得执行替换、抽取候选、返回正文、写入或请求模型 | `inspectLatestScope`、`getScopeConflict` |
 
 ### AI 改写
 
@@ -227,7 +228,7 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/ui/tour.js` | 主窗口与深度清理导览，独立处理 Esc、Tab 并恢复焦点，预览不启动处理 | `offerMainTourFirstUse`、`offerDeepCleanTourFirstUse`、`bindTourEvents`、`closeGuidedTour` |
 | `src/ui/theme.js` | 主界面、弹层与通知共用主题入口（C-23） | `applyThemeMode`、`bindThemeEvents` |
 | `src/ui/html.js`、`motion.js`、`fontScale.js` | HTML 转义、减少动效、双字号 | `safeHtml`、`prefersReducedMotion`、`normalizeUiFontScale` |
-| `src/ui/inlineHelp.js` | 设置、深度清理和诊断中心共用的问号按钮、悬浮预览、点按固定和局部 Esc | `renderInlineHelpButton`、`bindInlineHelp` |
+| `src/ui/inlineHelp.js` | 设置、净化、深度清理和诊断中心共用的问号按钮、悬浮预览、点按固定和局部 Esc | `renderInlineHelpButton`、`bindInlineHelp`、`bindInlineHelpSlots` |
 | `src/ui/tools.js` | 设置页问号接线、AI 配置和 Shujuku 接口就绪提示、旧版维护可见性。仅投影视图，不请求模型、探查脚本或读写数据库 | `bindToolsHelp`、`refreshToolsAvailability` |
 | `src/ui/personaProtection.js` | 同步宿主人设抽屉与插件内的人设保护开关 | `syncPersonaDescriptionProtectionControl` |
 | `src/diagnostics/deepCleanView.js` | 深度清理记录按结束时间倒序展示，分列 AI 处理和保存回执，按原存储位置关联安全 JSON | `deepCleanPanel` |
