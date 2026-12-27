@@ -7,6 +7,7 @@ import { getMessageDiffMeta, isMessageDiffReverted, pruneChatDiffMetadata, setMe
 import { initAppContext } from '../src/host/appContext.js';
 import { presetsRuntimeState } from '../src/presets/state.js';
 import { bindToolsHelp, refreshToolsAvailability } from '../src/ui/tools.js';
+import { bindScopeHelp } from '../src/scope/view.js';
 import { installViewFixture } from './helpers/deep-clean-view.mjs';
 import { installDocumentStub, installFakeHost, installHostEvents } from './helpers/host.mjs';
 import { installGlobals } from './helpers/globals.mjs';
@@ -235,10 +236,33 @@ test('changing retention needs no consent for a larger limit, protection alone o
     assert.equal(isMessageDiffReverted(first), true);
 });
 
-test('tools help uses the shared mouse, touch and local Escape behavior without changing settings', t => {
+test('purification protection hints follow each switch independently', t => {
+    const { fire, settings } = bindControls(t);
+    const persona = {};
+    document.getElementById = id => id === 'blai-clean-persona-hint' ? persona : null;
+    const comments = $('#blai-ai-protect-comments');
+    for (const enabled of [true, false]) {
+        settings.skipUserMessages = settings.protectPersonaDescription = !enabled;
+        fire('click', '#blai-skip-user-toggle');
+        assert.equal(settings.protectPersonaDescription, !enabled);
+        assert.match($('#blai-clean-user-hint').text(), enabled ? /跳过用户消息/u : /可处理用户消息/u);
+        fire('click', '.blai-persona-description-protect-toggle');
+        assert.match(persona.textContent, enabled ? /跳过所有用户人设/u : /选择用户人设/u);
+        comments.prop = () => enabled;
+        fire('change', '#blai-ai-protect-comments');
+        assert.equal(settings.aiRewrite.protectXmlComments, enabled);
+        assert.match($('#blai-clean-comments-hint').text(), enabled ? /跳过注释/u : /可能处理注释/u);
+    }
+});
+
+test('settings and purification share mouse, touch and local Escape help without changing settings', t => {
     const { register, handlers } = installViewFixture(t);
     const names = ['save', 'binding', 'composer', 'retention', 'shujuku', 'legacy'];
-    const slots = names.map(name => register('#blai-tools-' + name + '-help-slot', 'span'));
+    const clean = ['save', 'mode', 'tags', 'user', 'persona', 'comments', 'deep'];
+    const slots = [...names.map(name => register('#blai-tools-' + name + '-help-slot', 'span')),
+        ...clean.map(name => register('#blai-clean-' + name + '-help-slot', 'span'))];
+    bindScopeHelp();
+    bindScopeHelp();
     bindToolsHelp();
     bindToolsHelp();
     for (const slot of slots) {

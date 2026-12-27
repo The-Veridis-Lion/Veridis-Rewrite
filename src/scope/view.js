@@ -4,11 +4,20 @@ import { getAppContext } from '../host/appContext.js';
 import { showResponsivePage } from '../ui/shell.js';
 import { closeModal, openModal } from '../ui/modal.js';
 import { safeHtml } from '../ui/html.js';
+import { bindInlineHelpSlots } from '../ui/inlineHelp.js';
+import { getAiXmlScopeTag } from '../aiRewrite/matching.js';
+import { getScopeConflict, inspectLatestScope } from './inspection.js';
 import {
-    COT_SCOPE_TAG_EXAMPLES, DEFAULT_SCOPE_TAG_GROUP_ID, DEFAULT_SCOPE_TAG_GROUP_NAME,
-    formatScopeTagInput, isCotScopeTagEntry, mergeScopeTagsWithBuiltins,
+    DEFAULT_SCOPE_TAG_GROUP_ID, DEFAULT_SCOPE_TAG_GROUP_NAME, getMissingBuiltinKeys, getScopeTagRows, mergeScopeTagsWithBuiltins,
     normalizeScopeTagCollapsedGroupList, normalizeScopeTagGroupList,
 } from './model.js';
+
+export function bindScopeHelp() {
+    bindInlineHelpSlots('blai-clean-', [
+        ['save', '自动保存'], ['mode', '标签净化范围'], ['tags', '添加和管理标签'],
+        ['user', '用户输入与发言'], ['persona', '用户人设'], ['comments', 'AI 注释保护'], ['deep', '深度清理'],
+    ]);
+}
 
 function getScopeTagGroupsForSettings(settings = {}) {
     return normalizeScopeTagGroupList(settings?.scopeTagGroups);
@@ -29,10 +38,9 @@ function buildScopeTagChipHtml(scopeTag, editId) {
     const activeClass = scopeTag.id === editId ? 'is-active' : '';
     const disabledClass = isEnabled ? '' : 'is-disabled';
     const labelText = String(scopeTag.label || '').trim();
-    const examples = isCotScopeTagEntry(scopeTag)
-        ? COT_SCOPE_TAG_EXAMPLES
-        : [`${scopeTag.startTag}…${scopeTag.endTag}`];
-    const primaryText = labelText || '标签范围';
+    const examples = scopeTag.members.map(tag =>
+        tag.startTag + '…' + tag.endTag + (scopeTag.partial ? (tag.enabled ? '（已启用）' : '（已停用）') : ''));
+    const primaryText = labelText || scopeTag.startTag;
     const chipTitle = `${primaryText} · ${examples.join(' 或 ')}`;
     return `
         <div class="blai-clean-tag-item ${activeClass} ${disabledClass}" data-id="${safeHtml(scopeTag.id)}">
@@ -41,7 +49,12 @@ function buildScopeTagChipHtml(scopeTag, editId) {
                 <span class="blai-switch-track" aria-hidden="true"><span></span></span>
             </label>
             <button type="button" class="blai-clean-tag-copy" data-id="${safeHtml(scopeTag.id)}" title="${safeHtml(chipTitle)}">
-                <span class="blai-clean-tag-title">${safeHtml(primaryText)}</span>
+                <span class="blai-clean-tag-heading">
+                    <span class="blai-clean-tag-title">${safeHtml(primaryText)}</span>
+                    ${scopeTag.builtin ? '<small class="blai-clean-badge">内置</small>' : ''}
+                    ${scopeTag.members.length > 1 ? '<small class="blai-clean-badge">包含 2 种标签</small>' : ''}
+                    ${scopeTag.partial ? '<small class="blai-clean-badge">部分启用</small>' : ''}
+                </span>
                 <code class="blai-clean-tag-code">${examples.map(text => `<span>${safeHtml(text)}</span>`).join(' 或 ')}</code>
             </button>
             <div class="blai-clean-tag-actions">
@@ -52,15 +65,42 @@ function buildScopeTagChipHtml(scopeTag, editId) {
     `;
 }
 
-function scopeModeHint(insideOnly, hasEnabledTags) {
-    if (!hasEnabledTags) {
-        return insideOnly
-            ? '未启用任何标签，当前不会净化。请先启用要处理的标签。'
-            : '未启用任何标签，当前不限制净化范围。';
-    }
+function scopeModeHint(insideOnly, count) {
+    if (!count) return insideOnly
+        ? '尚未启用任何标签，当前不会净化内容'
+        : '未启用标签保护，当前不限制净化范围';
     return insideOnly
-        ? '只净化已启用标签内的文字，标签外保留原文。'
-        : '保留已启用标签内的内容，只净化标签外的文字。';
+        ? `仅净化已选的 ${count} 项标签内的内容，其他文字保留`
+        : `已启用 ${count} 项保护，净化其余内容`;
+}
+
+export function showScopeInspection() {
+    const report = inspectLatestScope();
+    const $result = $('#blai-scope-report');
+    if (report.reason) {
+        $result.text(report.reason);
+    } else {
+        const matched = report.tags.filter(tag => tag.matched).length;
+        const status = (hits, reason) => hits ? `命中 ${hits} 处` : safeHtml(reason);
+        const rows = report.tags.map(tag =>
+            `<li>${tag.matched ? '已匹配' : '未找到'} · ${safeHtml(tag.label)} ${safeHtml(tag.names.join(' / '))}</li>`).join('');
+        $result.html(`
+            <strong>最近助手回复 · ${report.mode === 'protect' ? '跳过标签内' : '仅处理标签内'}</strong>
+            <p>程序替换 · ${status(report.programHits, report.programReason)}</p>
+            <p>AI 范围 · ${safeHtml(report.body)} · ${status(report.aiHits, report.aiReason)}</p>
+            ${report.aiEnabled ? '' : '<p>AI 改写未启用，仅检查规则</p>'}
+            ${rows ? `<details><summary>已匹配 ${matched} / ${report.tags.length} 项启用标签</summary><ul>${rows}</ul></details>` : '<p>未启用标签</p>'}
+            <p>结果仅反映检查时的回复，命中不代表最终修改</p>`);
+    }
+    $result.prop('hidden', false);
+    $('#blai-scope-inspect').attr('aria-expanded', 'true');
+    $('#blai-scope-inspect-label').text('收起检查结果');
+}
+
+export function hideScopeInspection() {
+    $('#blai-scope-report').prop('hidden', true).empty();
+    $('#blai-scope-inspect').attr('aria-expanded', 'false');
+    $('#blai-scope-inspect-label').text('检查最近回复的净化范围');
 }
 
 export function renderScopeTagsModal() {
@@ -82,35 +122,26 @@ export function renderScopeTagsModal() {
     const isEditing = editId !== '';
     const scopeTagMode = settings.scopeTagMode === 'cleanse-inside' ? 'cleanse-inside' : 'protect';
     const isCleanseInsideMode = scopeTagMode === 'cleanse-inside';
-    const displayScopeTags = [];
-    let cotDisplayTag = null;
-
-    scopeTags.forEach((scopeTag) => {
-        if (!isCotScopeTagEntry(scopeTag)) {
-            displayScopeTags.push(scopeTag);
-            return;
-        }
-        if (!cotDisplayTag) {
-            cotDisplayTag = {
-                ...scopeTag,
-                label: scopeTag.label || 'COT思维链',
-                enabled: false,
-                groupId: getScopeTagDisplayGroupId(scopeTag, groupIds),
-            };
-            displayScopeTags.push(cotDisplayTag);
-        }
-        if (scopeTag.enabled !== false) cotDisplayTag.enabled = true;
-        if (scopeTag.id === editId) cotDisplayTag.id = scopeTag.id;
-    });
-
-    $('#blai-scope-tag-total-count').text(String(displayScopeTags.length));
+    const displayScopeTags = getScopeTagRows(scopeTags);
+    const enabledCount = displayScopeTags.filter(row => row.enabled).length;
+    hideScopeInspection();
+    $('#blai-scope-list-name').text(isCleanseInsideMode ? '净化标签' : '保护标签');
+    $('#blai-scope-tag-total-count').text(`${enabledCount} / ${displayScopeTags.length} 已启用`);
+    $('#blai-scope-quick-input').attr('placeholder', isCleanseInsideMode ? '例如 <content>//正文' : '例如 <status>//状态栏');
+    const conflict = getScopeConflict(settings);
+    const { startTag } = getAiXmlScopeTag(settings.aiRewrite);
+    $('#blai-scope-ai-range').text(`日常 AI 改写范围 · ${startTag ? startTag + ' 内' : '整条消息'}`);
+    $('#blai-scope-conflict').prop('hidden', !conflict);
+    $('#blai-scope-conflict-message').text(conflict ? `当前已保护 AI 正文标签 ${conflict}，可能导致 AI 无法改写正文` : '');
+    $('#blai-scope-manage-hint').prop('hidden', !isGroupManageMode);
+    $('#blai-scope-restore').prop('disabled', !getMissingBuiltinKeys(scopeTags, settings.scopeTagBuiltinDismissed).length);
     $('#blai-scope-group-manage-open')
         .toggleClass('is-active', isGroupManageMode)
         .attr('aria-pressed', String(isGroupManageMode))
         .attr('title', isGroupManageMode ? '完成分组管理' : '管理分组')
         .attr('aria-label', isGroupManageMode ? '完成分组管理' : '管理分组')
         .find('.blai-clean-toolbar-button-label')
-        .text(isGroupManageMode ? '完成管理' : '分组管理');
+        .text(isGroupManageMode ? '完成' : '分组管理');
     $('#blai-scope-group-add').prop('hidden', !isGroupManageMode);
 
     $('#blai-scope-tag-editor-title').text(isEditing ? '编辑标签' : '新增标签');
@@ -122,7 +153,8 @@ export function renderScopeTagsModal() {
     $('#blai-scope-mode-cleanse')
         .toggleClass('is-active', isCleanseInsideMode)
         .attr('aria-checked', String(isCleanseInsideMode));
-    $('#blai-scope-tags-hint').text(scopeModeHint(isCleanseInsideMode, displayScopeTags.some(tag => tag.enabled)));
+    $('#blai-scope-tags-hint').text(scopeModeHint(isCleanseInsideMode, enabledCount))
+        .toggleClass('is-warning', isCleanseInsideMode && !enabledCount);
 
     const grouped = groups.map((group) => ({ ...group, tags: [] }));
     const groupedMap = new Map(grouped.map((group) => [group.id, group]));
@@ -137,13 +169,8 @@ export function renderScopeTagsModal() {
         const groupTitle = safeHtml(group.name || DEFAULT_SCOPE_TAG_GROUP_NAME);
         const isDefaultGroup = group.id === DEFAULT_SCOPE_TAG_GROUP_ID;
         const activeCount = group.tags.filter((scopeTag) => scopeTag.enabled !== false).length;
-        const hasTags = group.tags.length > 0;
-        const isGroupEnabled = activeCount > 0;
-        const isGroupPartial = activeCount > 0 && activeCount < group.tags.length;
-        const groupToggleTitle = hasTags
-            ? (isGroupEnabled ? '关闭该分组内全部标签' : '启用该分组内全部标签')
-            : '此分组暂无标签';
-        const groupToggleDisabled = hasTags ? '' : 'disabled';
+        const groupAction = (enable, text) => `<button type="button" class="blai-clean-group-action" data-group-id="${safeHtml(group.id)}" data-enable="${enable}" aria-label="${text} · ${groupTitle}">${text}</button>`;
+        const canEnable = activeCount < group.tags.length || group.tags.some(row => row.partial);
         const tagsHtml = group.tags.length > 0
             ? group.tags.map((scopeTag) => buildScopeTagChipHtml(scopeTag, editId)).join('')
             : '<div class="blai-clean-group-empty">此分组暂无标签。</div>';
@@ -164,9 +191,10 @@ export function renderScopeTagsModal() {
                     <span class="blai-clean-group-title">${groupTitle}</span>
                     <span class="blai-clean-group-count">${activeCount} / ${group.tags.length} 已启用</span>
                 </button>
-                <button type="button" class="blai-clean-group-switch" data-group-id="${safeHtml(group.id)}" aria-label="${groupTitle}全部标签" aria-pressed="${isGroupPartial ? 'mixed' : isGroupEnabled}" title="${safeHtml(groupToggleTitle)}" ${groupToggleDisabled}>
-                    <span class="blai-switch-track" aria-hidden="true"><span></span></span>
-                </button>
+                <div class="blai-clean-group-actions">
+                    ${canEnable ? groupAction(true, '全部启用') : ''}
+                    ${activeCount ? groupAction(false, '全部关闭') : ''}
+                </div>
             `;
         return `
             <section class="blai-clean-tag-group" data-group-id="${safeHtml(group.id)}">
@@ -191,16 +219,18 @@ export function renderScopeTagGroupOptions(groups, selected = $('#blai-scope-tag
     $select.val(groups.some(group => group.id === selected) ? selected : DEFAULT_SCOPE_TAG_GROUP_ID);
 }
 
-export function setScopeTagError(message = '') {
-    const $input = $('#blai-scope-tag-input').toggleClass('blai-invalid', !!message);
+export function setScopeTagError(message = '', index = 0) {
+    const fields = [$('#blai-scope-tag-input'), $('#blai-scope-tag-second')];
+    for (const $input of fields) $input.toggleClass('blai-invalid', false).removeAttr('aria-invalid');
     $('#blai-scope-tag-error').toggleClass('is-visible', !!message).text(message);
-    if (message) $input.attr('aria-invalid', 'true').trigger('focus');
-    else $input.removeAttr('aria-invalid');
+    if (message) fields[index].toggleClass('blai-invalid', true).attr('aria-invalid', 'true').trigger('focus');
 }
 
 export function resetScopeTagEditor() {
     $('#blai-scope-tag-input').val('').data('scope-edit-id', '');
     $('#blai-scope-tag-label-input').val('');
+    $('#blai-scope-tag-second').val('');
+    $('#blai-scope-tag-second-field').prop('hidden', true);
     $('#blai-scope-tag-group-select').val(DEFAULT_SCOPE_TAG_GROUP_ID);
     setScopeTagError();
     closeModal('#blai-scope-tag-editor-modal');
@@ -208,9 +238,11 @@ export function resetScopeTagEditor() {
 }
 
 export function openScopeTagEditor(tag, groups) {
-    const [startTag] = formatScopeTagInput(tag).split('//');
+    const second = tag.members[1];
     renderScopeTagGroupOptions(groups, tag.groupId);
-    $('#blai-scope-tag-input').val(startTag.slice(1, -1)).data('scope-edit-id', tag.id);
+    $('#blai-scope-tag-input').val(tag.startTag.slice(1, -1)).data('scope-edit-id', tag.id);
+    $('#blai-scope-tag-second-field').prop('hidden', !second);
+    $('#blai-scope-tag-second').val(second ? second.startTag.slice(1, -1) : '');
     $('#blai-scope-tag-label-input').val(tag.label);
     setScopeTagError();
     renderScopeTagsModal();

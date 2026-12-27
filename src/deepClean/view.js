@@ -101,7 +101,7 @@ function renderDeepCleanResourcePanel(options) {
     const { kind, title, items, selectionKeys, keyName, searchName, detailFor, hasCurrentSearchSelectionActions } = options;
     if (options.protectedPersona) {
         return `<section id="blai-deep-clean-persona-panel" class="blai-deep-clean-resource-panel" data-deep-clean-resource-panel="persona" role="tabpanel" aria-labelledby="blai-deep-clean-persona-tab">
-            <p class="blai-deep-clean-empty">已开启「保护人设描述」，本次深度清理将跳过所有人设</p>
+            <p class="blai-deep-clean-empty">已开启「保护用户人设（Persona）」，本次深度清理将跳过所有人设</p>
         </section>`;
     }
     const query = deepCleanSearchValue(searchName);

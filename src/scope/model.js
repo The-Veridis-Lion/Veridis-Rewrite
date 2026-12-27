@@ -21,16 +21,15 @@ const DEFAULT_SCOPE_TAG_LABEL = '范围';
 export const DEFAULT_SCOPE_TAG_GROUP_ID = 'default';
 export const DEFAULT_SCOPE_TAG_GROUP_NAME = '默认分组';
 const BUILTIN_SCOPE_TAG_DEFS = [
-    { key: '<UpdateVariable>', startTag: '<UpdateVariable>', label: 'MVU变量' },
-    { key: '<horae>', startTag: '<horae>', label: 'horae记忆表格' },
-    { key: '<horaeevent>', startTag: '<horaeevent>', label: 'horae记忆表格' },
+    { key: '<UpdateVariable>', startTag: '<UpdateVariable>', label: 'MVU变量', displayLabel: 'MVU 变量更新' },
+    { key: '<horae>', startTag: '<horae>', label: 'horae记忆表格', displayLabel: 'Horae 记忆表格' },
+    { key: '<horaeevent>', startTag: '<horaeevent>', label: 'horae记忆表格', displayLabel: 'Horae 事件记录' },
     { key: '<tableEdit>', startTag: '<tableEdit>', label: '木悠记忆表格' },
-    { key: '<think>', startTag: '<think>', label: 'COT思维链' },
-    { key: '<thinking>', startTag: '<thinking>', label: 'COT思维链' },
+    { key: '<think>', startTag: '<think>', label: 'COT思维链', displayLabel: 'AI 思考内容' },
+    { key: '<thinking>', startTag: '<thinking>', label: 'COT思维链', displayLabel: 'AI 思考内容' },
 ];
 const BUILTIN_SCOPE_TAG_DEF_MAP = new Map(BUILTIN_SCOPE_TAG_DEFS.map((scopeTagDef) => [scopeTagDef.key, scopeTagDef]));
 const COT_SCOPE_TAG_KEYS = new Set(['<think>', '<thinking>']);
-export const COT_SCOPE_TAG_EXAMPLES = ['<thinking>…</thinking>', '<think>…</think>'];
 
 export function createScopeTagId() {
     return createId('scope-tag');
@@ -170,6 +169,11 @@ export function normalizeScopeTagBuiltinDismissedList(entries) {
     return normalized;
 }
 
+export function getMissingBuiltinKeys(tags, dismissed) {
+    const represented = new Set(tags.map(tag => tag.builtinKey));
+    return normalizeScopeTagBuiltinDismissedList(dismissed).filter(key => !represented.has(key));
+}
+
 export function formatScopeTagInput(scopeTag) {
     if (!scopeTag || typeof scopeTag !== 'object') return '';
     const startTag = String(scopeTag.startTag ?? '').trim();
@@ -191,8 +195,28 @@ export function isCotScopeTagEntry(scopeTag) {
     return isCotScopeTagKey(scopeTag.builtinKey) || COT_SCOPE_TAG_KEYS.has(String(scopeTag.startTag ?? '').trim());
 }
 
-export function getCotScopeTagBuiltinKeys() {
-    return [...COT_SCOPE_TAG_KEYS];
+// One row per user-facing item. Keep actual member names and states even for
+// legacy, renamed or partly deleted pairs. Never normalize settings during display.
+export function getScopeTagRows(tags) {
+    const rows = [];
+    let thought;
+    for (const tag of tags) {
+        const paired = isCotScopeTagEntry(tag);
+        if (paired && thought) {
+            thought.members.push(tag);
+            continue;
+        }
+        const builtin = BUILTIN_SCOPE_TAG_DEF_MAP.get(tag.builtinKey);
+        const label = builtin?.displayLabel && tag.label === builtin.label ? builtin.displayLabel : tag.label;
+        const row = { ...tag, label, members: [tag] };
+        if (paired) thought = row;
+        rows.push(row);
+    }
+    for (const row of rows) {
+        row.enabled = row.members.some(tag => tag.enabled);
+        row.partial = row.enabled && row.members.some(tag => !tag.enabled);
+    }
+    return rows;
 }
 
 export function normalizeScopeTagEntry(entry, fallbackId = '') {
@@ -280,7 +304,7 @@ export function getEnabledScopeTags(settings) {
 
 // Pair literal tags by name before deciding which text is editable. Unmatched
 // delimiters stay intact but cannot hide a later, complete pair.
-export function resolveScopeRanges(text, settings) {
+export function resolveScopeRanges(text, settings, pairedNames) {
     if (!text) return { editable: [], scopes: [] };
     const insideOnly = settings?.scopeTagMode === 'cleanse-inside';
     const stacks = new Map(getEnabledScopeTags(settings).map(tag => [tag.startTag.slice(1, -1), []]));
@@ -294,6 +318,7 @@ export function resolveScopeRanges(text, settings) {
             if (!match[1]) {
                 stack.push(marker);
             } else if (stack.length) {
+                pairedNames?.add(match[2]);
                 stack.pop().delta = 1;
                 marker.delta = -1;
             }

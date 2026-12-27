@@ -111,8 +111,8 @@ test('scope group actions keep tag ownership and mode switches save only when ch
         scopeTagGroups: [{ id: 'custom', name: 'Custom' }], scopeTagCollapsedGroups: ['custom'],
         scopeTags: [{ id: 'note', startTag: '<note>', groupId: 'custom' }],
     });
-    $('.blai-clean-group-switch').attr('data-group-id', 'custom').attr('aria-pressed', 'true');
-    fire('.blai-clean-group-switch');
+    $('.blai-clean-group-action').attr('data-group-id', 'custom').attr('data-enable', 'false');
+    fire('.blai-clean-group-action');
     assert.equal(settings.scopeTags.find(tag => tag.id === 'note').enabled, false);
     assert.match($('#blai-scope-tags-list').html(), /aria-expanded="false"[\s\S]*0 \/ 1 已启用[\s\S]*class="blai-clean-tag-group-body" hidden/u);
     fire('#blai-scope-group-manage-open');
@@ -138,33 +138,40 @@ test('scope group actions keep tag ownership and mode switches save only when ch
     assert.equal(saves(), 4);
 });
 
-test('scope hints and group counts follow visible rows and partial switches still clear the group', t => {
+test('scope mode confirmation counts visible rows and partial groups offer both explicit actions', async t => {
     const { fire, saves } = installScopeEditor(t);
     const list = () => $('#blai-scope-tags-list').html();
     const hint = () => $('#blai-scope-tags-hint').text();
     renderScopeTagsModal();
-    assert.equal($('#blai-scope-tag-total-count').text(), '5');
+    assert.equal($('#blai-scope-tag-total-count').text(), '0 / 5 已启用');
     assert.match(list(), /0 \/ 5 已启用/u);
-    assert.ok(list().includes('<span>&lt;thinking&gt;…&lt;/thinking&gt;</span> 或 <span>&lt;think&gt;…&lt;/think&gt;</span>'));
+    assert.match(list(), /AI 思考内容[\s\S]*&lt;think&gt;[\s\S]*&lt;thinking&gt;/u);
+    assert.match(list(), /Horae 记忆表格[\s\S]*Horae 事件记录/u);
+    assert.match($('#blai-scope-quick-input').attr('placeholder'), /status/u);
     assert.match(hint(), /未启用.*不限制/u);
 
     $('.blai-clean-tag-toggle-input').attr('data-id', 'builtin-scope-tag-5').prop('checked', true);
     fire('.blai-clean-tag-toggle-input', 'change');
     assert.match(list(), /1 \/ 5 已启用/u);
-    assert.match(list(), /aria-pressed="mixed"/u);
-    assert.match(hint(), /只净化标签外/u);
+    assert.match(list(), /全部启用[\s\S]*全部关闭/u);
+    assert.match(hint(), /1 项保护/u);
     $('#blai-scope-mode-cleanse').data('mode', 'cleanse-inside');
-    fire('#blai-scope-mode-cleanse');
-    assert.match(hint(), /只净化已启用标签内/u);
+    const pending = fire('#blai-scope-mode-cleanse');
+    assert.match($('#blai-risk-confirm-text').text(), /1 项.*净化对象/su);
+    assert.equal(saves(), 1);
+    fire('#blai-risk-confirm-ok');
+    await pending;
+    assert.match(hint(), /仅净化.*1 项/u);
+    assert.match($('#blai-scope-quick-input').attr('placeholder'), /content/u);
 
-    $('.blai-clean-group-switch').attr('data-group-id', 'default').attr('aria-pressed', 'mixed');
-    fire('.blai-clean-group-switch');
+    $('.blai-clean-group-action').attr('data-group-id', 'default').attr('data-enable', 'false');
+    fire('.blai-clean-group-action');
     assert.match(list(), /0 \/ 5 已启用/u);
     assert.match(hint(), /未启用.*不会净化/u);
-    $('.blai-clean-group-switch').attr('aria-pressed', 'false');
-    fire('.blai-clean-group-switch');
+    $('.blai-clean-group-action').attr('data-enable', 'true');
+    fire('.blai-clean-group-action');
     assert.match(list(), /5 \/ 5 已启用/u);
-    assert.match(hint(), /只净化已启用标签内/u);
+    assert.match(hint(), /仅净化.*5 项/u);
     assert.equal(saves(), 4);
 });
 
@@ -176,11 +183,121 @@ test('the shared COT control toggles both built-ins and deletion keeps both dism
     assert.deepEqual(enabledTags(), ['<think>', '<thinking>']);
     $('.blai-clean-tag-delete').attr('data-id', 'builtin-scope-tag-5');
     const pending = fire('.blai-clean-tag-delete');
+    assert.match($('#blai-risk-confirm-text').text(), /2 种.*<think>.*<thinking>/su);
     fire('#blai-risk-confirm-ok');
     await pending;
     assert.deepEqual(enabledTags(), []);
     assert.deepEqual(settings.scopeTagBuiltinDismissed, ['<think>', '<thinking>']);
     assert.equal(saves(), 2);
+});
+
+test('cancelled and stale mode requests never reverse the meaning of another selection', async t => {
+    const { settings, fire, saves } = installScopeEditor(t, { scopeTags: [{ startTag: '<content>' }] });
+    renderScopeTagsModal();
+    assert.match($('#blai-scope-conflict-message').text(), /<content>/u);
+    assert.match($('#blai-scope-ai-range').text(), /<content>/u);
+    assert.equal($('#blai-scope-conflict').prop('hidden'), false);
+    $('#blai-scope-mode-cleanse').data('mode', 'cleanse-inside');
+    for (const stale of [false, true]) {
+        const pending = fire('#blai-scope-mode-cleanse');
+        if (stale) settings.scopeTags[0].startTag = '<different>';
+        fire(stale ? '#blai-risk-confirm-ok' : '#blai-risk-confirm-cancel');
+        await pending;
+        assert.equal(settings.scopeTagMode, 'protect');
+        assert.equal(saves(), 0);
+    }
+    assert.equal($('#blai-scope-conflict').prop('hidden'), true);
+    settings.aiRewrite.xmlScopeTag = '';
+    renderScopeTagsModal();
+    assert.match($('#blai-scope-ai-range').text(), /整条消息/u);
+});
+
+test('editing a merged thought row validates both names and moves both real members together', t => {
+    const { settings, fire, saves } = installScopeEditor(t, { scopeTagGroups: [{ id: 'g', name: 'G' }] });
+    $('.blai-clean-tag-edit').attr('data-id', 'builtin-scope-tag-5');
+    fire('.blai-clean-tag-edit');
+    assert.equal($('#blai-scope-tag-second').val(), 'thinking');
+    $('#blai-scope-tag-group-select').val('g');
+    $('#blai-scope-tag-label-input').val('Notes');
+    $('#blai-scope-tag-input').val('inner');
+    $('#blai-scope-tag-second').val('inner');
+    fire('#blai-scope-tag-save');
+    assert.equal($('#blai-scope-tag-second').attr('aria-invalid'), 'true');
+    assert.equal($('#blai-scope-tag-input').attr('aria-invalid'), undefined);
+    assert.equal(saves(), 0);
+    $('#blai-scope-tag-second').val('outer');
+    fire('#blai-scope-tag-save');
+    const pair = () => settings.scopeTags.filter(tag => tag.groupId === 'g');
+    assert.deepEqual(pair().map(tag => [tag.startTag, tag.label, tag.enabled]), [['<inner>', 'Notes', false], ['<outer>', 'Notes', false]]);
+    assert.match($('#blai-scope-tags-list').html(), /Notes[\s\S]*&lt;inner&gt;[\s\S]*&lt;outer&gt;/u);
+    assert.doesNotMatch($('#blai-scope-tags-list').html(), /&lt;thinking&gt;/u);
+    $('.blai-clean-group-action').attr('data-group-id', 'g').attr('data-enable', 'true');
+    fire('.blai-clean-group-action');
+    assert.equal(pair().filter(tag => tag.enabled).length, 2);
+    assert.equal(saves(), 2);
+});
+
+test('restore only missing built-ins, retain custom edits and show partial thought state accurately', async t => {
+    const { fire, settings, saves } = installScopeEditor(t, {
+        scopeTagBuiltinDismissed: ['<think>', '<horae>'],
+        scopeTags: [{ id: 'mine', startTag: '<mine>', enabled: true }, { id: 'old', startTag: '<thinking>', label: 'My label', enabled: true }],
+    });
+    fire('#blai-scope-group-manage-open');
+    assert.equal($('#blai-scope-restore').prop('disabled'), false);
+    assert.doesNotMatch($('#blai-scope-tags-list').html(), /&lt;think&gt;/u);
+    const cancel = fire('#blai-scope-restore');
+    fire('#blai-risk-confirm-cancel');
+    await cancel;
+    assert.equal(saves(), 0);
+    assert.equal(settings.scopeTagBuiltinDismissed.length, 2);
+    const pending = fire('#blai-scope-restore');
+    fire('#blai-risk-confirm-ok');
+    await pending;
+    assert.deepEqual(settings.scopeTagBuiltinDismissed, []);
+    assert.equal(settings.scopeTags.find(tag => tag.id === 'old').label, 'My label');
+    assert.deepEqual(settings.scopeTags.filter(tag => tag.enabled).map(tag => tag.id), ['mine', 'old']);
+    assert.match($('#blai-scope-tags-list').html(), /部分启用/u);
+    assert.equal($('#blai-scope-restore').prop('disabled'), true);
+    await fire('#blai-scope-restore');
+    assert.equal(saves(), 1);
+});
+
+test('restoration counts only genuinely missing built-ins even when an old dismissal is stale', async t => {
+    const { fire, settings, saves } = installScopeEditor(t, {
+        scopeTagBuiltinDismissed: ['<think>', '<horae>'],
+        scopeTags: [{ id: 'renamed', startTag: '<inner>', builtinKey: '<think>', label: 'Custom' }],
+    });
+    renderScopeTagsModal();
+    assert.match($('#blai-scope-tags-list').html(), /Custom/u);
+    const pending = fire('#blai-scope-restore');
+    assert.match($('#blai-risk-confirm-text').text(), /补回 1 种/u);
+    fire('#blai-risk-confirm-ok');
+    await pending;
+    assert.equal(saves(), 1);
+    assert.equal(settings.scopeTags.find(tag => tag.builtinKey === '<think>').startTag, '<inner>');
+    assert.equal(settings.scopeTags.find(tag => tag.builtinKey === '<horae>').enabled, false);
+    settings.scopeTagBuiltinDismissed = ['<think>'];
+    renderScopeTagsModal();
+    assert.equal($('#blai-scope-restore').prop('disabled'), true);
+    assert.equal(saves(), 1);
+});
+
+test('inspection action escapes labels and dismisses the snapshot when scope changes', t => {
+    const { fire, saves } = installScopeEditor(t, { scopeTags: [{ startTag: '<keep>', label: '<img onerror=bad>' }] });
+    initAppContext({ chat: [{ is_user: false, mes: '<keep>privateText</keep>' }] });
+    fire('#blai-scope-inspect');
+    const snapshot = $('#blai-scope-report');
+    assert.match(snapshot.html(), /&lt;img.*&gt;/u);
+    assert.doesNotMatch(snapshot.html(), /<img|privateText/u);
+    assert.equal(snapshot.prop('hidden'), false);
+    assert.equal($('#blai-scope-inspect-label').text(), '收起检查结果');
+    fire('#blai-scope-inspect');
+    assert.equal(snapshot.prop('hidden'), true);
+    assert.match($('#blai-scope-inspect-label').text(), /检查最近回复/u);
+    fire('#blai-scope-inspect');
+    assert.equal(saves(), 0);
+    renderScopeTagsModal();
+    assert.equal(snapshot.prop('hidden'), true);
 });
 
 // Each X marks a potential hit. Expected Z positions independently specify the allowed offsets.

@@ -224,7 +224,19 @@ test('an open modal locks body scrolling', () => {
 test('purification separates scope, tags, protection and deep clean in reading order', () => {
     const panel = page('clean');
     assert.deepEqual([...panel.matchAll(/<h2[^>]*id="blai-clean-([\w-]+)-title"/gu)].map(match => match[1]),
-        ['scope', 'list', 'protection', 'danger']);
+        ['scope', 'protection', 'list', 'danger']);
+    assert.match(panel, /本页设置自动保存[\s\S]*跳过标签内[\s\S]*仅处理标签内/u);
+    assert.match(panel, /检查最近回复的净化范围[\s\S]*保护用户输入与发言[\s\S]*保护用户人设[\s\S]*AI 改写保护注释/u);
+    assert.match(panel, /只.*改写范围|上下文发给 AI/u);
+    assert.match(panel, /恢复缺失的内置标签/u);
+    assert.match(panel, /blai-scope-ai-range[\s\S]*blai-scope-inspect-label[\s\S]*本地检查.*不修改消息/u);
+    assert.match(panel, /普通程序替换仍可能修改注释/u);
+    assert.doesNotMatch(panel, /危险操作|发送框和编辑区|保护特定标签|应用标签列表/u);
+    for (const name of ['save', 'mode', 'tags', 'user', 'persona', 'comments', 'deep']) {
+        const id = 'blai-clean-' + name + '-help';
+        tagById(id + '-slot', panel);
+        assert.equal(attribute(tagById(id, panel), 'hidden'), '');
+    }
     assert.match(panel, /自动保存.*role="radiogroup"/su);
     const group = panel.match(/<div\b[^>]*role="radiogroup"[^>]*>/u)[0];
     assert.equal(attribute(group, 'aria-describedby'), 'blai-scope-tags-hint');
@@ -233,19 +245,21 @@ test('purification separates scope, tags, protection and deep clean in reading o
         assert.equal(attribute(tagById(id, panel), 'aria-live'), 'polite');
     }
     const danger = panel.slice(panel.indexOf(tagById('blai-clean-danger-title', panel)), panel.indexOf(tagById('blai-deep-clean-btn', panel)));
-    for (const warning of ['深度清理', '危险操作', 'blai-clean-danger-content', '扫描时不会写入', '请先备份', '按批保存', '不会撤销已保存']) {
+    for (const warning of ['深度清理', '批量操作', 'blai-clean-danger-content', '扫描不会修改', '建议先备份', '按批保存', '不会撤销已保存']) {
         assert.ok(danger.includes(warning), warning);
     }
 });
 
 test('purification uses settings theme switches and lets XML wrap in narrow columns', () => {
     const cleanCss = readStyle('clean');
+    assert.match(cleanCss, /grid-template-areas:\s*"scope protection"\s*"list danger"/u);
     for (const id of ['blai-skip-user-toggle', 'blai-ai-protect-comments', 'blai-composer-button-toggle']) {
         assert.match(markup.slice(markup.indexOf('id="' + id + '"')), /^[^>]*>\s*<span class="blai-switch-track"/u);
     }
     assert.match(css, /\.blai-switch-track\s*\{[^}]*background:\s*var\(--accent-color\)/u);
     assert.match(cleanCss, /\.blai-clean-mode-card\.is-active[^{]*\{[^}]*var\(--accent-color\)/u);
     assert.match(cleanCss, /\.blai-clean-tag-code\s*\{[^}]*overflow-wrap:\s*anywhere/u);
+    assert.match(cleanCss, /\.blai-clean-tag-heading\s*\{[^}]*flex-wrap:\s*wrap/u);
     assert.doesNotMatch(cleanCss, /\.blai-clean-group-list\s*\{[^}]*(?:max-height|overflow-y)/u);
 });
 

@@ -288,7 +288,7 @@ export function applyAiProgramFallbackMatches(text, matches = []) {
     return output;
 }
 
-function collectEditableRanges(text, settings, aiSettings) {
+export function collectEditableRanges(text, settings, aiSettings) {
     const source = String(text || '');
     const xmlSegments = collectAiXmlScopeSegments(source, aiSettings);
     if (xmlSegments.length === 0) return [];

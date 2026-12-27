@@ -5,6 +5,15 @@ export function renderInlineHelpButton(id, label) {
     </button>`;
 }
 
+export function bindInlineHelpSlots(prefix, entries) {
+    for (const [name, label] of entries) {
+        const id = prefix + name + '-help';
+        const slot = document.getElementById(id + '-slot');
+        if (slot) slot.innerHTML = renderInlineHelpButton(id, label);
+        bindInlineHelp(id);
+    }
+}
+
 // A mouse preview lasts until pointer leave. An explicit click keeps the help
 // open until the next click, focus change or Escape, including on touch screens.
 export function bindInlineHelp(id) {

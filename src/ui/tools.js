@@ -2,18 +2,13 @@
 import { getAiConfigIssue, getSettings } from '../aiRewrite/task.js';
 import { isLukerHost } from '../integrations/luker.js';
 import { isShujukuRealtimeAvailable } from '../shujuku/realtime.js';
-import { bindInlineHelp, renderInlineHelpButton } from './inlineHelp.js';
+import { bindInlineHelpSlots } from './inlineHelp.js';
 
 export function bindToolsHelp() {
-    for (const [name, label] of [
+    bindInlineHelpSlots('blai-tools-', [
         ['save', '保存范围'], ['binding', '规则集自动切换'], ['composer', 'AI 改写按钮'],
         ['retention', '改动明细保留数量'], ['shujuku', 'Shujuku 自动净化'], ['legacy', '旧版脚本清理'],
-    ]) {
-        const id = 'blai-tools-' + name + '-help';
-        const slot = document.getElementById(id + '-slot');
-        if (slot) slot.innerHTML = renderInlineHelpButton(id, label);
-        bindInlineHelp(id);
-    }
+    ]);
 }
 
 export function refreshToolsAvailability() {

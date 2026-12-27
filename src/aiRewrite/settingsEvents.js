@@ -47,6 +47,11 @@ function setHelpText(selector, text) {
 export function bindAiSettingsEvents() {
     const { extension_settings, saveSettingsDebounced } = getAppContext();
     const settings = extension_settings[extensionName];
+    const syncCommentProtection = () => {
+        const enabled = settings.aiRewrite.protectXmlComments === true;
+        $('#blai-ai-protect-comments').prop('checked', enabled);
+        $('#blai-clean-comments-hint').text(enabled ? 'AI 改写跳过注释内容' : 'AI 改写可能处理注释内容');
+    };
     const isLocalHttpUrl = (value) => {
         try {
             const parsed = new URL(String(value || '').trim());
@@ -152,7 +157,7 @@ export function bindAiSettingsEvents() {
         syncConnectionUI(aiSettings);
         syncXmlScope();
         syncAiApiPresetSelect(aiSettings);
-        $('#blai-ai-protect-comments').prop('checked', aiSettings.protectXmlComments === true);
+        syncCommentProtection();
         for (const [id, key] of Object.entries(numericFields)) {
             const field = $(`#${id}`);
             if (!field.is(':focus')) field.val(key === 'timeoutMs' ? Math.round(aiSettings[key] / 1000) : aiSettings[key]);
@@ -342,6 +347,7 @@ export function bindAiSettingsEvents() {
 
     $(document).off('change', '#blai-ai-protect-comments').on('change', '#blai-ai-protect-comments', function() {
         updateAiRewriteSetting('protectXmlComments', $(this).prop('checked') === true);
+        syncCommentProtection();
     });
 
     $(document).off('change blur', '#blai-ai-xml-scope').on('change blur', '#blai-ai-xml-scope', function() {

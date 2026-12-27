@@ -218,7 +218,7 @@ test('guided tour copy explains the built-in ruleset, save scope and Difference 
     assert.doesNotMatch(source, /#blai-ai-generation-open/u);
     assert.match(source, /深度清理记录/u);
     const template = readFileSync(new URL('../templates/purifier.html', import.meta.url), 'utf8');
-    assert.match(template, /<span>启动深度清理<\/span>/u);
+    assert.match(template, /<span>进入深度清理<\/span>/u);
     assert.match(template, /id="blai-deep-clean-title">深度清理</u);
     assert.doesNotMatch(source + template, /深度净化|Deep Clean|Deepclean/u);
     assert.doesNotMatch(source, /帖子内已提供/u);

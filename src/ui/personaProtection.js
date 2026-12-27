@@ -7,6 +7,11 @@ export function syncPersonaDescriptionProtectionControl() {
     const settings = getAppContext().extension_settings?.[extensionName];
     if (!settings || typeof document === 'undefined') return;
 
+    const hint = document.getElementById?.('blai-clean-persona-hint');
+    const hintText = settings.protectPersonaDescription === true
+        ? '深度清理跳过所有用户人设描述' : '可在深度清理中选择用户人设';
+    if (hint && hint.textContent !== hintText) hint.textContent = hintText;
+
     const updateButton = (button) => {
         if (!button) return;
         const enabled = settings.protectPersonaDescription === true;

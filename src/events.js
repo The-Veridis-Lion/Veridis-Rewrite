@@ -82,9 +82,11 @@ export function bindEvents() {
     const settings = extension_settings[extensionName];
     const syncSkipUserToggle = () => {
         const enabled = settings.skipUserMessages === true;
+        $('#blai-clean-user-hint').text(enabled ? '保留输入框草稿，深度清理跳过用户消息'
+            : '输入框可应用程序替换，深度清理可处理用户消息');
         $('#blai-skip-user-toggle')
             .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭跳过用户消息' : '开启跳过用户消息')
+            .attr('title', enabled ? '取消保护用户输入与发言' : '保护用户输入与发言')
             .find('.blai-switch-state')
             .text(enabled ? '开启' : '关闭');
     };
