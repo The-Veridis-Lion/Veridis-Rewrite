@@ -374,8 +374,8 @@ test('diagnostics distinguish write failures from AI failures without reclassify
         previousFailure: { summary: { failedItemCount: 3, failedAiRequestCount: 1 } },
     });
     assert.match(panel.innerHTML, /需复核 16 项/);
-    assert.match(panel.innerHTML, /aria-controls="blai-diagnostics-log-help"[\s\S]*全部记录[\s\S]*需关注[\s\S]*保存相关/u);
-    assert.match(panel.innerHTML, /AI 请求记录[\s\S]*aria-controls="blai-diagnostics-ai-help"[\s\S]*刷新/u);
+    assert.match(panel.innerHTML, /id="blai-diagnostics-log-filter"[\s\S]*全部记录[\s\S]*需关注[\s\S]*保存相关/u);
+    assert.match(panel.innerHTML, /AI 请求记录[\s\S]*每类保留最近 10 次请求.*刷新后清空/u);
     assert.match(panel.innerHTML, /id="blai-diagnostics-export-log"[^>]*>.*导出脱敏日志/);
     assert.match(panel.innerHTML, /id="blai-diagnostics-clear-log"[^>]*>.*清除日志/);
     assert.match(panel.innerHTML, /id="blai-ai-monitor-export"[^>]*>.*导出请求记录/);
@@ -499,51 +499,35 @@ test('stops, interruptions, unchanged results and AI advice reflect the availabl
     }
 });
 
-test('a first pending Deep Clean request selects the correct source and both diagnostic helps use local Escape', t => {
-    const { register, handlers, panel } = installResultDiagnostics(t);
+test('a first pending Deep Clean request selects the correct source without mounting panel help', t => {
+    const { handlers, panel } = installResultDiagnostics(t);
     t.after(() => clearAiCommunicationRecords('deep-clean'));
     const finish = beginAiCommunication('{}', 'fixture', 'deep-clean');
     renderDiagnostics();
     assert.match(panel.innerHTML, /id="blai-ai-monitor-deep"[^>]* checked/u);
     finish();
     bindDiagnosticsEvents();
-    for (const kind of ['ai', 'log']) {
-        const id = '#blai-diagnostics-' + kind + '-help';
-        const button = register(id + '-toggle', 'button');
-        const help = register(id, 'small');
-        handlers.get('click:' + id + '-toggle').call(button);
-        assert.equal(help.properties.hidden, false);
-        let local = false;
-        handlers.get('keydown:' + id + '-toggle').call(button, {
-            key: 'Escape', preventDefault() {}, stopImmediatePropagation() { local = true; },
-        });
-        assert.equal(local, true);
-        assert.equal(help.properties.hidden, true);
-    }
+    bindDiagnosticsEvents();
+    assert.doesNotMatch([...handlers.keys()].join(' '), /blai-diagnostics-\S+-help/u);
+    assert.doesNotMatch(panel.innerHTML, /blai-inline-help|fa-(?:circle-)?question|blai-diagnostics-[\w-]+-help/u);
+    assert.match(panel.innerHTML, /复制和导出全部脱敏日志，不含提示词和聊天正文/u);
+    assert.match(panel.innerHTML, /仅操作当前来源。导出文件可能包含提示词、聊天正文和 AI 回复/u);
 });
 
-test('Deep Clean diagnostic help shares hover, tap and local Escape behavior', t => {
-    const { register, handlers, panel } = installResultDiagnostics(t);
-    renderDiagnostics();
-    assert.match(panel.innerHTML, /aria-controls="blai-diagnostics-deep-clean-help"[\s\S]*1 次正常[\s\S]*2 次异常/u);
-    const id = '#blai-diagnostics-deep-clean-help';
-    const button = register(id + '-toggle', 'button');
-    const help = register(id, 'small');
-    bindDiagnosticsEvents();
-    const fire = (type, event = {}) => handlers.get(type + ':' + id + '-toggle').call(button, event);
-    fire('pointerenter', { pointerType: 'mouse' });
-    assert.equal(help.properties.hidden, false);
-    fire('pointerleave');
-    assert.equal(help.properties.hidden, true);
-    fire('click');
-    fire('pointerleave');
-    assert.equal(button.getAttribute('aria-expanded'), 'true');
-    fire('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-    assert.equal(help.properties.hidden, true);
-    assert.equal(button.getAttribute('aria-expanded'), 'false');
-    fire('click');
-    fire('focusout');
-    assert.equal(help.properties.hidden, true);
+test('diagnostics show retention limits up front and keep the model warning with local JSON', t => {
+    const { panel } = installResultDiagnostics(t);
+    for (const slots of [{}, { lastSuccess: { summary: {} } }]) {
+        renderDiagnostics(slots);
+        const html = panel.innerHTML;
+        assert.doesNotMatch(html, /blai-inline-help|fa-(?:circle-)?question/u);
+        assert.match(html, /本机最多保留 1 次正常、2 次异常\s*<\/span>/u);
+        assert.match(html, /仅导出最近两次异常记录，不含聊天正文、资源名称和模型名称/u);
+        if (slots.lastSuccess) {
+            assert.match(html, /技术详情[\s\S]*可能包含模型名称[\s\S]*查看安全 JSON/u);
+        } else {
+            assert.doesNotMatch(html, /可能包含模型名称/u);
+        }
+    }
 });
 
 test('local JSON expands the requested projected slot as text and clears it on collapse', t => {

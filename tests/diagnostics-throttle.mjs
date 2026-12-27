@@ -217,6 +217,8 @@ test('latest result wins over earlier warnings without claiming that an applied 
     renderRuntimeLog(panel, events);
     assert.match(panel.children[0].innerHTML, /已应用[\s\S]*3 个目标/u);
     assert.doesNotMatch(panel.children[0].innerHTML, /已保存|保存成功|失败|undefined|null/u);
+    panel.children[0].toggle(true);
+    assert.match(panel.children[0].section('改写已应用').toggle(true), /保存结果请查看「保存相关」/u);
     panel.dataset.filter = 'attention';
     renderRuntimeLog(panel, events);
     assert.match(panel.children[0].innerHTML, /已应用[\s\S]*1 条需关注/u);

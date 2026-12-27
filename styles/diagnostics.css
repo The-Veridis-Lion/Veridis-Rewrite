@@ -66,6 +66,7 @@
 #blai-diagnostics-workspace .blai-diagnostics-heading {
     justify-content: space-between;
     padding: 15px 0 13px;
+    text-wrap: pretty;
     border-bottom: 1px solid var(--blai-panel-line);
     font-size: .91em;
     color: var(--text-secondary);
@@ -81,7 +82,7 @@
     color: var(--accent-color);
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)) {
+#blai-diagnostics-workspace .blai-diagnostics-panel button {
     justify-content: center;
     min-height: 36px;
     margin: 0;
@@ -96,7 +97,7 @@
     box-shadow: none;
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)):hover:not(:disabled) {
+#blai-diagnostics-workspace .blai-diagnostics-panel button:hover:not(:disabled) {
     background: var(--bg-surface);
     color: var(--accent-color);
 }
@@ -175,12 +176,6 @@
     container: blai-clean-records / inline-size;
     overflow-wrap: anywhere;
     text-wrap: pretty;
-}
-
-#blai-diagnostics-workspace .blai-diagnostics-label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
 }
 
 #blai-diagnostics-workspace .blai-diagnostics-entry p,
@@ -624,7 +619,7 @@
     }
 
     :is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) label span,
-    #blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)) {
+    #blai-diagnostics-workspace .blai-diagnostics-panel button {
         min-height: 44px;
     }
 }

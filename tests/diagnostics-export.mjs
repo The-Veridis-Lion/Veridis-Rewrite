@@ -332,10 +332,11 @@ test('Deep Clean context has its own log, view, download and clear revision', as
     const detail = output.children[0].toggle(true);
     assert.match(detail, /ID 不匹配/);
     assert.match(detail, /未保留有效回复/u);
+    assert.match(detail, /保存结果见「深度清理记录」/u);
     assert.match(detail, /处理建议/u);
     assert.equal(output.children[0].section('发送给 AI 的内容').toggle(true), 'deep prompt');
     assert.match(output.children[1].innerHTML, /校验通过/u);
-    output.children[1].toggle(true);
+    assert.match(output.children[1].toggle(true), /保存结果见「深度清理记录」/u);
     assert.match(output.children[1].section('AI 返回的内容').toggle(true), /deep reply 10/);
     assert.doesNotMatch(detail, /ordinary reply|private/);
     await click('#blai-ai-monitor-export');
@@ -490,7 +491,9 @@ test('request overview distinguishes cancellation, timeout, validation, retries 
     start()({ response: 'not JSON' });
     const success = output.children[0];
     assert.match(success.innerHTML, /已收到回复/u);
-    assert.doesNotMatch(success.toggle(true), /unsafe|not JSON|令牌用量|不可用/u);
+    const detail = success.toggle(true);
+    assert.match(detail, /校验和应用结果见「运行日志」/u);
+    assert.doesNotMatch(detail, /unsafe|not JSON|令牌用量|不可用/u);
     assert.match(success.section('请求参数').toggle(true), /0\.4/u);
     assert.doesNotMatch(success.section('请求参数').textContent, /unsafe/);
     assert.equal(success.section('发送给 AI 的内容').toggle(true), '<unsafe>');

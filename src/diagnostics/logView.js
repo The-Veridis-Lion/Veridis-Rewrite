@@ -90,7 +90,7 @@ function stepState({ stage, level, details }) {
     if (skipped.has(stage)) return ['已跳过', '', level === 'warn' ? 'warn' : 'info'];
     if (progress.has(stage)) return ['处理中', '', 'info'];
     if (stage === 'run-unchanged-targets' || stage === 'apply-success' && (d.rejectedCount || d.unchangedCount)) return ['需检查', '', 'warn', '部分目标保留原文，请核对改动明细'];
-    if (stage === 'run-success' || stage === 'apply-success') return ['已应用', '', 'success'];
+    if (stage === 'run-success' || stage === 'apply-success') return ['已应用', '', 'success', '保存结果请查看「保存相关」'];
     if (stage === 'program-commit' || stage === 'shujuku-program-commit' || stage === 'parse-result') return ['已完成', '', 'success'];
     if (stage === 'run-apply-failed') return ['失败', '', 'error', '请核对当前消息和分支，确认是否已回退到程序处理后再重试'];
     if (level === 'error' || ['request-error', 'run-error', 'manual-run-failed', 'fetch-failure'].includes(stage)) {

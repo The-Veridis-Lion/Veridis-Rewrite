@@ -15,10 +15,8 @@ import { clearAiCommunicationRecords, getAiCommunicationRecords, getAiCommunicat
 import { confirmAction, showRiskConfirmModal, showToast } from '../ui/notifications.js';
 import { copyDiagnosticText } from './clipboard.js';
 import { downloadDiagnosticReport } from './export.js';
-import { bindInlineHelp } from '../ui/inlineHelp.js';
 
 export function bindDiagnosticsEvents() {
-    for (const panel of ['log', 'ai', 'deep-clean']) bindInlineHelp('blai-diagnostics-' + panel + '-help');
     $(document).off('change', '#blai-diagnostics-log-filter input').on('change', '#blai-diagnostics-log-filter input', function() {
         const output = document.getElementById('blai-ai-debug-log');
         output.dataset.filter = this.value;

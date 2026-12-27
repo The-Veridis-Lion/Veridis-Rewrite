@@ -6,7 +6,6 @@ import { aiAdvice } from './advice.js';
 import { formatLocalLogTime } from '../aiRewrite/logTime.js';
 import { thinkingLabels } from '../aiRewrite/thinking.js';
 import { safeHtml } from '../ui/html.js';
-import { renderInlineHelpButton } from '../ui/inlineHelp.js';
 
 const stages = {
     read: '读取资源', scan: '扫描内容', processing: '处理内容', 'lookahead-processing': '预处理下一批',
@@ -155,6 +154,7 @@ function technicalDetails(slot, record, program) {
         ['最长提示词', count(peak.promptLength, '字符')], ['最长响应', count(peak.responseLength, '字符')],
     ]);
     return section('技术详情', rows([['诊断代码', record.failureCode]]) + config + `
+        <p>安全 JSON 仅供本机排查，可能包含模型名称</p>
         <button type="button" data-diagnostics-expand="${slot}" aria-expanded="false">查看安全 JSON</button>
         <pre data-diagnostics-json="${slot}" tabindex="0" hidden></pre>`);
 }
@@ -192,18 +192,9 @@ export function deepCleanPanel(slots = {}) {
     return `
         <section class="blai-diagnostics-panel blai-diagnostics-clean" aria-labelledby="blai-diagnostics-deep-clean-title">
             <header class="blai-diagnostics-heading">
-                <div class="blai-diagnostics-label">
-                    <h2 id="blai-diagnostics-deep-clean-title"><i class="fas fa-wave-square" aria-hidden="true"></i>深度清理记录</h2>
-                    ${renderInlineHelpButton('blai-diagnostics-deep-clean-help', '深度清理记录')}
-                </div>
-                <span><i class="fas fa-hard-drive" aria-hidden="true"></i> 仅保存在本机</span>
+                <h2 id="blai-diagnostics-deep-clean-title"><i class="fas fa-wave-square" aria-hidden="true"></i>深度清理记录</h2>
+                <span><i class="fas fa-hard-drive" aria-hidden="true"></i> 本机最多保留 1 次正常、2 次异常</span>
             </header>
-            <small class="blai-inline-help" id="blai-diagnostics-deep-clean-help" hidden>
-                <span>本机保留最近 1 次正常记录和 2 次异常记录，按结束时间从新到旧显示</span>
-                <span>AI 改写异常也会留下记录，程序处理或手动修改仍可保存。点开记录查看原因和建议</span>
-                <span>已保存表示写入已确认，保持原文表示无需保存。需复核表示保存遇到问题，未确认表示停止或中断时没有回执</span>
-                <span>安全 JSON 仅供本机排查，可能包含模型名称。分享时请用「导出异常记录」</span>
-            </small>
             <div class="blai-diagnostics-list">${records || '暂无深度清理记录'}</div>
             <footer>
                 <p><i class="fas fa-shield-halved" aria-hidden="true"></i>仅导出最近两次异常记录，不含聊天正文、资源名称和模型名称</p>

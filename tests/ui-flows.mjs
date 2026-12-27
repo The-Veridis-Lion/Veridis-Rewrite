@@ -312,10 +312,10 @@ test('Escape and Luker back dismiss a preview before leaving the active workspac
     const fixture = installFixture(t);
     t.after(installGlobals({ Luker: { getContext() {} } }));
     window.__lukerHandleBack = () => 'unhandled';
-    openDiagnosticsWorkspace();
-    const root = getElement('blai-diagnostics-workspace');
-    const button = getElement('blai-diagnostics-log-help-toggle');
-    const panel = getElement('blai-diagnostics-log-help');
+    openPurifierWindow(closeAllModals);
+    const root = getElement('blai-purifier-popup');
+    const button = getElement('blai-home-preset-help-toggle');
+    const panel = getElement('blai-home-preset-help');
     const query = root.querySelector.bind(root);
     root.querySelector = selector => selector.includes('blai-inline-help-toggle')
         ? (button.attributes['aria-expanded'] === 'true' ? button : null) : query(selector);
@@ -326,8 +326,8 @@ test('Escape and Luker back dismiss a preview before leaving the active workspac
         dismiss();
         assert.equal(panel.hidden, true);
         assert.equal(button.attributes['aria-expanded'], 'false');
-        assert.ok(isModalOpen('#blai-diagnostics-workspace'));
+        assert.ok(isModalOpen('#blai-purifier-popup'));
     }
     fixture.escape();
-    assert.equal(isModalOpen('#blai-diagnostics-workspace'), false);
+    assert.equal(isModalOpen('#blai-purifier-popup'), false);
 });
