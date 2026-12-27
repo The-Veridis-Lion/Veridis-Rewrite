@@ -225,6 +225,11 @@ test('receipts group only affected positions by resource without keeping source,
     assert.equal(stopped.saveGroups[0].items[2].status, 'unconfirmed');
     assert.equal(stopped.unconfirmedItemCount, 4);
     assert.equal(stopped.retainedOriginalItemCount, undefined);
+    const interrupted = createDeepCleanSafeDiagnostic({ input: run.input, scanResult: run.scanResult, summary: stopped });
+    assert.equal(interrupted.summary.unconfirmedItemCount, 4);
+    assert.equal(interrupted.summary.retainedOriginalItemCount, undefined);
+    assert.equal(interrupted.summary.aiFailedReviewItemCount, undefined);
+    assert.doesNotMatch(JSON.stringify(interrupted), /private-|saveGroups|failedUnits|隔离区一/u);
 });
 
 test('stopping after scan but before the first receipt leaves every hit unconfirmed', async t => {
@@ -344,6 +349,9 @@ test('applied fallback after a partial AI failure still produces a safe failure 
     assert.equal(latestFailure.summary.successfulAiRequestCount, 0);
     assert.equal(latestFailure.summary.partialAiRequestCount, 1);
     assert.equal(latestFailure.summary.aiFailedItemCount, 1);
+    assert.equal(latestFailure.summary.aiFailedAppliedItemCount, 1);
+    assert.equal(latestFailure.summary.aiFailedReviewItemCount, 0);
+    assert.equal(latestFailure.summary.unconfirmedItemCount, undefined);
     assert.doesNotMatch(stored, /private-marker/);
 });
 

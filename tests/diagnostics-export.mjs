@@ -384,12 +384,17 @@ test('Deep Clean export rereads only the two latest failures and removes local m
         schemaVersion: 1, outcome: 'failure', failureCode: 'completed_with_failures', terminalStage: 'complete',
         mode: { processingMode: 'program-ai', aiBatchMode: 'balanced', model: 'privateModel' },
         summary: { aiFailureCounts: { http_429: 2 }, writeFailureCounts: { conflict: 1 },
+            aiFailedReviewItemCount: 1,
             aiRequestSettings: { configuredMaxTokens: 0, requestMaxTokens: 10000, thinkingMode: 'max' } },
     };
     recordDeepCleanSuccess({ ...record, outcome: 'success' });
     for (const durationMs of [1, 2, 3]) recordDeepCleanFailure({ ...record, durationMs });
     const raw = JSON.parse(store.get(deepCleanDiagnosticsStorageKey));
     raw.recentFailures[0].summary.privateBody = 'private';
+    raw.recentFailures[0].summary.saveGroups = [{ name: 'private' }];
+    raw.recentFailures[0].summary.unconfirmedItemCount = 'private';
+    raw.recentFailures[1].summary.aiFailedReviewItemCount = -1;
+    raw.recentFailures[1].summary.unconfirmedItemCount = 1.5;
     raw.recentFailures[0].summary.aiRequestSettings.extra = 'private';
     raw.recentFailures[1].summary.aiRequestSettings = { configuredMaxTokens: -1, requestMaxTokens: 'private',
         requestMaxCompletionTokens: 2.5, thinkingMode: 'private' };
@@ -405,6 +410,8 @@ test('Deep Clean export rereads only the two latest failures and removes local m
     assert.deepEqual(data.recentFailures.map(r => r.durationMs), [3, 2]);
     assert.equal(data.recentFailures[0].mode.aiBatchMode, 'balanced');
     assert.deepEqual(data.recentFailures[0].summary, record.summary);
+    assert.equal(data.recentFailures[1].summary.aiFailedReviewItemCount, undefined);
+    assert.equal(data.recentFailures[1].summary.unconfirmedItemCount, undefined);
     assert.equal(data.recentFailures[1].summary.aiRequestSettings, undefined);
     assert.doesNotMatch(JSON.stringify(files), /private|lastSuccess|run-start|pluginVersion/);
     assert.deepEqual(JSON.parse(store.get(deepCleanDiagnosticsStorageKey)), raw);
