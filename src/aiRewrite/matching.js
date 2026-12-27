@@ -197,6 +197,7 @@ export function collectAiMatches(text, settings, aiSettings, options = {}) {
     const segments = messageScoped
         ? collectAiXmlScopeSegments(source, aiSettings)
         : (source.length > 0 ? [{ index: 0, start: 0, end: source.length, outerStart: 0, outerEnd: source.length }] : []);
+    options.onScopeSegments?.(segments, source);
     if (segments.length === 0) return [];
     const codeRanges = collectCodeRanges(source);
     const placeholderRanges = collectMvuStatusPlaceholderRanges(source);

@@ -35,10 +35,6 @@ export function indexDeepCleanCandidates(results = []) {
     return index;
 }
 
-function isMessageItem(item) {
-    return item?.kind === 'user-message' || item?.kind === 'assistant-swipe';
-}
-
 function getFrozenPromptSettings(input) {
     const aiSettings = getPresetAiRewriteSettings(input.preset);
     if (!aiSettings) throw new Error('Deep Clean frozen preset has no AI Prompt settings');
@@ -125,8 +121,7 @@ function buildRequestItem(context, itemIndex, programResult) {
     if (programRewriteItems.length === 0) return null;
 
     const itemAiSettings = getItemAiSettings(context.input, item, context.promptSettings);
-    const bodyScoped = isMessageItem(item) && context.input.messageAiScope !== 'whole-message';
-    const projection = bodyScoped
+    const projection = itemAiSettings.xmlScopeTag
         ? projectBodyRequestSource(effectiveSource, programRewriteItems, itemAiSettings, context.promptScopeSettings)
         : {
             requestSource: effectiveSource,

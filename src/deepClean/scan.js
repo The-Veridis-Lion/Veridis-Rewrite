@@ -9,7 +9,7 @@ function categoryForItem(item) {
     if (item?.kind === 'persona-description') return 'Persona';
     if (item?.kind === 'external-world-book-entry') return 'World Book';
     if (item?.kind === 'shujuku-cell') return 'Shujuku';
-    if (item?.kind === 'user-message' || item?.kind === 'assistant-swipe') return 'Message';
+    if (isMessage(item)) return 'Message';
     return 'Character';
 }
 
@@ -23,36 +23,37 @@ export function createDeepCleanMatcherSettings(input) {
     };
 }
 
-function getMessageAiSettings(input) {
-    const semantics = input.processingSemantics || {};
-    const configuredTag = String(semantics.aiXmlScopeTag || '').trim();
-    const bodyTag = configuredTag || 'content';
-    return {
-        protectXmlComments: semantics.aiProtectXmlComments === true,
-        xmlScopeTag: input.messageAiScope === 'whole-message' ? '' : bodyTag,
-    };
+// Local fallback for AI rules in program-only runs always uses the default body scope.
+export function resolveDeepCleanMessageScope(input) {
+    return input.processingMode === 'program-ai' && input.messageAiScope === 'whole-message' ? 'whole-message' : 'body';
 }
 
-function getNonMessageAiSettings(input) {
-    return {
-        protectXmlComments: input.processingSemantics?.aiProtectXmlComments === true,
-        xmlScopeTag: '',
-    };
+export function deepCleanBodyTag(configuredTag) {
+    return String(configuredTag || '').trim() || 'content';
+}
+
+function isMessage(item) {
+    return item?.kind === 'user-message' || item?.kind === 'assistant-swipe';
 }
 
 export function getDeepCleanItemAiScopeSettings(input, item) {
-    const isMessage = item?.kind === 'user-message' || item?.kind === 'assistant-swipe';
-    return isMessage ? getMessageAiSettings(input) : getNonMessageAiSettings(input);
+    const semantics = input.processingSemantics || {};
+    return {
+        protectXmlComments: semantics.aiProtectXmlComments === true,
+        xmlScopeTag: isMessage(item) && resolveDeepCleanMessageScope(input) === 'body'
+            ? deepCleanBodyTag(semantics.aiXmlScopeTag) : '',
+    };
 }
 
-export function collectDeepCleanAiMatches(input, item, compiledSemantics, settings = createDeepCleanMatcherSettings(input)) {
+export function collectDeepCleanAiMatches(input, item, compiledSemantics, settings = createDeepCleanMatcherSettings(input), onScopeSegments) {
     return collectAiMatches(
         String(item?.originalText || ''),
         settings,
         getDeepCleanItemAiScopeSettings(input, item),
         {
             compiledMatchers: compiledSemantics.aiMatchers,
-            messageScoped: item?.kind === 'user-message' || item?.kind === 'assistant-swipe',
+            messageScoped: isMessage(item),
+            onScopeSegments,
         },
     );
 }
@@ -69,6 +70,13 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
     const affectedItemIndexes = [];
     let programHitCount = 0;
     let aiHitCount = 0;
+    let missingBodyCount = 0;
+    const checkBodies = input.processingMode === 'program-ai' && resolveDeepCleanMessageScope(input) === 'body';
+    const countMissingBody = (segments, source) => {
+        if (!segments.some(({ start, end }) => /\S/u.test(source.slice(start, end))) && /\S/u.test(source)) {
+            missingBodyCount++;
+        }
+    };
     let pendingCharacterCount = 0;
 
     for (let chunkStart = 0; chunkStart < items.length; chunkStart += scanChunkSize) {
@@ -82,8 +90,10 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
                 : 0;
             const scanAiRules = (input.processingMode === 'program' && item?.programEligible === true)
                 || (input.processingMode === 'program-ai' && item?.aiEligible === true);
+            // Reuse the matcher's parsed scope. Zero rule hits alone do not imply a missing tag.
+            const checkBody = checkBodies && isMessage(item) && !item.protectionReason;
             const aiHits = scanAiRules
-                ? collectDeepCleanAiMatches(input, item, compiledSemantics, settings).length
+                ? collectDeepCleanAiMatches(input, item, compiledSemantics, settings, checkBody ? countMissingBody : undefined).length
                 : 0;
             const affected = programHits > 0 || aiHits > 0;
 
@@ -108,6 +118,7 @@ export async function scanDeepCleanContentItems(input, contentItems, options = {
         affectedItemCount: affectedItemIndexes.length,
         programHitCount,
         aiHitCount,
+        missingBodyCount,
         pendingCharacterCount,
         affectedByType,
         affectedItemIndexes,

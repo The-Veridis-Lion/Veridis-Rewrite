@@ -72,6 +72,16 @@ async function freezeDeepCleanRun(options = {}) {
     let input = null;
     try {
         input = freezeDeepCleanInput(selection);
+        if (input.processingMode === 'program-ai' && input.messageAiScope === 'body') {
+            // Keep only the editable choices and inventory, outside the frozen run.
+            lifecycle.initialSelection = {
+                ...selection,
+                characterKeys: [...selection.characterKeys],
+                chatKeys: [...selection.chatKeys],
+                personaKeys: [...selection.personaKeys],
+                worldBookKeys: [...selection.worldBookKeys],
+            };
+        }
         options.onProgress?.({ stage: 'read', current: 0, total: input.characterKeys.length + input.chats.length + input.personaKeys.length + input.worldBookKeys.length });
         const context = getSillyTavernContextSnapshot();
         const contentItems = await readDeepCleanContentItems(input, {
@@ -115,6 +125,7 @@ export async function runDeepCleanScan(options = {}) {
         assertLateV1FitsOneApplyBatch(scannedRun);
         options.onProgress?.({ stage: 'summarize' });
         lifecycle.run = freezeDeepCleanValue(scannedRun);
+        if (!scanResult.missingBodyCount) lifecycle.initialSelection = null;
         if (!setDeepCleanPhase(lifecycle, 'scan-result')) return null;
         logger.info(`[深度清理] scan complete items=${scanResult.scannedItemCount} affected=${scanResult.affectedItemCount}`);
         return lifecycle.run;
@@ -123,6 +134,18 @@ export async function runDeepCleanScan(options = {}) {
         if (!isCurrentDeepCleanRun(lifecycle)) return null;
         throw finalizeDeepCleanFailure(lifecycle, error, 'scan', 'scan_failed', { scanResult });
     }
+}
+
+export function returnToDeepCleanSelection() {
+    const lifecycle = deepCleanRuntimeState.deepCleanSelection;
+    if (deepCleanRuntimeState.deepCleanPhase !== 'scan-result' || !isCurrentDeepCleanRun(lifecycle)
+        || !lifecycle.initialSelection || !lifecycle.run?.scanResult?.missingBodyCount) return null;
+    // A new selection identity invalidates late preflight callbacks. Rescanning must read fresh content.
+    const selection = lifecycle.initialSelection;
+    deepCleanRuntimeState.deepCleanInitialController = new AbortController();
+    deepCleanRuntimeState.deepCleanSelection = selection;
+    deepCleanRuntimeState.deepCleanPhase = 'initial-selection';
+    return selection;
 }
 
 async function processNextDeepCleanBatch(lifecycle, onProgress) {
@@ -247,6 +270,7 @@ export async function runDeepCleanProgramProcessing(options = {}) {
     if (deepCleanRuntimeState.deepCleanPhase !== 'scan-result') return null;
     const lifecycle = deepCleanRuntimeState.deepCleanSelection;
     if (!setDeepCleanPhase(lifecycle, 'batch-processing')) return null;
+    lifecycle.initialSelection = null;
     let directFailureCode = '';
     try {
         if (isDeepCleanDirectApply(lifecycle.run.input)) {

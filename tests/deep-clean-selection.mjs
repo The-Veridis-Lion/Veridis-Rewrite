@@ -8,8 +8,10 @@ import { initAppContext } from '../src/host/appContext.js';
 import { getTextDiffOperations } from '../src/diff/compare.js';
 import { resolveDeepCleanReviewedText, selectDeepCleanReviewBlock, setDeepCleanReviewBlockText } from '../src/deepClean/review.js';
 import { deepCleanRuntimeState } from '../src/deepClean/state.js';
+import { scanDeepCleanContentItems } from '../src/deepClean/scan.js';
+import { processDeepCleanProgramCandidates } from '../src/deepClean/programProcessing.js';
 import {
-    cancelDeepCleanInitialSelection, getDeepCleanInitialSelection,
+    cancelDeepCleanInitialSelection, getDeepCleanInitialSelection, returnToDeepCleanSelection,
     requestDeepCleanStop, runDeepCleanScan, setDeepCleanFinalSelection, setDeepCleanLocalOption,
     runDeepCleanApply, runDeepCleanProgramProcessing, startDeepCleanRun,
 } from '../src/deepClean/lifecycle.js';
@@ -126,6 +128,91 @@ test('a new run resets the batch mode and freezes only the manual choice for thi
     assert.equal(input.aiBatchMode, 'conservative');
     assert.equal(settings.aiRewrite.maxItemsPerRequest, 7);
     assert.equal(Object.hasOwn(settings.aiRewrite, 'aiBatchMode'), false);
+});
+
+const scopeRules = [{ subRules: [{ targets: ['X'], replacements: ['Y'], rewriteMode: 'ai' }] }];
+
+test('switching back to program mode cannot widen local AI fallback matching or change the XML setting', async t => {
+    const settings = makeSettings({ presets: { fixture: { rules: scopeRules } } });
+    settings.aiRewrite.xmlScopeTag = 'story';
+    selectionHost(t, settings);
+    const selection = await startDeepCleanRun();
+    setDeepCleanLocalOption('processingMode', 'program-ai');
+    setDeepCleanLocalOption('messageAiScope', 'whole-message');
+    setDeepCleanLocalOption('processingMode', 'program');
+    assert.equal(selection.messageAiScope, 'whole-message');
+    const { input } = await runDeepCleanScan();
+    assert.equal(input.messageAiScope, 'body');
+    assert.equal(settings.aiRewrite.xmlScopeTag, 'story');
+    const items = [{ kind: 'assistant-swipe', programEligible: true, aiEligible: true, originalText: 'X<story>X</story>X' }];
+    for (const messageAiScope of ['body', 'whole-message']) {
+        const stale = { ...input, messageAiScope };
+        const scan = await scanDeepCleanContentItems(stale, items);
+        assert.equal(scan.aiHitCount, 1);
+        assert.equal(scan.missingBodyCount, 0);
+        assert.equal(processDeepCleanProgramCandidates(stale, items, scan)[0].programCandidate, 'X<story>Y</story>X');
+    }
+});
+
+test('body warnings count eligible messages without usable XML once, not rule misses or other resources', async () => {
+    const message = (originalText, extras) => ({ kind: 'assistant-swipe', aiEligible: true, originalText, ...extras });
+    const items = [
+        message('X'), message('<content>X', { kind: 'user-message' }), message('<content></content>'),
+        message('<content>no match</content>'), message('<content>X</content><content>X</content>'),
+        message('inactive', { aiEligible: false }), message('template', { protectionReason: 'ejs' }),
+        message('X', { kind: 'shujuku-cell' }), message('X', { kind: 'persona-description' }),
+        message('X', { kind: 'external-world-book-entry' }), message('   '),
+        message('<!--<content>X</content>-->'), message('<content> \n </content>'),
+        message('<content> </content><content>valid</content>'),
+    ];
+    const input = { processingMode: 'program-ai', messageAiScope: 'body', preset: { rules: scopeRules },
+        processingSemantics: { aiXmlScopeTag: '', aiProtectXmlComments: true } };
+    const scan = await scanDeepCleanContentItems(input, items);
+    assert.equal(scan.missingBodyCount, 5);
+    assert.equal(scan.aiHitCount, 5);
+    assert.deepEqual(scan.affectedItemIndexes, [4, 7, 8, 9]);
+    for (const override of [{ messageAiScope: 'whole-message' }, { processingMode: 'program' }]) {
+        assert.equal((await scanDeepCleanContentItems({ ...input, ...override }, items)).missingBodyCount, 0);
+    }
+});
+
+test('a missing body checkpoint restores the selection once and rescan reads fresh text before processing', async t => {
+    const settings = makeSettings({ protectPersonaDescription: true, presets: { fixture: { rules: scopeRules } } });
+    Object.assign(settings.aiRewrite, { xmlScopeTag: 'story', apiKey: 'fixture', model: 'fixture' });
+    selectionHost(t, settings);
+    globalThis.Luker = { getContext() {} };
+    let reads = 0;
+    globalThis.fetch = async path => {
+        assert.ok(['/api/characters/chats', '/api/chats/get'].includes(path), path);
+        const data = path === '/api/characters/chats' ? [{ file_id: 'branch' }]
+            : [{ chat_metadata: {} }, { is_user: false, mes: ++reads === 1 ? 'missing' : 'X' }];
+        return { ok: true, json: async () => data };
+    };
+    const initial = await startDeepCleanRun();
+    const keys = [initial.inventory.chats[0].key];
+    setDeepCleanFinalSelection('chat', keys);
+    setDeepCleanLocalOption('processingMode', 'program-ai');
+    setDeepCleanLocalOption('aiBatchMode', 'balanced');
+    const first = await runDeepCleanScan();
+    assert.equal(first.scanResult.missingBodyCount, 1);
+    assert.equal(first.scanResult.affectedItemCount, 0);
+    const restored = returnToDeepCleanSelection();
+    assert.equal(getDeepCleanInitialSelection(), restored);
+    assert.notEqual(restored, initial);
+    assert.equal(restored.messageAiScope, 'body');
+    assert.equal(restored.aiBatchMode, 'balanced');
+    assert.deepEqual(restored.chatKeys, keys);
+    assert.equal(restored.inventory, initial.inventory);
+    assert.equal(returnToDeepCleanSelection(), null);
+    assert.equal(await runDeepCleanProgramProcessing(), null);
+    assert.equal(reads, 1);
+    setDeepCleanLocalOption('messageAiScope', 'whole-message');
+    const next = await runDeepCleanScan();
+    assert.equal(reads, 2);
+    assert.equal(next.scanResult.missingBodyCount, 0);
+    assert.equal(next.scanResult.aiHitCount, 1);
+    assert.equal(first.input.messageAiScope, 'body');
+    assert.equal(returnToDeepCleanSelection(), null);
 });
 
 test('protected personas cannot be selected from the resource list', async t => {

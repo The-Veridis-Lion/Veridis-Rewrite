@@ -7,6 +7,7 @@ import { logger } from '../log.js';
 import { normalizeOptionalXmlTagNameInput } from '../scope/model.js';
 import { loadDeepCleanResourceInventory } from './inventory.js';
 import { isDeepCleanAiBatchMode, resolveDeepCleanAiBatchMode } from './aiPlanning.js';
+import { resolveDeepCleanMessageScope } from './scan.js';
 import { deepCleanRuntimeState, freezeDeepCleanValue } from './state.js';
 
 function validKeys(keys, items, property) {
@@ -130,7 +131,7 @@ export function freezeDeepCleanInput(selection) {
         processingMode: selection.processingMode,
         aiBatchMode: resolveDeepCleanAiBatchMode(selection),
         programApplyPolicy: selection.programApplyPolicy,
-        messageAiScope: selection.messageAiScope,
+        messageAiScope: resolveDeepCleanMessageScope(selection),
         aiConnection: {
             ...snapshotAiConnection(settings.aiRewrite),
             ...normalizeAiGenerationSettings(settings.aiRewrite),
