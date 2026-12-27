@@ -1842,7 +1842,6 @@
 #blai-purifier-popup .blai-home-save-note b:empty,
 #blai-purifier-popup #blai-ai-prompt[hidden] + .blai-home-prompt-note { display: none; }
 #blai-purifier-popup .blai-home-prompt-note span { flex: 1 1 24em; }
-#blai-purifier-popup .blai-home-save-note small { flex-basis: 100%; font-size: inherit; }
 #blai-purifier-popup .blai-home-more { color: var(--text-secondary); padding: 6px; }
 #blai-purifier-popup .blai-home-content summary { cursor: pointer; }
 #blai-purifier-popup .blai-home-more[open] { flex: 1 0 100%; }

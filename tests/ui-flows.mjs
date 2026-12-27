@@ -307,3 +307,27 @@ test('closing the main window dismisses all registered child dialogs', t => {
         assert.equal(isModalOpen(`#${id}`), false);
     }
 });
+
+test('Escape and Luker back dismiss a preview before leaving the active workspace', t => {
+    const fixture = installFixture(t);
+    t.after(installGlobals({ Luker: { getContext() {} } }));
+    window.__lukerHandleBack = () => 'unhandled';
+    openDiagnosticsWorkspace();
+    const root = getElement('blai-diagnostics-workspace');
+    const button = getElement('blai-diagnostics-log-help-toggle');
+    const panel = getElement('blai-diagnostics-log-help');
+    const query = root.querySelector.bind(root);
+    root.querySelector = selector => selector.includes('blai-inline-help-toggle')
+        ? (button.attributes['aria-expanded'] === 'true' ? button : null) : query(selector);
+    button.setAttribute('aria-controls', panel.id);
+    for (const dismiss of [fixture.escape, window.__lukerHandleBack]) {
+        button.setAttribute('aria-expanded', 'true');
+        panel.hidden = false;
+        dismiss();
+        assert.equal(panel.hidden, true);
+        assert.equal(button.attributes['aria-expanded'], 'false');
+        assert.ok(isModalOpen('#blai-diagnostics-workspace'));
+    }
+    fixture.escape();
+    assert.equal(isModalOpen('#blai-diagnostics-workspace'), false);
+});

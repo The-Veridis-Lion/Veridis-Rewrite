@@ -15,8 +15,7 @@ import {
 
 export function bindScopeHelp() {
     bindInlineHelpSlots('blai-clean-', [
-        ['save', '自动保存'], ['mode', '标签净化范围'], ['tags', '添加和管理标签'],
-        ['body', '正文改写范围'], ['user', '用户输入与发言'], ['persona', '用户人设'], ['comments', 'AI 注释保护'], ['deep', '深度清理'],
+        ['mode', '标签净化范围'], ['tags', '添加和管理标签'], ['body', '正文改写范围'],
     ]);
 }
 

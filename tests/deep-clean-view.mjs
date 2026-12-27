@@ -84,7 +84,7 @@ test('AI request size recommends stable, explains the active limits and preserve
     assert.match(content.html, /aria-label="单次 AI 请求规模"/u);
     assert.match(content.html, /aria-describedby="blai-deep-clean-batch-hint"/u);
     assert.match(content.html, /<label for="blai-deep-clean-batch-size">单次 AI 请求规模<\/label>\s*<button [^>]*aria-expanded="false"[^>]*aria-controls="blai-deep-clean-batch-help"[^>]*>\s*<i [^>]*fa-circle-question/u);
-    assert.match(content.html, /<small id="blai-deep-clean-batch-help" hidden>/u);
+    assert.match(content.html, /<small class="blai-inline-help" id="blai-deep-clean-batch-help" hidden>/u);
     assert.match(content.html, /一条内容.*多个.*每段算一个目标.*截断.*输出上限/u);
     assert.match(content.html, /id="blai-deep-clean-batch-hint"[^>]*>[^<]*10 条内容[^<]*20 个目标/u);
     assert.match(content.html, /value="conservative"[^>]*>保守.*5 条.*10 个目标/u);
@@ -138,11 +138,13 @@ test('run notice precedes every setting and scope hints follow the configured ta
     settings.aiRewrite.xmlScopeTag = '<故事>';
     selection.processingMode = 'program-ai';
     renderDeepCleanInitialSelection(selection, settings);
-    assert.match(content.html, /聊天消息改写范围[\s\S]*aria-controls="blai-deep-clean-scope-help"/u);
+    assert.match(content.html, /聊天消息改写范围/u);
+    assert.equal(content.html.match(/fa-circle-question/gu)?.length, 1);
+    assert.doesNotMatch(content.html, /blai-deep-clean-scope-help/u);
     assert.match(content.html, /仅正文标签内[\s\S]*&lt;故事&gt;[^<]*跳过 AI 改写/u);
     assert.doesNotMatch(content.html, /<故事>|&lt;content&gt;/u);
     assert.match(content.html, /aria-describedby="blai-deep-clean-scope-hint"/u);
-    assert.match(content.html, /id="blai-deep-clean-scope-help" hidden>[\s\S]*净化 → 日常 AI 改写[\s\S]*上下文[\s\S]*Shujuku/u);
+    assert.match(content.html, /标签外.*上下文/u);
     settings.aiRewrite.xmlScopeTag = '';
     renderDeepCleanInitialSelection(selection, settings);
     assert.match(content.html, /日常选择整条消息[^<]*&lt;content&gt;/u);
@@ -218,7 +220,7 @@ test('dismissing a scan releases its frozen run without interrupting a later pro
     }
 });
 
-for (const option of ['batch', 'scope', 'scan', 'review', 'outcome', 'ai-result']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
+for (const option of ['batch', 'scan', 'review', 'outcome', 'ai-result']) test(option + ' help previews on hover, stays open on tap and dismisses without rebuilding the selection', t => {
     const fixture = installViewFixture(t);
     const selection = { ...makeSelection(), processingMode: 'program-ai', aiBatchMode: 'balanced' };
     const { content } = fixture.render(selection);

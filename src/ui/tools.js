@@ -6,8 +6,7 @@ import { bindInlineHelpSlots } from './inlineHelp.js';
 
 export function bindToolsHelp() {
     bindInlineHelpSlots('blai-tools-', [
-        ['save', '保存范围'], ['binding', '规则集自动切换'], ['composer', 'AI 改写按钮'],
-        ['retention', '改动明细保留数量'], ['shujuku', 'Shujuku 自动净化'], ['legacy', '旧版脚本清理'],
+        ['binding', '规则集自动切换'], ['retention', '改动明细保留数量'],
     ]);
 }
 

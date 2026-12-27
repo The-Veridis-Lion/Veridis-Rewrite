@@ -418,3 +418,16 @@ test('Claude thinking controls follow the model and host, reset invalid strength
     assert.deepEqual(ui.thinkingModes, ['default']);
     assert.match(ui.field('#blai-ai-thinking-help').text, /兼容/u);
 });
+
+test('unsupported saved thinking mode shows the actual fallback outside optional help', t => {
+    const { settings } = installFakeHost({ t });
+    Object.assign(settings.aiRewrite, { providerId: 'deepseek', thinkingMode: 'xhigh' });
+    const ui = bindModelSettings(t);
+    const warning = ui.field('#blai-ai-thinking-warning');
+    assert.equal(warning.hidden, false);
+    assert.equal(ui.field('#blai-ai-thinking-mode').value, 'off');
+    assert.match(warning.text, /不支持.*关闭/u);
+    assert.equal(settings.aiRewrite.thinkingMode, 'xhigh');
+    ui.input('#blai-ai-thinking-mode', 'low', 'change');
+    assert.equal(warning.hidden, true);
+});

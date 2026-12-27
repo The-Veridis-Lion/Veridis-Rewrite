@@ -198,7 +198,7 @@ export function deepCleanPanel(slots = {}) {
                 </div>
                 <span><i class="fas fa-hard-drive" aria-hidden="true"></i> 仅保存在本机</span>
             </header>
-            <small id="blai-diagnostics-deep-clean-help" hidden>
+            <small class="blai-inline-help" id="blai-diagnostics-deep-clean-help" hidden>
                 <span>本机保留最近 1 次正常记录和 2 次异常记录，按结束时间从新到旧显示</span>
                 <span>AI 改写异常也会留下记录，程序处理或手动修改仍可保存。点开记录查看原因和建议</span>
                 <span>已保存表示写入已确认，保持原文表示无需保存。需复核表示保存遇到问题，未确认表示停止或中断时没有回执</span>

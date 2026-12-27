@@ -6,6 +6,7 @@ import { markPresetsUiDirty } from '../presets/state.js';
 import { markRulesUiDirty } from '../rules/state.js';
 import { logger } from '../log.js';
 import { openModal, resetModalState } from './modal.js';
+import { dismissInlineHelp } from './inlineHelp.js';
 import { motionMs } from './motion.js';
 
 export function openPurifierWindow(onRequestClose) {
@@ -47,6 +48,7 @@ export function showResponsivePage(pageId = 'overview') {
     const $popup = $('#blai-purifier-popup');
     if (!$popup.length) return;
 
+    dismissInlineHelp($popup[0]);
     $popup.find('.page-panel').each(function() {
         $(this).toggleClass('active', String($(this).attr('data-page') || '') === normalizedPage);
     });

@@ -83,7 +83,7 @@ export function renderDeepCleanScanResult(scanResult = {}) {
                     <span>${mode}</span>
                 </div>
                 <p role="status">${hasHits ? `<span>尚未写入任何内容。</span><span>${guidance}</span>` : '未发现需要清理的内容'}</p>
-                <small id="blai-deep-clean-scan-help" hidden>
+                <small class="blai-inline-help" id="blai-deep-clean-scan-help" hidden>
                     <span><b>已扫描内容</b> 角色卡字段、消息的每个版本、世界书条目、人设和 Shujuku 单元格分别计为一项</span>
                     <span><b>命中规则的内容</b> 同一项命中多次也只计一次，受保护的内容会在处理时跳过</span>
                     <span><b>命中内容总字数</b> 按命中项的完整原文统计，包含未命中的部分，不代表实际修改字数或 AI 用量</span>
@@ -156,7 +156,7 @@ function renderAiDetails(summary) {
             <p>这里只统计自动改写，保存结果请看页面顶部</p>
             ${renderOptionHelpButton('ai-result', 'AI 处理明细')}
         </div>
-        <small id="blai-deep-clean-ai-result-help" hidden>
+        <small class="blai-inline-help" id="blai-deep-clean-ai-result-help" hidden>
             <span><b>AI 已改写 / 未改动</b> 与程序处理后的内容比较，不包含审核时的选择和手动修改</span>
             <span><b>改写失败</b> 未获得有效结果，仍可保存程序回退结果或手动修改</span>
             <span><b>超长跳过</b> 内容超过请求长度限制，使用程序回退，不计入 AI 失败</span>
@@ -200,7 +200,7 @@ function renderReceiptNotes(summary, complete) {
 }
 
 function renderOutcomeHelp(complete) {
-    return `<small id="blai-deep-clean-outcome-help" hidden>
+    return `<small class="blai-inline-help" id="blai-deep-clean-outcome-help" hidden>
         <span><b>已保存</b> 内容发生变化，并已确认保存成功</span>
         ${complete ? '<span><b>保持原文</b> 命中规则后内容没有变化或审核时选择了原文，无需保存</span>' : ''}
         <span><b>需复核</b> 保存失败或无法确认结果，请按下方提示检查对应内容</span>

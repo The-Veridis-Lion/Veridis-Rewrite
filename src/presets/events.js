@@ -326,7 +326,7 @@ export function bindPresetEvents() {
     $(document).off('click', '#blai-builtin-restore').on('click', '#blai-builtin-restore', () => restoreBuiltinPreset(false));
     $(document).off('click', '#blai-builtin-backup-update').on('click', '#blai-builtin-backup-update', () => restoreBuiltinPreset(true));
 
-    bindInlineHelpSlots('blai-home-', [['preset', '规则集保存与绑定'], ['stats', '规则统计']]);
+    bindInlineHelpSlots('blai-home-', [['preset', '规则集保存与绑定']]);
     $(document).off('change', '#blai-preset-select').on('change', '#blai-preset-select', async function() {
         const settings = extension_settings[extensionName];
         const name = $(this).val();

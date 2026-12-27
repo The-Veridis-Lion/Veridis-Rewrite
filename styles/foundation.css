@@ -1067,3 +1067,76 @@ body.blai-modal-open {
         justify-content: space-between;
     }
 }
+
+/* Short explanations share one button and an in-flow panel, including nested workspaces. */
+#blai-purifier-popup [id$="-help-slot"] {
+    display: inline-flex;
+    vertical-align: middle;
+    flex: none;
+}
+
+#blai-purifier-popup button.blai-inline-help-toggle {
+    --blai-help-size: 30px;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    box-sizing: border-box;
+    width: var(--blai-help-size);
+    min-width: var(--blai-help-size);
+    height: var(--blai-help-size);
+    min-height: var(--blai-help-size);
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: calc(14px * var(--blai-ui-font-scale, 1));
+    line-height: 1;
+    cursor: pointer;
+}
+
+#blai-purifier-popup button.blai-inline-help-toggle i {
+    color: inherit;
+    margin: 0;
+}
+
+#blai-purifier-popup .blai-inline-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    color: var(--accent-color);
+    background: var(--blai-panel-line);
+}
+
+#blai-purifier-popup .blai-inline-help-toggle:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 1px;
+}
+
+#blai-purifier-popup small.blai-inline-help:not([hidden]) {
+    display: grid;
+    gap: 6px;
+    flex-basis: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: min(100%, 45em);
+    padding: 9px 11px;
+    margin: 6px 0 10px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    background: var(--bg-base);
+    font-size: calc(13px * var(--blai-ui-font-scale, 1));
+    font-weight: 400;
+    line-height: 1.6;
+    text-align: start;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+#blai-purifier-popup .blai-preset-bar > .blai-inline-help { grid-column: 1 / -1; }
+#blai-purifier-popup .blai-inline-help b { color: var(--text-main); }
+
+@media (pointer: coarse) {
+    #blai-purifier-popup button.blai-inline-help-toggle { --blai-help-size: 44px; }
+}

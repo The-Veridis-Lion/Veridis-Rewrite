@@ -188,7 +188,7 @@ function renderAiBatchOption(selection, aiSettings) {
                 }).join('')}
             </select>
             <small id="blai-deep-clean-batch-hint" aria-live="polite">${deepCleanSafeHtml(formatDeepCleanBatchHint(selection, aiSettings))}</small>
-            <small id="blai-deep-clean-batch-help" hidden>一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，截断或出错风险越高。插件会根据文本长度和输出上限提前分组</small>
+            <small class="blai-inline-help" id="blai-deep-clean-batch-help" hidden>一条内容可含多个待改写片段，每段算一个目标。合并越多，请求通常越少，但更容易截断。插件会按文本长度和输出上限提前分组</small>
             <small id="blai-deep-clean-sampling-preview">${deepCleanSafeHtml(formatAiSamplingPreview(aiSettings, { keepValuesTogether: true }))}</small>
         </div>`;
 }
@@ -199,7 +199,7 @@ function messageScopeHint(selection, aiSettings) {
     }
     const { tagName } = getAiXmlScopeTag(aiSettings);
     const prefix = tagName ? '' : '日常选择整条消息，此处默认';
-    return `${prefix}仅改写 <${deepCleanBodyTag(tagName)}> 内的命中片段，未找到正文的消息将跳过 AI 改写`;
+    return `${prefix}仅改写 <${deepCleanBodyTag(tagName)}> 内的命中片段，未找到正文时跳过 AI 改写。标签外文字也可能作为上下文发送`;
 }
 
 export function updateDeepCleanMessageScope(selection, aiSettings) {
@@ -212,20 +212,12 @@ export function updateDeepCleanMessageScope(selection, aiSettings) {
 function renderMessageScope(selection, aiSettings) {
     const whole = selection.messageAiScope === 'whole-message';
     return `<div class="blai-deep-clean-option">
-        <div class="blai-deep-clean-option-heading">
-            <span id="blai-deep-clean-scope-label">聊天消息改写范围</span>
-            ${renderOptionHelpButton('scope', '聊天消息改写范围')}
-        </div>
+        <span id="blai-deep-clean-scope-label">聊天消息改写范围</span>
         <div class="blai-deep-clean-option-choices" role="group" aria-labelledby="blai-deep-clean-scope-label" aria-describedby="blai-deep-clean-scope-hint">
             <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="body" aria-pressed="${!whole}">仅正文标签内</button>
             <button type="button" data-deep-clean-option-choice="messageAiScope" data-deep-clean-option-value="whole-message" aria-pressed="${whole}">整条消息</button>
         </div>
         <small id="blai-deep-clean-scope-hint" aria-live="polite">${deepCleanSafeHtml(messageScopeHint(selection, aiSettings))}</small>
-        <small id="blai-deep-clean-scope-help" hidden>
-            <span><b>仅正文标签内</b> 按「净化 → 日常 AI 改写」查找正文，适合将正文和状态栏分开的消息</span>
-            <span><b>整条消息</b> 适合没有固定标签的消息。标签外的文字也可能作为上下文发给 AI</span>
-            <span>只影响聊天消息的 AI 改写。程序规则、角色卡、世界书、人设和 Shujuku 不受此选项影响</span>
-        </small>
     </div>`;
 }
 

@@ -52,11 +52,13 @@ export function bindAiSettingsEvents() {
     const { extension_settings, saveSettingsDebounced } = getAppContext();
     const settings = extension_settings[extensionName];
     const resetTest = bindConnectionTest(settings);
-    bindInlineHelpSlots('blai-ai-', [['preset', 'API 预设']]);
+    bindInlineHelpSlots('blai-ai-', [
+        ['preset', 'API 预设'], ['thinking', '思考模式'], ['json-mode', '模型返回格式'],
+    ]);
     const syncCommentProtection = () => {
         const enabled = settings.aiRewrite.protectXmlComments === true;
         $('#blai-ai-protect-comments').prop('checked', enabled);
-        $('#blai-clean-comments-hint').text(enabled ? 'AI 改写跳过注释内容' : 'AI 改写可能处理注释内容');
+        $('#blai-clean-comments-hint').text(enabled ? 'AI 跳过注释内容，普通程序替换仍可能修改注释' : 'AI 和程序规则都可能处理注释');
     };
     const isLocalHttpUrl = (value) => {
         try {
@@ -123,9 +125,10 @@ export function bindAiSettingsEvents() {
         for (const value of modes) options.appendChild(new Option(thinkingLabels[value], value));
         const mode = getAiProviderModes(aiSettings).thinkingMode;
         $('#blai-ai-thinking-mode').empty().append(options).val(mode).prop('disabled', modes.length < 2);
-        const fallback = aiSettings.thinkingMode && mode !== aiSettings.thinkingMode;
-        if (fallback) $('#blai-ai-thinking-details').prop('open', true);
-        setHelpText('#blai-ai-thinking-help', fallback ? '当前接口不支持已保存的强度，使用接口默认值。' + help : help);
+        const fallback = modes.length && aiSettings.thinkingMode && mode !== aiSettings.thinkingMode;
+        $('#blai-ai-thinking-warning').prop('hidden', !fallback)
+            .text(fallback ? '当前接口不支持已保存的思考强度，实际使用「' + thinkingLabels[mode] + '」' : '');
+        setHelpText('#blai-ai-thinking-help', help);
     };
     const syncConnectionUI = (aiSettings) => {
         const provider = getAiProvider(aiSettings.providerId);
@@ -327,6 +330,7 @@ export function bindAiSettingsEvents() {
         const key = this.id === 'blai-ai-thinking-mode' ? 'thinkingMode' : 'jsonMode';
         if (key === 'thinkingMode' ? !getThinkingOptions(ai).modes.includes($(this).val()) : !getAiProvider(ai.providerId).jsonOutput) return;
         updateAiRewriteSetting(key, getAiProviderModes({ ...ai, [key]: $(this).val() })[key]);
+        if (key === 'thinkingMode') $('#blai-ai-thinking-warning').prop('hidden', true).text('');
     });
 
     $(document).off('input change', '#blai-ai-excluded-parameters, #blai-ai-additional-parameters').on('input change', '#blai-ai-excluded-parameters, #blai-ai-additional-parameters', function() {

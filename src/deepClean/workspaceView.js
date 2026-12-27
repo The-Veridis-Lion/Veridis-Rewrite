@@ -27,7 +27,6 @@ export function setDeepCleanWorkspaceHeader(eyebrow, title, description, actionH
     $('#blai-deep-clean-workspace .blai-deep-clean-eyebrow').text(eyebrow).prop('hidden', !eyebrow);
     $('#blai-deep-clean-title').text(title).prop('hidden', !title);
     $('#blai-deep-clean-description').text(description).prop('hidden', !description);
-    $('#blai-deep-clean-help').prop('hidden', true);
     $('#blai-deep-clean-tour-help').prop('hidden', !showTourHelp);
     $('#blai-deep-clean-header-actions').html(actionHtml);
 }
@@ -35,7 +34,6 @@ export function setDeepCleanWorkspaceHeader(eyebrow, title, description, actionH
 export function setDeepCleanRunningHeader(review = false) {
     const action = `<button id="blai-deep-clean-stop" class="blai-deep-clean-header-stop" type="button"><i class="fas fa-stop" aria-hidden="true"></i>${review ? '停止' : '停止处理'}</button>`;
     setDeepCleanWorkspaceHeader('', '深度清理', '', action);
-    $('#blai-deep-clean-help').prop('hidden', review);
 }
 
 export function setDeepCleanClosableHeader(initialSelection = false) {

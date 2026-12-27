@@ -182,7 +182,7 @@ test('diagnostics reuses the app header, theme and responsive section surfaces',
     const workspace = markup.split('id="blai-diagnostics-workspace"')[1].split('id="blai-diagnostics-workspace-content"')[0];
     assert.match(workspace, /blai-global-header/u);
     assert.match(workspace, /blai-theme-button/u);
-    assertControl('blai-diagnostics-help', 'button', { 'aria-label': '诊断说明' }, workspace);
+    assert.doesNotMatch(workspace, /id="blai-diagnostics-help"/u);
     assert.match(workspace, /id="blai-diagnostics-workspace-title"[^>]*>诊断中心</u);
     assert.match(css, /\.blai-diagnostics-panel\s*\{[^}]*var\(--blai-panel-line\)/u);
     const diagnostics = readStyle('diagnostics');
@@ -240,7 +240,7 @@ test('purification separates scope, tags, protection and deep clean in reading o
     assert.match(panel, /blai-scope-inspect-label[\s\S]*本地检查.*不修改消息/u);
     assert.match(panel, /普通程序替换仍可能修改注释/u);
     assert.doesNotMatch(panel, /危险操作|发送框和编辑区|保护特定标签|应用标签列表/u);
-    for (const name of ['save', 'mode', 'tags', 'user', 'persona', 'comments', 'deep']) {
+    for (const name of ['mode', 'tags', 'body']) {
         const id = 'blai-clean-' + name + '-help';
         tagById(id + '-slot', panel);
         assert.equal(attribute(tagById(id, panel), 'hidden'), '');
@@ -370,4 +370,22 @@ test('retired confirmation and batch checkbox styles do not shadow current contr
 test('removed Chinese dictionary UI and styles stay absent', () => {
     assert.doesNotMatch(markup, /blai-zh-|简繁转换|OpenCC/u);
     assert.doesNotMatch(toolsCss, /blai-zh-|blai-loading-|blai-tools-opencc|blai-tools-primary-button/u);
+});
+
+test('question buttons have a single owner, with no redundant static hints or ambiguous tour icons', () => {
+    assert.doesNotMatch(markup, /fa-(?:circle-)?question|class="blai-ai-help"|id="blai-deep-clean-help"/u);
+    for (const id of ['blai-tour-help', 'blai-deep-clean-tour-help']) {
+        assert.match(contents(tagById(id)), /fa-compass/u);
+    }
+    const slots = [...markup.matchAll(/id="blai-([\w-]+)-help-slot"/gu)].map(m => m[1]);
+    assert.deepEqual(slots, ['home-preset', 'ai-preset', 'ai-thinking', 'ai-json-mode', 'clean-mode',
+        'clean-tags', 'clean-body', 'tools-binding', 'tools-retention']);
+    const bodies = [...markup.matchAll(/<small class="blai-inline-help" id="blai-([\w-]+)-help" hidden>/gu)];
+    assert.deepEqual(bodies.map(m => m[1]), slots);
+    assert.match(css, /\.blai-preset-bar > \.blai-inline-help\s*\{[^}]*grid-column:\s*1 \/ -1/u);
+    assert.match(css, /\.blai-inline-help-toggle:focus-visible\s*\{[^}]*outline:/u);
+    assert.match(css, /@media \(pointer: coarse\)[^{]*\{[^{}]*\.blai-inline-help-toggle\s*\{[^}]*44px/u);
+    assert.match(css, /\.blai-inline-help:not\(\[hidden\]\)\s*\{[^}]*overflow-wrap: anywhere/u);
+    assert.match(page('tools'), /已停用.*不影响内置/u);
+    assert.match(page('ai'), /id="blai-ai-thinking-warning"[^>]*hidden/u);
 });

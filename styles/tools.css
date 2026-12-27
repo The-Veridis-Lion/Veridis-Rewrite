@@ -33,42 +33,8 @@
     min-width: 0;
 }
 
-#blai-purifier-popup .blai-tools-label > [id$="-help-slot"] {
-    display: inline-flex;
-    flex: none;
-}
-
-#blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    color: var(--text-secondary);
-    font-size: 1em;
-    background: transparent;
-    cursor: pointer;
-}
-
-#blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    background: var(--blai-panel-line);
-    color: var(--accent-color);
-}
-
-#blai-purifier-popup .blai-tools-page small[id$="-help"] {
-    display: grid;
-    flex-basis: 100%;
-    max-width: 45em;
-    gap: 6px;
-    padding: 10px 12px;
-    margin: 4px 0;
-    font-size: calc(13px * var(--blai-ui-font-scale, 1));
-    line-height: 1.6;
-    border-radius: 8px;
-    color: var(--text-secondary);
-    background: var(--bg-base);
+#blai-purifier-popup .blai-tools-save small {
+    font-size: inherit;
     text-wrap: pretty;
 }
 
@@ -510,10 +476,6 @@
 @media (pointer: coarse) {
     #blai-purifier-popup .blai-tools-page :is(button, select, summary) {
         min-height: 44px !important;
-    }
-
-    #blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle {
-        width: 44px;
     }
 
     #blai-purifier-popup #blai-diff-limit-input {

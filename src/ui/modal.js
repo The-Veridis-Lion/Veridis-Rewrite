@@ -1,4 +1,5 @@
 // Owns modal/workspace focus management, Escape/backdrop dismissal and background scroll locking.
+import { dismissInlineHelp } from './inlineHelp.js';
 import { bindLukerBackHandler } from '../integrations/luker.js';
 
 const focusableSelector = [
@@ -54,6 +55,7 @@ function hideElement(element) {
 }
 
 function closeEntry(entry, { restoreFocus = true } = {}) {
+    dismissInlineHelp(entry.element);
     entry.hide(entry.element);
     entry.element.setAttribute('aria-hidden', 'true');
     entry.element.removeEventListener('click', entry.handleBackdropClick);
@@ -102,7 +104,7 @@ function handleNativeBack() {
     if (!entry || document.querySelector('dialog[open]')) return false;
     const tour = document.getElementById('blai-tour-layer');
     if (tour) tour.dispatchEvent(new Event('cancel'));
-    else requestClose(entry);
+    else if (!dismissInlineHelp(entry.element)) requestClose(entry);
     return true;
 }
 
@@ -128,7 +130,7 @@ function handleGlobalKeydown(event) {
         if (event.target?.hasAttribute?.('data-blai-local-escape')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (!event.repeat) requestClose(entry);
+        if (!event.repeat && !dismissInlineHelp(entry.element)) requestClose(entry);
         return;
     }
     const focusables = getFocusableElements(entry.element);

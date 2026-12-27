@@ -81,7 +81,7 @@
     color: var(--accent-color);
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-panel button {
+#blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)) {
     justify-content: center;
     min-height: 36px;
     margin: 0;
@@ -96,7 +96,7 @@
     box-shadow: none;
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-panel button:hover:not(:disabled) {
+#blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)):hover:not(:disabled) {
     background: var(--bg-surface);
     color: var(--accent-color);
 }
@@ -183,20 +183,6 @@
     gap: 4px;
 }
 
-#blai-diagnostics-workspace .blai-diagnostics-panel .blai-deep-clean-help-toggle {
-    min-width: 32px;
-    padding: 0;
-    color: var(--text-secondary);
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-}
-
-#blai-diagnostics-workspace .blai-deep-clean-help-toggle:is(:focus-visible, [aria-expanded="true"]) {
-    outline: 2px solid var(--accent-color);
-}
-
-#blai-diagnostics-workspace small[id$="-help"]:not([hidden]),
 #blai-diagnostics-workspace .blai-diagnostics-entry p,
 #blai-ai-monitor-pending:not([hidden]),
 #blai-diagnostics-workspace .blai-diagnostics-record p {
@@ -638,7 +624,7 @@
     }
 
     :is(#blai-ai-monitor-source, #blai-diagnostics-log-filter) label span,
-    #blai-diagnostics-workspace .blai-diagnostics-panel button {
+    #blai-diagnostics-workspace .blai-diagnostics-panel button:where(:not(.blai-inline-help-toggle)) {
         min-height: 44px;
     }
 }

@@ -111,7 +111,6 @@ function installReviewFixture(t, WorkerOverride, confirmReview = () => assert.fa
 
 test('only displayed items count once per batch, only comparison is editable', async t => {
     const { content, click, register, session, blocks } = installReviewFixture(t);
-    register('#blai-deep-clean-help', 'button');
     const view = register('view', 'button');
     const switchTo = mode => {
         view.setAttribute('data-deep-clean-review-view', mode);
@@ -122,7 +121,7 @@ test('only displayed items count once per batch, only comparison is editable', a
     assert.match(content.html, /保存本批修改（2 项）/u);
     assert.match(content.html, /划线[\s\S]*手动修改[\s\S]*全文差异审核/u);
     assert.match(content.html, /blai-deep-clean-review-help-toggle[\s\S]*aria-controls="blai-deep-clean-review-help"/u);
-    assert.equal($('#blai-deep-clean-help').prop('hidden'), true);
+    assert.equal(content.html.match(/fa-circle-question/gu)?.length, 1);
     assert.match(content.html, /id="blai-deep-clean-review-help" hidden>[\s\S]*切换视图[\s\S]*不会保存/u);
     blocks[1].newRuns = [{ source: 'manual', text: '手改' }];
     for (const [mode, text, hint] of [

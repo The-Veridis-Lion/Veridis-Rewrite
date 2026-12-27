@@ -31,7 +31,7 @@ test('the scan checkpoint has three metrics, a single help button and collapsed 
     assert.deepEqual([...metrics.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/gu)].map(match => match.slice(1)), [
         ['已扫描内容', '1,234 项'], ['命中规则的内容', '12 项'], ['命中内容总字数', '34,567 字符'],
     ]);
-    assert.equal(html.match(/class="blai-deep-clean-help-toggle"/gu).length, 1);
+    assert.equal(html.match(/class="blai-inline-help-toggle"/gu).length, 1);
     assert.match(html, /aria-expanded="false" aria-controls="blai-deep-clean-scan-help"/u);
     assert.match(html, /id="blai-deep-clean-scan-help" hidden>[\s\S]*只计一次[\s\S]*完整原文[\s\S]*实际修改/u);
     const details = html.match(/<details(.*?)>([\s\S]*?)<\/details>/u);

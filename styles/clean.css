@@ -282,11 +282,6 @@
     min-width: 0;
 }
 
-#blai-purifier-popup .blai-clean-label > [id$="-help-slot"] {
-    display: inline-flex;
-    flex: none;
-}
-
 #blai-purifier-popup .blai-clean-setting-row .blai-clean-label {
     flex-wrap: nowrap;
 }
@@ -295,26 +290,7 @@
     min-width: 0;
 }
 
-#blai-purifier-popup .blai-clean-page .blai-deep-clean-help-toggle {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 1em;
-    cursor: pointer;
-}
-
-#blai-purifier-popup .blai-clean-page .blai-deep-clean-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    color: var(--accent-color);
-    background: var(--blai-panel-line);
-}
-
-#blai-purifier-popup .blai-clean-page :is(small[id$="-help"], .blai-clean-report, #blai-scope-manage-hint) {
+#blai-purifier-popup .blai-clean-page :is(.blai-clean-report, #blai-scope-manage-hint) {
     display: grid;
     gap: 6px;
     margin: 6px 0 10px;
@@ -892,7 +868,7 @@
         min-height: 44px;
     }
 
-    #blai-purifier-popup .blai-clean-page :is(.blai-clean-tag-action, .blai-clean-tag-switch, .blai-deep-clean-help-toggle) {
+    #blai-purifier-popup .blai-clean-page :is(.blai-clean-tag-action, .blai-clean-tag-switch) {
         min-width: 44px;
     }
 }
@@ -1156,48 +1132,6 @@
     margin-block: -4px 3px;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-help-toggle {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--dc-secondary);
-    font: inherit;
-    cursor: pointer;
-}
-
-#blai-deep-clean-workspace .blai-deep-clean-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    background: var(--dc-subtle);
-    color: var(--text-main);
-}
-
-#blai-deep-clean-workspace .blai-deep-clean-help-toggle:focus-visible {
-    outline: 2px solid var(--accent-color);
-}
-
-#blai-deep-clean-workspace small[id$="-help"]:not([hidden]) {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--dc-subtle);
-}
-
-#blai-deep-clean-workspace small[id$="-help"] > span {
-    display: block;
-}
-
-#blai-deep-clean-workspace small[id$="-help"] > span + span {
-    margin-top: 6px;
-}
-
-#blai-deep-clean-workspace small[id$="-help"] b {
-    color: var(--text-main);
-}
-
 #blai-deep-clean-workspace :is(.blai-deep-clean-select, .blai-deep-clean-input) {
     display: block;
     margin: 0;
@@ -1226,7 +1160,7 @@
     color: var(--dc-secondary);
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-option small:not([hidden]) {
+#blai-deep-clean-workspace .blai-deep-clean-option small:not([hidden], .blai-inline-help) {
     display: block;
 }
 
@@ -1780,11 +1714,6 @@
     margin: 6px 0 16px;
 }
 
-#blai-deep-clean-workspace #blai-deep-clean-scan-help:not([hidden]) {
-    display: block;
-    margin-bottom: 12px;
-}
-
 #blai-deep-clean-workspace .blai-deep-clean-result .blai-deep-clean-metrics {
     padding-inline: 16px;
     border-radius: 10px;
@@ -2040,7 +1969,7 @@
     text-wrap: pretty;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-finish :is(small[id$="-help"]:not([hidden]), .blai-deep-clean-request-details p) {
+#blai-deep-clean-workspace .blai-deep-clean-finish .blai-deep-clean-request-details p {
     display: block;
     margin-bottom: 14px;
     color: var(--dc-secondary);
@@ -2227,24 +2156,10 @@
     margin: 0;
 }
 
-#blai-deep-clean-workspace .blai-deep-clean-review-area .blai-deep-clean-help-toggle i {
-    margin: 0;
-    color: inherit;
-}
-
 #blai-deep-clean-workspace .blai-deep-clean-review-views {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     width: min(100%, 24em);
     font-size: .82em;
-}
-
-#blai-deep-clean-review-help:not([hidden]) {
-    display: block;
-    margin-block: 10px;
-    color: var(--dc-secondary);
-    font-size: .93em;
-    line-height: 1.55;
-    text-wrap: balance;
 }
 
 #blai-deep-clean-review-help:not([hidden]) + .blai-deep-clean-review-hint {
@@ -2514,7 +2429,7 @@
         padding-top: 8px;
     }
 
-    #blai-deep-clean-workspace .blai-deep-clean-review-shell button:not(.blai-deep-clean-help-toggle, .blai-deep-clean-review-empty-branch) {
+    #blai-deep-clean-workspace .blai-deep-clean-review-shell button:not(.blai-inline-help-toggle, .blai-deep-clean-review-empty-branch) {
         min-height: 38px;
     }
 }

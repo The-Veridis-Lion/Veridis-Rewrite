@@ -12,7 +12,7 @@ import {
 } from './view.js';
 import { clearAiRewriteDebugLog, getAiRewriteDebugLogText, renderRuntimeLog } from './runtimeLog.js';
 import { clearAiCommunicationRecords, getAiCommunicationRecords, getAiCommunicationSource, renderAiCommunicationMonitor } from '../aiRewrite/communicationMonitor.js';
-import { confirmAction, showRiskConfirmModal, showRiskInfoModal, showToast } from '../ui/notifications.js';
+import { confirmAction, showRiskConfirmModal, showToast } from '../ui/notifications.js';
 import { copyDiagnosticText } from './clipboard.js';
 import { downloadDiagnosticReport } from './export.js';
 import { bindInlineHelp } from '../ui/inlineHelp.js';
@@ -28,9 +28,7 @@ export function bindDiagnosticsEvents() {
         openDiagnosticsWorkspace();
         renderDiagnostics(getDeepCleanDiagnosticSlots());
     });
-    $(document).off('click', '#blai-diagnostics-help').on('click', '#blai-diagnostics-help', () => {
-        showRiskInfoModal('查看处理和保存过程，请看「运行日志」。排查模型回复，请看「AI 请求记录」。批量清理的保存结果请看「深度清理记录」。反馈问题建议优先分享脱敏日志或异常记录。');
-    });
+
     $(document).off('click', '#blai-diagnostics-close').on('click', '#blai-diagnostics-close', () => {
         closeDiagnosticsWorkspace();
     });

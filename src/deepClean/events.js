@@ -3,7 +3,7 @@ import { extensionName } from '../settings/defaults.js';
 import { getAppContext } from '../host/appContext.js';
 import { deepCleanRuntimeState } from './state.js';
 import { logger } from '../log.js';
-import { showToast, showRiskConfirmModal, showRiskInfoModal } from '../ui/notifications.js';
+import { showToast, showRiskConfirmModal } from '../ui/notifications.js';
 import { bindInlineHelp } from '../ui/inlineHelp.js';
 import { formatDeepCleanError } from './workspaceView.js';
 import {
@@ -266,10 +266,6 @@ $(document).off('click', '[data-deep-clean-review-reset]').on('click', '[data-de
     });
 });
 
-$(document).off('click', '#blai-deep-clean-help').on('click', '#blai-deep-clean-help', () => {
-    showRiskInfoModal('进度条显示当前步骤的进度。展开摘要可查看批次内容。停止会阻止后续保存，已保存的修改不会撤销。');
-});
-
 $(document).off('click', '#blai-deep-clean-stop').on('click', '#blai-deep-clean-stop', function() {
     $(this).prop('disabled', true);
     if (requestDeepCleanStop(renderDeepCleanStopped) === 'stopping') {
@@ -335,7 +331,7 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
     updateDeepCleanSelectionProjection(setDeepCleanFinalSelection(kind, next), { kind });
 });
 
-for (const option of ['batch', 'scope', 'scan', 'review', 'outcome', 'ai-result']) {
+for (const option of ['batch', 'scan', 'review', 'outcome', 'ai-result']) {
     bindInlineHelp('blai-deep-clean-' + option + '-help');
 }
 

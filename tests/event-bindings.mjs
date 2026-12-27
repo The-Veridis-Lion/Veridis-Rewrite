@@ -257,8 +257,8 @@ test('purification protection hints follow each switch independently', t => {
 
 test('settings and purification share mouse, touch and local Escape help without changing settings', t => {
     const { register, handlers } = installViewFixture(t);
-    const names = ['save', 'binding', 'composer', 'retention', 'shujuku', 'legacy'];
-    const clean = ['save', 'mode', 'tags', 'user', 'persona', 'comments', 'deep'];
+    const names = ['binding', 'retention'];
+    const clean = ['mode', 'tags', 'body'];
     const slots = [...names.map(name => register('#blai-tools-' + name + '-help-slot', 'span')),
         ...clean.map(name => register('#blai-clean-' + name + '-help-slot', 'span'))];
     bindScopeHelp();
@@ -335,4 +335,30 @@ test('a full-screen prompt draft cannot overwrite a different ruleset', t => {
     fire('click', '#blai-ai-prompt-modal-apply');
     assert.equal(settings.aiRewrite.promptTemplate, 'new prompt');
     assert.equal(save.mock.callCount(), 0);
+});
+
+test('only one inline explanation is visible and hovering another does not replace a pinned explanation', t => {
+    const { register, handlers } = installViewFixture(t);
+    const ids = ['mode', 'body'].map(name => '#blai-clean-' + name + '-help');
+    const rows = ids.map(id => {
+        register(id + '-slot', 'span');
+        const button = register(id + '-toggle', 'button');
+        button.setAttribute('aria-controls', id.slice(1));
+        const panel = register(id, 'small');
+        return { button, panel, fire: type => handlers.get(type + ':' + id + '-toggle').call(button, { pointerType: 'mouse' }) };
+    });
+    document.querySelector = selector => selector.includes('blai-inline-help-toggle')
+        ? rows.find(row => row.button.getAttribute('aria-expanded') === 'true')?.button : null;
+    bindScopeHelp();
+    const [first, next] = rows;
+    first.fire('click');
+    next.fire('pointerenter');
+    assert.equal(first.panel.properties.hidden, false);
+    assert.equal(next.panel.properties.hidden, true);
+    next.fire('click');
+    assert.equal(first.panel.properties.hidden, true);
+    assert.equal(first.button.getAttribute('data-blai-local-escape'), null);
+    assert.equal(next.panel.properties.hidden, false);
+    bindScopeHelp();
+    assert.equal(next.panel.properties.hidden, true);
 });

@@ -144,7 +144,7 @@ function renderReviewItem(session, total, position) {
             </button>` : ''}
             ${renderDeepCleanReviewViewSwitcher(mode)}
         </header>
-        <small id="blai-deep-clean-review-help" hidden>
+        <small class="blai-inline-help" id="blai-deep-clean-review-help" hidden>
             ${Object.values(reviewModes).map(([label, hint]) => `<span><b>${label}</b> ${hint}</span>`).join('')}
             <span>打开过的项目计为已查看。切换视图或翻页不会保存。整项操作只影响当前项。保存时包含未查看项，与原文相同的内容不写入</span>
         </small>
