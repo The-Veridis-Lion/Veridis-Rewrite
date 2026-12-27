@@ -15,8 +15,10 @@ import { clearAiCommunicationRecords, getAiCommunicationSource, renderAiCommunic
 import { confirmAction, showRiskInfoModal, showToast } from '../ui/notifications.js';
 import { copyDiagnosticText } from './clipboard.js';
 import { downloadDiagnosticReport } from './export.js';
+import { bindInlineHelp } from '../ui/inlineHelp.js';
 
 export function bindDiagnosticsEvents() {
+    bindInlineHelp('blai-diagnostics-deep-clean-help');
     $(document).off('click', '#blai-tools-diagnostics-open').on('click', '#blai-tools-diagnostics-open', () => {
         openDiagnosticsWorkspace();
         renderDiagnostics(getDeepCleanDiagnosticSlots());
@@ -31,7 +33,7 @@ export function bindDiagnosticsEvents() {
     for (const [selector, kind, empty] of [
         ['#blai-diagnostics-export-log', 'runtime-log', '暂无可导出的运行日志'],
         ['#blai-ai-monitor-export', 'ai-context', '暂无可导出的 AI 上下文'],
-        ['#blai-diagnostics-export-failures', 'deep-clean-failures', '未读到本地深度清理失败记录'],
+        ['#blai-diagnostics-export-failures', 'deep-clean-failures', '暂无可导出的深度清理异常记录'],
     ]) {
         $(document).off('click', selector).on('click', selector, async () => {
             try {
@@ -58,7 +60,7 @@ export function bindDiagnosticsEvents() {
     });
 
     $(document).off('click', '#blai-diagnostics-clear-log').on('click', '#blai-diagnostics-clear-log', async () => {
-        if (!await confirmAction('清除全部运行日志？AI 上下文和深度清理诊断会保留。')) return;
+        if (!await confirmAction('清除全部运行日志？AI 上下文和深度清理记录会保留。')) return;
         const cleared = clearAiRewriteDebugLog();
         showToast(cleared ? '运行日志已清空' : '已清空当前页的运行日志。未能清除本地全部记录，请检查存储权限。');
     });
@@ -84,9 +86,9 @@ export function bindDiagnosticsEvents() {
     });
 
     $(document).off('click', '#blai-diagnostics-clear-deep-clean').on('click', '#blai-diagnostics-clear-deep-clean', async () => {
-        if (!await confirmAction('清除本机的深度清理成功和失败记录？运行日志和 AI 上下文会保留。')) return;
+        if (!await confirmAction('清除本机的全部深度清理记录？运行日志和 AI 上下文会保留。')) return;
         if (!clearDeepCleanDiagnostics()) {
-            showToast('未能清除深度清理诊断', '请检查本地存储权限。');
+            showToast('未能清除深度清理记录', '请检查本地存储权限。');
             return;
         }
         renderDeepCleanDiagnostics(getDeepCleanDiagnosticSlots());

@@ -1,20 +1,12 @@
 // Transient save receipts. Bind paging to the rendered disclosure, never to a run or global cache.
 import { deepCleanApplyResourceTypeLabel, deepCleanSafeHtml, formatDeepCleanError } from './workspaceView.js';
+import { preWriteRejectionAdvice } from './writeErrors.js';
 
 const statusLabels = { saved: '已保存', retained: '保持原文', review: '需复核', unconfirmed: '未确认' };
 const pageSize = 50;
 
-// Only an explicit pre-write rejection proves that the change was not saved.
-// An accepted request with a later conflict (including V1 migration) takes precedence.
-const rejected = {
-    conflict: '内容已变化，请保留当前编辑并重新扫描',
-    target_missing: '目标缺失或定位不明确，请检查对应内容是否仍然存在',
-    missing_integrity: '缺少聊天版本标识，请在 Luker 中打开并保存该聊天后重新扫描',
-    shujuku_validation: 'Shujuku 数据未通过校验，请检查对应表格和单元格',
-};
-
 function rejectedBeforeSave(unit) {
-    return !unit.partialWrite && Object.hasOwn(rejected, unit.failureReason);
+    return !unit.partialWrite && !!preWriteRejectionAdvice(unit.failureReason);
 }
 
 export function allWritesRejected(summary) {
@@ -24,7 +16,7 @@ export function allWritesRejected(summary) {
 
 function renderFailure(unit) {
     const unsaved = rejectedBeforeSave(unit);
-    const advice = unsaved ? rejected[unit.failureReason]
+    const advice = unsaved ? preWriteRejectionAdvice(unit.failureReason)
         : unit.partialWrite ? '修改可能已部分生效。请保留当前编辑，重新加载并核对，不要重复应用'
             : '未能确认保存结果。请先核对实际内容，不要直接重复应用';
     const type = deepCleanApplyResourceTypeLabel(unit.resourceType);

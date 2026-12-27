@@ -181,7 +181,7 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/deepClean/state.js` | 冻结快照、当前运行归属、阶段切换与释放。已停止或被替换的任务不能推进阶段 | `isCurrentDeepCleanRun`、`setDeepCleanPhase`、`releaseDeepCleanRun` |
 | `src/deepClean/batches.js` | 按原文 `length` 分批，审核上限 90,000，纯程序直接应用 100,000。单条超限独占。同角色、聊天和隔离区的 V1 单元格不得跨批 | `planDeepCleanBatch`、`assertLateV1FitsOneApplyBatch`、`processDeepCleanBatch` |
 | `src/deepClean/summary.js` | 应用单元与跨批汇总（C-17）。按回执去重，在释放运行前生成按资源分组的位置和状态，不保留正文、候选或审核会话 | `getDeepCleanUnitBatchStage`、`shouldAbortDeepCleanDirectApply`、`deriveDeepCleanCompletionSummary` |
-| `src/deepClean/diagnostics.js` | 安全字段投影、本地读写和清除，保留最近成功与两次失败（P-11） | `projectDeepCleanSafeDiagnostic`、`recordDeepCleanSuccess`、`recordDeepCleanFailure` |
+| `src/deepClean/diagnostics.js` | 安全字段投影、本地读写和清除，保留最近一次正常和两次异常记录（P-11） | `projectDeepCleanSafeDiagnostic`、`recordDeepCleanSuccess`、`recordDeepCleanFailure` |
 | `src/deepClean/view.js` | 运行设置始终展开，按处理模式显示对应选项。资源勾选同步四页签、总数和扫描按钮，搜索局部刷新 | `renderDeepCleanInitialSelection`、`updateDeepCleanSelectionProjection` |
 | `src/deepClean/workspaceView.js` | 工作区开闭、标题、共用问号和文本转义 | `openDeepCleanInitialSelection`、`setDeepCleanWorkspaceHeader`、`renderOptionHelpButton` |
 | `src/deepClean/itemIdentity.js` | 处理、审核和保存明细共用的位置标签。按角色区分同名聊天，条目附带编号 | `deepCleanBatchIdentity`、`deepCleanReceiptIdentity` |
@@ -227,7 +227,9 @@ index.js（唯一直接导入宿主模块的组合根）
 | `src/ui/tour.js` | 主窗口与深度清理导览，独立处理 Esc、Tab 并恢复焦点，预览不启动处理 | `offerMainTourFirstUse`、`offerDeepCleanTourFirstUse`、`bindTourEvents`、`closeGuidedTour` |
 | `src/ui/theme.js` | 主界面、弹层与通知共用主题入口（C-23） | `applyThemeMode`、`bindThemeEvents` |
 | `src/ui/html.js`、`motion.js`、`fontScale.js` | HTML 转义、减少动效、双字号 | `safeHtml`、`prefersReducedMotion`、`normalizeUiFontScale` |
+| `src/ui/inlineHelp.js` | 深度清理和诊断中心共用的问号按钮、悬浮预览、点按固定和局部 Esc | `renderInlineHelpButton`、`bindInlineHelp` |
 | `src/ui/personaProtection.js` | 同步宿主人设抽屉与插件内的人设保护开关 | `syncPersonaDescriptionProtectionControl` |
+| `src/diagnostics/deepCleanView.js` | 深度清理记录按结束时间倒序展示，分列 AI 处理和保存回执，按原存储位置关联安全 JSON | `deepCleanPanel` |
 | `src/diagnostics/*` | 本地诊断、复制和导出。`records.js` 按需展示纯文本，分区确认清除。复制和下载由宿主注入，非 Luker 缺复制时回退助手。本地版本缺失时省略 | `bindDiagnosticsEvents`、`renderDiagnostics`、`renderDiagnosticList`、`copyDiagnosticText`、`downloadDiagnosticReport` |
 | `src/util/primitives.js`、`regex.js` | 纯共享工具 | `isRecord`、`cloneJson`、`stableStringify`、`createId`、`escapeRegExp` |
 
@@ -244,7 +246,7 @@ index.js（唯一直接导入宿主模块的组合根）
 7. **深度清理资源写入只允许 `deepClean/apply/*` 的 unit。** 不得在扫描、Review 或 UI 中直接写世界书/人设/角色/聊天。
 8. **Shujuku 持久结构只允许 `src/shujuku/**` 解释。** 上层只消费单元格读取/写入结果。
 9. **UI 仅投影与转发。** 两宿主的输入框按钮只管理 `#blai-composer-button-bar`，启动、开关和表单重建均不访问脚本库。点击直接进入手动改写流程。仅在用户确认旧版维护后才可清理匹配的自有脚本（P-23）。
-10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。普通净化调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次失败，不含模型名。两类安全导出均不得读取页面正文或 AI 上下文。
+10. **日志与持久诊断不得包含正文、凭据、请求头及含凭据的 URL。** `safeAiRequestError` 仅提取取消或 HTTP 状态，JSON 错误保留类别和长度。新旧事件经 `sanitizeDebugDetails` 限定标识、计数和已知原因。普通净化调试仅记录索引和预览开关。复制与导出共用 `getShareableRuntimeEvents` 白名单。深度清理仅导出最近两次异常记录，不含模型名。两类安全导出均不得读取页面正文或 AI 上下文。
 
     **AI 上下文单独处理。** 通信仅存内存，不自动上传。普通改写遮蔽地址、密钥、请求头与附加参数。深度清理只取实际尝试的提示词，按最终校验记成功、部分成功或失败，仅成功保留回复。用户主动导出时须提示隐私风险。`getAiCommunicationExportRecords` 按时间倒序提取时间、耗时、状态、原始提示词、原始回复或安全错误，排除请求配置、任务标识、原始异常和宿主 API 错误正文。
 
@@ -335,7 +337,9 @@ index.js（唯一直接导入宿主模块的组合根）
 
 扫描复用 AI 匹配器的 XML 解析结果，`missingBodyCount` 只统计允许 AI 处理但未找到正文的非空聊天消息。仅在有此提醒的 `scan-result` 阶段允许返回。返回时以新的选择对象恢复资源目录、勾选和本次选项，丢弃上次扫描结果。再次扫描须重新预检、冻结和读取正文。开始处理后释放返回所需的选择快照（C-18）。零命中也保留缺标签提醒。取消或关闭扫描结果时走停止流程释放快照，不启动处理。
 
-完成时命中项分为已保存、保持原文和需复核。中断时无保存回执的项归入未确认。AI 计划组失败或部分成功仍进失败诊断，但完成页只按保存回执判断写入状态。AI 失败项分别与三类最终结果取交集，位置和原始异常仅供当前页面查看，不进入诊断或导出。
+完成时命中项分为已保存、保持原文和需复核。中断时无保存回执的项归入未确认。AI 计划组失败或部分成功仍进异常记录。完成页和诊断中心都按保存回执判断写入状态。AI 失败项分别与三类最终结果取交集，位置和原始异常仅供当前页面查看，不进入诊断或导出。
+
+诊断继续使用 v1 的 `lastSuccess` 和 `recentFailures`。`summary` 只增补可选的非负整数 `unconfirmedItemCount` 和 `aiFailedReviewItemCount`，缺字段不补零。展示时合并三个位置，按 `endedAt` 倒序，时间无效的排在末尾。安全 JSON 按原位置读取。导出沿用 `deep-clean-failures`、原文件名前缀和 `recentFailures` 顺序，重新读取安全投影并去除模型名。
 
 审核会话只在工作区显示对应项时按索引去重计数，每批独立。查看状态不代表同意修改，也不筛选写入项。有未查看项时先确认，取消保留当前审核状态。确认返回后复核会话，整项重选还要复核当前索引，避免过期操作影响新内容。
 

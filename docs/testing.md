@@ -77,7 +77,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | [ai-model-list.mjs](../tests/ai-model-list.mjs) | 四种宿主环境的模型列表路由、手填焦点和空列表、Vertex 认证、跨预设和连接的迟到响应、鉴权和错误处理 |
 | [tavern-helper-boundary.mjs](../tests/tavern-helper-boundary.mjs) | Luker 不读取助手，普通宿主在本窗口或父窗口发现助手，等待就绪、超时与取消，原生按钮与脚本接口隔离 |
 | [diagnostics-clipboard.mjs](../tests/diagnostics-clipboard.mjs) | 核对复制、下载与本地版本查询的宿主来源，模拟原生复制、旧宿主回退与不可用错误 |
-| [diagnostics-export.mjs](../tests/diagnostics-export.mjs) | 分区清除、来源与计数、详情按需显示、在途响应隔离。三类导出的白名单、最近两次失败、原文边界和下载失败 |
+| [diagnostics-export.mjs](../tests/diagnostics-export.mjs) | 分区清除、来源与计数、详情按需显示、在途响应隔离。三类导出的白名单、最近两次异常、可选计数校验、原文边界和下载失败 |
 | [log-time.mjs](../tests/log-time.mjs) | 跨时区本地时间显示、UTC 保留、连续手动改写日志分组 |
 | [diagnostics-throttle.mjs](../tests/diagnostics-throttle.mjs) | 日志合并写入、数量上限、重载顺序、同毫秒事件、实时更新保留展开行与文本转义、清空与删除失败时防止旧记录回流 |
 
@@ -102,7 +102,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | [deep-clean-view.mjs](../tests/deep-clean-view.mjs) | 运行设置始终展开、批次摘要随布局折叠、资源选择与搜索、人设保护、请求规模与消息范围提示、六处问号交互、扫描取消与阶段隔离、缺标签提醒与返回焦点、切换规则集与冻结 |
 | [deep-clean-review-view.mjs](../tests/deep-clean-review-view.mjs) | 四个视图、差异图例、整项重选和手改保护、按批查看计数、未查看确认与过期操作、比较任务取消、切换与应用前刷新、锁定、停止时的待写入状态和已有回执 |
 | [deep-clean-progress-view.mjs](../tests/deep-clean-progress-view.mjs) | 扫描检查点、分组和长标题转义、直接应用的成功与失败播报、进度节点复用、预取和跨批次隔离 |
-| [deep-clean-result-view.mjs](../tests/deep-clean-result-view.mjs) | 扫描三项统计、折叠明细、模式与空回退删除提醒。完成与中断回执、按资源分页与收起、明确拒写和待确认、AI 回退与重试、思考耗尽提示、诊断和失败导出 |
+| [deep-clean-result-view.mjs](../tests/deep-clean-result-view.mjs) | 扫描三项统计、折叠明细、模式与空回退删除提醒。完成与中断回执、按资源分页与收起、明确拒写和待确认、AI 回退与重试、思考耗尽提示。诊断跨位置排序、旧记录、异常建议、问号和安全 JSON |
 | [deep-clean-write-safety.mjs](../tests/deep-clean-write-safety.mjs) | 世界书、人设和角色卡的重读、指纹与条件写入，四类资源写前停止。世界书缓存、等待编辑器同步与部分写入 |
 | [world-info-editor.mjs](../tests/world-info-editor.mjs) | 世界书写后同步、同 uid 切书、渲染身份、已选与未选草稿、重绘替换控件后再次编辑、重绘后旧值及重绘失败 |
 | [deep-clean-write-chat.mjs](../tests/deep-clean-write-chat.mjs) | 聊天整档重读与写回，跨角色同名聊天隔离、并发编辑与切换、Swipe 形态与无效槽、Luker integrity 和回执 |
@@ -284,6 +284,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | SillyTavern | 新装时在有无助手、助手延迟就绪及同 ID 用户脚本存在时切换按钮并刷新，脚本库应保持原样。检查输入框重建后仅一个内置按钮，与快捷回复共存，单击只发起一次手动改写。分别在有无规则路由时检查生成和模型列表，路径见[硬边界](architecture.md#硬边界)第 6 条 |
 | SillyTavern 旧脚本维护 | 取消时不调用清理。开关不改脚本库。保持快捷键开启并确认清理，刷新、反复开关后脚本不应复原，内置按钮可用。分别验证已停用的脚本和按钮、文件夹内重复项可清理，同 ID 用户修改和其他脚本保留。再次清理应无写入。检查接口缺失、仍有残留和重读失败时的提示 |
 | 导览 | 主界面与深度清理动态目标、手机端可见性、正常/首次/错误层 Esc 只关闭导览并恢复入口焦点，不启动处理 |
-| 诊断中心布局 | 宽屏上方日志，下方上下文与深度清理，窄屏或大字号改为单列。检查主题、返回设置、空记录和详情展开。仅有成功记录时不可导出失败记录 |
-| 诊断 | 核对旧错误、级别 4 日志、复制与导出一致。新事件不打断查看。取消清除不改记录，确认后只清当前区，禁用存储时提示失败。模拟请求失败、冲突和部分写入，核对原因与计数。深度清理失败导出仅含最近两次失败，无正文、会话名、模型或凭据，不自动上传 |
+| 诊断中心布局 | 宽屏上方日志，下方上下文与深度清理，窄屏或大字号改为单列。检查主题、返回设置、空记录、点按与悬浮问号、Esc 先收帮助。在 320 px 大字号下逐层展开 AI 处理、重试、技术详情和安全 JSON，确认统计、长字段和按钮不遮挡 |
+| 深度清理记录 | 让正常和异常记录交错产生，核对本地时间倒序和 JSON 对应关系。对比完成页的保存统计，验证 AI 回退保存、重试恢复、部分写入、停止和旧记录。仅程序隐藏 AI 处理明细，仅正常记录禁用异常导出 |
+| 诊断 | 核对旧错误、级别 4 日志、复制与导出一致。新事件不打断查看。取消清除不改记录，确认后只清当前区，禁用存储时提示失败。模拟请求失败、冲突和部分写入，核对原因与计数。深度清理异常导出仅含最近两次异常记录，无正文、会话名、模型或凭据，不自动上传 |
 | AI 上下文 | 切换改写与深度清理，核对数量和状态。详情展开才显示，收起或关闭移除正文。清除前确认来源，旧响应不回填。导出只含当前来源。用测试文本核对分享提示、时间顺序、提示词、回复或安全错误，无凭据、配置与原始异常。检查新请求、空导出和双端下载 |

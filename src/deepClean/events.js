@@ -4,6 +4,7 @@ import { getAppContext } from '../host/appContext.js';
 import { deepCleanRuntimeState } from './state.js';
 import { logger } from '../log.js';
 import { showToast, showRiskConfirmModal, showRiskInfoModal } from '../ui/notifications.js';
+import { bindInlineHelp } from '../ui/inlineHelp.js';
 import { formatDeepCleanError } from './workspaceView.js';
 import {
     cancelDeepCleanInitialSelection,
@@ -334,39 +335,8 @@ $(document).off('click', '[data-deep-clean-search-selection]').on('click', '[dat
     updateDeepCleanSelectionProjection(setDeepCleanFinalSelection(kind, next), { kind });
 });
 
-// A mouse preview lasts until pointer leave. An explicit click keeps the help
-// open until the next click, focus change or Escape, including on touch screens.
 for (const option of ['batch', 'scope', 'scan', 'review', 'outcome', 'ai-result']) {
-    const help = '#blai-deep-clean-' + option + '-help';
-    const toggle = help + '-toggle';
-    const showHelp = (button, visible) => {
-        $(button).attr('aria-expanded', String(visible));
-        $(help).prop('hidden', !visible);
-        if (!visible) $(button).removeAttr('data-blai-local-escape');
-    };
-    $(document).off('pointerenter', toggle).on('pointerenter', toggle, function(event) {
-        if (event.pointerType === 'mouse') showHelp(this, true);
-    });
-    $(document).off('pointerleave', toggle).on('pointerleave', toggle, function() {
-        if (this.getAttribute('data-blai-local-escape') === null) showHelp(this, false);
-    });
-    $(document).off('click', toggle).on('click', toggle, function() {
-        const pin = this.getAttribute('data-blai-local-escape') === null;
-        if (pin) {
-            this.focus({ preventScroll: true });
-            $(this).attr('data-blai-local-escape', '');
-        }
-        showHelp(this, pin);
-    });
-    $(document).off('focusout', toggle).on('focusout', toggle, function() {
-        showHelp(this, false);
-    });
-    $(document).off('keydown', toggle).on('keydown', toggle, function(event) {
-        if (event.key !== 'Escape' || this.getAttribute('aria-expanded') !== 'true') return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        showHelp(this, false);
-    });
+    bindInlineHelp('blai-deep-clean-' + option + '-help');
 }
 
 $(document).off('change', '[data-deep-clean-option]').on('change', '[data-deep-clean-option]', function() {

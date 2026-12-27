@@ -1,16 +1,14 @@
 // Shared workspace chrome and labels for all Deep Clean views.
 import { closeModal, openModal } from '../ui/modal.js';
 import { safeHtml } from '../ui/html.js';
+import { renderInlineHelpButton } from '../ui/inlineHelp.js';
 
 export function deepCleanSafeHtml(value) {
     return safeHtml(String(value ?? ''));
 }
 
 export function renderOptionHelpButton(option, label) {
-    const id = `blai-deep-clean-${option}-help`;
-    return `<button id="${id}-toggle" class="blai-deep-clean-help-toggle" type="button" aria-label="${label}说明" aria-expanded="false" aria-controls="${id}">
-        <i class="fas fa-circle-question" aria-hidden="true"></i>
-    </button>`;
+    return renderInlineHelpButton(`blai-deep-clean-${option}-help`, label);
 }
 
 // Match the 51em container query in clean.css, including the user's font scale.

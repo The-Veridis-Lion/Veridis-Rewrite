@@ -168,8 +168,79 @@
     color: var(--status-warning);
 }
 
+#blai-diagnostics-workspace .blai-diagnostics-clean {
+    container: blai-clean-records / inline-size;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-clean .blai-deep-clean-help-toggle {
+    min-width: 32px;
+    padding: 0;
+    color: var(--text-secondary);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+#blai-diagnostics-workspace .blai-deep-clean-help-toggle:is(:focus-visible, [aria-expanded="true"]) {
+    outline: 2px solid var(--accent-color);
+}
+
+#blai-diagnostics-deep-clean-help:not([hidden]),
+#blai-diagnostics-workspace .blai-diagnostics-record p {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    background: var(--bg-base);
+    border-radius: 8px;
+    font-size: .93em;
+    line-height: 1.6;
+}
+
 #blai-diagnostics-workspace .blai-diagnostics-record[open] {
-    padding-bottom: 14px;
+    padding-bottom: 10px;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-record > summary {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-block: 13px;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-record > summary > .fa-chevron-down {
+    grid-area: 1 / 3 / 3 / 4;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 1em;
+    grid-column: 1 / 3;
+    color: var(--text-secondary);
+    font-size: .93em;
+    font-variant-numeric: tabular-nums;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-record details {
+    border-top: 1px solid var(--blai-panel-line);
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-record details summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+#blai-diagnostics-workspace .blai-diagnostics-record h3 {
+    margin: 10px 0 6px;
+    font-size: .96em;
 }
 
 #blai-diagnostics-workspace dl {
@@ -421,21 +492,28 @@
     }
 }
 
+@container blai-clean-records (max-width: 25em) {
+    #blai-diagnostics-workspace .blai-diagnostics-record > summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #blai-diagnostics-workspace .blai-diagnostics-record > summary > .fa-chevron-down {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    #blai-diagnostics-workspace .blai-diagnostics-counts {
+        gap: 2px .65em;
+    }
+}
+
+@container blai-clean-records (max-width: 17em) {
+    #blai-diagnostics-workspace .blai-diagnostics-record dl > div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+}
+
 @container blai-diagnostics (max-width: 30em) {
-    #blai-diagnostics-workspace .blai-diagnostics-record summary {
-        grid-template-columns: 1fr auto auto;
-    }
-
-    #blai-diagnostics-workspace .blai-diagnostics-record .blai-diagnostics-brief {
-        grid-row: 2;
-        grid-column: 1 / 3;
-        padding-left: 1.65em;
-    }
-
-    #blai-diagnostics-workspace .blai-diagnostics-record .fa-chevron-down {
-        grid-area: 1 / 3 / 3 / 4;
-    }
-
     #blai-diagnostics-workspace footer .blai-diagnostics-actions {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
