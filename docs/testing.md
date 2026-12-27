@@ -100,7 +100,7 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | [deep-clean-planning.mjs](../tests/deep-clean-planning.mjs) | 审核与直接应用分批、V1 同归属不跨批、四档请求规模、跨供应商默认稳定、旧连接兼容、示例 ID、提示词与输出预算、自定义上限字段切换与省略、超长回退 |
 | [deep-clean-execution.mjs](../tests/deep-clean-execution.mjs) | 空候选命中后同批成功、失败和超限的实际结果。冻结参数、响应分类与通信记录、部分恢复与跨批预算、截断二分、拒答和仅推理不重试、401/403 拦截、429 退避、超时、停止立即释放等待和校验前取消、稀疏审核 |
 | [deep-clean-summary.mjs](../tests/deep-clean-summary.mjs) | 空目录与取消、审核替换、EJS、跨批去重、资源位置与首批保存前停止、AI 改动与写入分计、恢复次数、旧诊断兼容及隐私 |
-| [deep-clean-view.mjs](../tests/deep-clean-view.mjs) | 运行设置始终展开、批次摘要随布局折叠、资源选择与搜索、人设保护、请求规模与消息范围提示、六处问号交互、扫描取消与阶段隔离、缺标签提醒与返回焦点、切换规则集与冻结 |
+| [deep-clean-view.mjs](../tests/deep-clean-view.mjs) | 运行设置始终展开、批次摘要随布局折叠、资源选择与搜索、人设保护、请求规模与消息范围提示、五处问号交互、扫描取消与阶段隔离、缺标签提醒与返回焦点、切换规则集与冻结 |
 | [deep-clean-review-view.mjs](../tests/deep-clean-review-view.mjs) | 四个视图、差异图例、整项重选和手改保护、按批查看计数、未查看确认与过期操作、比较任务取消、切换与应用前刷新、锁定、停止时的待写入状态和已有回执 |
 | [deep-clean-progress-view.mjs](../tests/deep-clean-progress-view.mjs) | 扫描检查点、分组和长标题转义、直接应用的成功与失败播报、进度节点复用、预取和跨批次隔离 |
 | [deep-clean-result-view.mjs](../tests/deep-clean-result-view.mjs) | 扫描三项统计、折叠明细、模式与空回退删除提醒。完成与中断回执、按资源分页与收起、明确拒写和待确认、AI 回退与重试、思考耗尽提示。诊断跨位置排序、旧记录、异常建议、问号和安全 JSON |
@@ -122,15 +122,15 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | [theme-surfaces.mjs](../tests/theme-surfaces.mjs) | 自动主题背景与弹窗不透明、`[hidden]` 优先级、人设按钮配色回退 |
 | [theme.mjs](../tests/theme.mjs) | 主题非法值归一、现有 surface 投影、切换循环与保存次数、迁移确认前的启动主题应用 |
 | [rules-focus.mjs](../tests/rules-focus.mjs) | 新增规则的滚动与高亮、复选框定位与键盘焦点、批量选择框显隐 |
-| [ui-markup.mjs](../tests/ui-markup.mjs) | 导航与设置页阅读顺序、自动保存范围、保留数量和隐私文案、替换提示、诊断中心和净化页、ARIA 和键盘焦点、弹窗滚动锁、风险提示、Difference 控件、移动布局和旧控件移除 |
+| [ui-markup.mjs](../tests/ui-markup.mjs) | 行内问号与说明配对、导览区分、窄屏和触摸尺寸、导航与设置页阅读顺序、自动保存范围、保留数量和隐私文案、替换提示、诊断中心和净化页、ARIA 和键盘焦点、弹窗滚动锁、风险提示、Difference 控件、移动布局和旧控件移除 |
 | [ai-markup.mjs](../tests/ai-markup.mjs) | API 预设栏、净化与 AI 配置的控件归属、规则集提示词、供应商与返回格式说明、参数控件唯一性、默认收放、移动布局及键盘提示 |
 | [ui-layers.mjs](../tests/ui-layers.mjs) | 弹窗、风险确认、导览与 toast 层级，功能和响应式样式不得覆盖根层级 |
 | [rules-editor.mjs](../tests/rules-editor.mjs) | 开启计数、备注与原编号、风险提示、嵌套草稿与重复 Escape、来源变化、样例转义、捕获组、占位保护与退出清空 |
 | [rules-batch.mjs](../tests/rules-batch.mjs) | 批选与单独启停、展示排序与实际反转、选中对象、复制和移动顺序、删除及确认期间的目标变化 |
 | [rules-search.mjs](../tests/rules-search.mjs) | 最近回复的 Swipe、程序与 AI 联合命中、缺失 XML、跨组重叠与只读定位、组合筛选及编辑返回 |
-| [ui-flows.mjs](../tests/ui-flows.mjs) | 弹窗确认队列、单次按钮文案与关闭清理、焦点恢复、折叠标题的 Tab 顺序、快捷键隔离、工作区 Escape 和 Luker 返回 |
+| [ui-flows.mjs](../tests/ui-flows.mjs) | 弹窗确认队列、单次按钮文案与关闭清理、焦点恢复、折叠标题的 Tab 顺序、快捷键隔离、工作区 Escape 和 Luker 返回先收起行内帮助 |
 | [guided-tour.mjs](../tests/guided-tour.mjs) | 主界面与深度清理导览文案、手机端资源页签和运行设置定位、Esc 与 Luker 返回协调、首次已读状态和焦点恢复 |
-| [event-bindings.mjs](../tests/event-bindings.mjs) | 重复绑定后单次点击和 Swipe 重排，提示词保存、导入与保留数量快捷键、调小预览与取消、聊天或分支变化、设置问号和双宿主就绪提示，范围切换和关闭清理，旧入口移除 |
+| [event-bindings.mjs](../tests/event-bindings.mjs) | 重复绑定后单次点击和 Swipe 重排，提示词保存、导入与保留数量快捷键、调小预览与取消、聊天或分支变化、问号互斥和重复绑定、双宿主就绪提示，范围切换和关闭清理，旧入口移除 |
 | [ui-motion.mjs](../tests/ui-motion.mjs) | `prefers-reduced-motion` |
 | [boot-guard.mjs](../tests/boot-guard.mjs) | 启动失败重试、并发与重复启动拦截、迁移独立导入、启动时不清理旧脚本 |
 | [ai-prompt.mjs](../tests/ai-prompt.mjs) | 内置协议 11、事实保护、命中位置与重叠、长片段和转义、普通与多条目绑定、候选隔离、旧版 8–10 迁移及自定义保留 |
@@ -226,7 +226,8 @@ node --test --test-randomize --test-random-seed=913 tests/streaming-final-text.m
 | 深度清理审查与聊天 | 连续编辑立即切换或应用，保留末次输入，应用中禁止编辑。对象 Swipe 和 `swipes: null` 保留格式与扩展字段。保存中编辑或切分支，核对正文、显示缓存与复核提示 |
 | 深度清理内容保护 | 分别启用人设保护、跳过用户消息，选择角色和聊天分支。核对排除项和写回位置，冻结后沿用扫描设置 |
 | 深度清理 AI 请求规模 | 用新旧 DeepSeek 和自定义连接打开「程序 + AI」，每次新建运行默认「稳定（推荐）」。按[四档上限](../README.md#单次-ai-请求规模)核对内容条数与目标数。改「单次改写目标上限」仅影响「跟随 AI 配置」，核对提示路径和实际数值。切换档位时保留搜索与勾选，切换规则集保留档位与生成参数。核对诊断记录的实际档位 |
-| 运行设置与问号 | 双栏、单栏和大字号下运行设置均无折叠入口。先显示本次运行说明，切换模式或返回调整范围后仍可修改。分别悬浮查看请求规模、聊天范围、扫描结果、内容审核、保存结果和 AI 处理明细帮助，移出收起。点击、触屏轻点或键盘激活后保持展开，再次激活、移焦或 Esc 收起。确认首次 Esc 不关闭工作区，选项和明细展开状态不变 |
+| 运行设置与问号 | 双栏、单栏和大字号下运行设置均展开。仅程序模式没有行内问号，程序 + AI 仅保留请求规模说明。切换聊天消息改写范围，核对当前标签、缺失标签、上下文提示和整条消息说明。检查请求规模、扫描统计、审核、保存结果及 AI 处理帮助，展开和收起不改变选项、审核和明细状态 |
+| 共用行内帮助 | 双宿主检查规则集、API 预设、思考模式、模型返回格式、净化范围、标签、绑定、明细保留、清理与诊断面板。鼠标移出收起预览，点按或键盘固定，同一时间只打开一项。再次点按、移焦、换页、Esc 或 Luker 返回后收起，首次 Esc 或返回不关闭工作区。验证 320px、160% 字号、触控 44px、焦点和明暗主题。指南针仅启动导览，参数说明仍打开参数弹窗。不支持的思考强度直接显示实际选项 |
 | 深度清理扫描结果 | 一项多次命中两类规则，核对三项统计、完整原文长度和五类分布。明细默认折叠，展开后按次数计。切换直接应用、批改后应用和程序 + AI，核对按钮及保存时机。窄屏和大字号核对长数字及单位。零命中不显示处理按钮，关闭后可新建运行 |
 | 空回退候选 | 仅程序和程序 + AI 分别命中有候选、空候选和含空项的规则。确认删除提醒在明细外，区分本地替换和失败或超限回退。仅受保护项或范围外命中时不提醒。取消后无写入、无模型请求 |
 | 聊天消息改写范围（P-28） | 检查自定义标签、留空回退到 `content`、整条消息及折叠摘要。选整条消息再切回仅程序，核对标签外的 AI 规则本地替换没有扩大。重新开启深度清理恢复默认值 |
