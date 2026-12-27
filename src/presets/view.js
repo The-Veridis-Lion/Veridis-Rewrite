@@ -54,25 +54,32 @@ export function refreshCharacterBindingUI() {
     const isChatPresetBound = !!(chatCompletionPresetName && activePreset && currentChatBound === activePreset);
     const roleBindingWillSwitchFromChatPreset = !!(activePreset && activeUsage.hasChatCompletionPresetBindings && !isCharacterBound);
     const chatPresetBindingWillSwitchFromRole = !!(activePreset && activeUsage.hasCharacterBindings && !isChatPresetBound);
+    const skipped = presetsRuntimeState.skippedBinding;
+    const kept = skipped && skipped.activePreset === activePreset && skipped.presetName === bindingResolution.presetName
+        && skipped.characterKey === context.key && skipped.chatCompletionPresetName === chatCompletionPresetName;
+    const sources = { character: '角色绑定', chatCompletionPreset: '预设绑定', default: '全局默认' };
+    let source = activePreset === bindingResolution.presetName ? sources[bindingResolution.source] : '手动选择';
+    if (kept) source = '已保留当前内容，本次未自动切换';
+    if (!activePreset) source = (kept ? '本次未自动切换。' : '') + '请先在「规则」页另存为规则集';
     $('#blai-tools-active-preset').text(activePreset || '临时规则');
-    $('#blai-tools-global-preset').text(isDefaultActive
-        ? '未命中其他绑定时使用'
-        : `当前默认：${settings.defaultPreset || '无'}`);
-    $('#blai-tools-default-action').text(isDefaultActive ? '已设为默认' : '设为默认');
+    $('#blai-tools-binding-source').text(source);
+    $('#blai-tools-global-preset').text(settings.defaultPreset || '未设置');
+    $('#blai-tools-default-action').text(isDefaultActive ? '取消默认' : '设为默认');
 
-    function showBinding(target, name, bound, isActive, emptyText) {
-        $(`#blai-tools-${target}-context`).text(name ? `${name} · ${bound || '未绑定'}` : emptyText);
-        $(`#blai-tools-${target}-action`).text(isActive ? '已绑定' : bound ? '改绑' : '绑定');
+    function showBinding(target, name, bound, isActive, emptyText, entries) {
+        const status = bound ? `已绑定「${bound}」` : '未绑定';
+        $(`#blai-tools-${target}-context`).text(name || emptyText);
+        $(`#blai-tools-${target}-status`).text(name ? status : '');
+        $(`#blai-tools-${target}-action`).text(isActive ? '解除绑定' : bound ? '更换绑定' : '绑定');
+        $(`#blai-tools-${target}-count`).text(String(entries.length));
+        const panel = $(`#blai-tools-${target}-detail`).prop('hidden', !entries.length);
+        if (!entries.length) panel.prop('open', false);
     }
-    showBinding('character', context.key && context.name, currentBound, isCharacterBound, '尚未选择角色');
-    showBinding('chat', chatCompletionPresetName, currentChatBound, isChatPresetBound, '尚未选择补全预设');
+    showBinding('character', context.key && context.name, currentBound, isCharacterBound, '请先打开角色聊天', bindingInspection.characterBindings);
+    showBinding('chat', chatCompletionPresetName, currentChatBound, isChatPresetBound, '未检测到酒馆对话补全预设', bindingInspection.chatCompletionPresetBindings);
 
-    const renderInspectionRows = (selector, entries, emptyText) => {
+    const renderInspectionRows = (selector, entries) => {
         const $list = $(selector).empty();
-        if (!entries.length) {
-            $('<span>', { class: 'blai-tools-binding-detail-empty', text: emptyText }).appendTo($list);
-            return;
-        }
         entries.forEach(({ name, presetName }) => {
             const $row = $('<div>', { class: 'blai-tools-binding-detail-row' });
             $('<span>', { text: name }).appendTo($row);
@@ -80,8 +87,8 @@ export function refreshCharacterBindingUI() {
             $row.appendTo($list);
         });
     };
-    renderInspectionRows('#blai-tools-character-detail-list', bindingInspection.characterBindings, '暂无角色绑定');
-    renderInspectionRows('#blai-tools-chat-detail-list', bindingInspection.chatCompletionPresetBindings, '暂无补全预设绑定');
+    renderInspectionRows('#blai-tools-character-detail-list', bindingInspection.characterBindings);
+    renderInspectionRows('#blai-tools-chat-detail-list', bindingInspection.chatCompletionPresetBindings);
 
     syncBindingButton($('#blai-bind-current-character'), isCharacterBound, !activePreset || !context.key, !activePreset
         ? '请先选择规则集'
@@ -90,17 +97,17 @@ export function refreshCharacterBindingUI() {
             : roleBindingWillSwitchFromChatPreset
                 ? `切换为角色绑定，会移除：${formatBindingList(activeUsage.chatCompletionPresetNames)}`
                 : currentBound && currentBound !== activePreset
-                    ? `当前角色已绑定 ${currentBound}，点击改绑`
+                    ? `将当前角色的规则集从「${currentBound}」更换为「${activePreset}」`
                     : isCharacterBound ? `取消当前角色绑定：${activePreset}` : `使用规则集：${activePreset}`);
 
     syncBindingButton($('#blai-bind-current-chat-preset'), isChatPresetBound, !activePreset || !chatCompletionPresetName, !activePreset
         ? '请先选择规则集'
         : !chatCompletionPresetName
-            ? '未检测到 ST 对话补全预设'
+            ? '未检测到酒馆对话补全预设'
             : chatPresetBindingWillSwitchFromRole
                 ? `切换为对话补全预设绑定，会移除角色绑定：${activeUsage.characterKeys.length} 个`
                 : currentChatBound && currentChatBound !== activePreset
-                    ? `当前对话预设已绑定 ${currentChatBound}，点击改绑`
+                    ? `将当前预设的规则集从「${currentChatBound}」更换为「${activePreset}」`
                     : isChatPresetBound ? `取消对话补全预设绑定：${activePreset}` : `跟随对话预设：${chatCompletionPresetName}`);
 }
 

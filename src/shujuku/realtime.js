@@ -387,6 +387,14 @@ function getShujukuApi() {
     return api;
 }
 
+export function isShujukuRealtimeAvailable() {
+    try {
+        return typeof getShujukuApi()?.registerTableUpdateCallback === 'function';
+    } catch {
+        return false;
+    }
+}
+
 function isAutomaticShujukuRewriteEnabled() {
     return getAppContext().extension_settings?.[extensionName]?.shujukuAutoProgramRewriteEnabled === true;
 }

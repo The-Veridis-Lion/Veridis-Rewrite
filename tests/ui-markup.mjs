@@ -256,10 +256,19 @@ test('settings use one responsive grid in reading order with diagnostics spannin
     assert.doesNotMatch(panel, /blai-tools-(?:primary-column|secondary-column|columns)/u);
     assert.match(toolsCss, /\.blai-tools-page\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*\d+em\),\s*1fr\)\)/u);
     assert.match(toolsCss, /\.blai-tools-diagnostics-section\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/u);
-    assert.equal(panel.match(/诊断中心/gu)?.length, 1);
-    assert.match(panel, /不会自动读取或附加 API Key/u);
-    assert.match(panel, /输入框 AI 改写按钮/u);
-    assert.equal(panel.match(/自动保存/gu)?.length, 1);
+    assert.equal(panel.match(/诊断中心<\/h2>/gu)?.length, 1);
+    assert.match(panel, /打开诊断中心/u);
+    assert.match(panel, /诊断记录不会自动上传.*AI 请求记录可能包含私人内容/u);
+    assert.doesNotMatch(panel, /不会自动读取或附加|AI 上下文/u);
+    assert.match(panel, /显示 AI 改写按钮/u);
+    assert.match(panel, /本页设置自动保存[\s\S]*规则集.*API 预设.*单独保存/u);
+    assert.match(panel, /最近 3 条[\s\S]*调大.*无法恢复/u);
+    assert.match(panel, /role="status"[^>]*>[\s\S]*blai-tools-binding-source/u);
+    assert.match(panel, /最新回复.*数据库更新.*程序规则/u);
+    assert.match(panel, /直接写回.*不调用 AI/u);
+    assert.match(panel, /id="blai-tools-legacy"[^>]*hidden/u);
+    assert.match(panel, /<details[^>]*>\s*<summary[^>]*>[\s\S]*旧版维护[\s\S]*新安装.*无需操作/u);
+    assert.equal(panel.match(/本页设置自动保存/gu)?.length, 1);
     for (const id of ['blai-ui-font-scale', 'blai-diff-font-scale', 'blai-diff-limit-input']) {
         assert.ok(panel.includes('for="' + id + '"') && panel.includes('id="' + id + '"'), id);
     }
@@ -268,19 +277,25 @@ test('settings use one responsive grid in reading order with diagnostics spannin
 });
 
 test('binding actions and disclosure buttons remain separate, with the active ruleset in view', () => {
-    assert.match(markup, /当前规则集\s*<strong id="blai-tools-active-preset"/u);
-    assert.match(markup, /同一规则集不能同时绑定角色和对话补全预设/u);
+    const panel = page('tools');
+    assert.match(panel, /当前使用\s*<strong id="blai-tools-active-preset"/u);
+    assert.match(panel, /角色绑定.*对话补全预设绑定.*全局默认/u);
+    assert.match(panel, /不能同时绑定.*两种类型/u);
+    assert.match(panel, /blai-bind-current-character[\s\S]*blai-bind-current-chat-preset[\s\S]*blai-default-toggle/u);
     for (const target of ['character', 'chat']) {
         const id = 'blai-tools-' + target;
         const action = target === 'chat' ? 'chat-preset' : target;
         const button = contents(assertControl('blai-bind-current-' + action, 'button', {}));
-        assert.ok(button?.includes(id + '-context') && button.includes(id + '-action'));
-        assert.ok(markup.includes('aria-controls="' + id + '-detail"'));
-        const detail = assertControl(id + '-detail', 'div', { hidden: '' });
+        assert.ok(button.includes(id + '-action') && !button.includes(id + '-context'));
+        tagById(id + '-context', panel);
+        tagById(id + '-status', panel);
+        tagById(id + '-count', panel);
+        const detail = assertControl(id + '-detail', 'details', { hidden: '' });
         assert.match(attribute(detail, 'class'), /blai-tools-binding-detail/u);
     }
     assert.match(toolsCss, /\.blai-tools-binding-copy\s*\{[^}]*overflow-wrap:\s*anywhere/u);
-    assert.match(toolsCss, /#blai-default-toggle\s*\{[^}]*flex-wrap:\s*wrap/u);
+    assert.doesNotMatch(contents(tagById('blai-default-toggle')), /blai-tools-global-preset/u);
+    assert.match(toolsCss, /@container blai-tools/u);
 });
 
 test('mobile tools stack cleanup and diagnostics buttons below their descriptions', () => {

@@ -3,6 +3,7 @@ export const presetsRuntimeState = {
     presetsUiDirty: true,
     ruleComparison: null,
     lastPresetBindingSignature: '',
+    skippedBinding: null,
     importPresetDraft: null,
 };
 

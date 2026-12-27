@@ -91,15 +91,32 @@ export function isMessageDiffReverted(msg) {
         || container?.[getMessageDiffBranchKey(msg)]?.reverted === true;
 }
 
-/** Evict stage texts outside the window, retaining only explicit revert protection. */
-export function pruneChatDiffMetadata(chat, retainedIndices) {
-    if (!Array.isArray(chat)) return -1;
+function* outsideDiffWindow(chat, retainedIndices) {
+    if (!Array.isArray(chat)) return;
     const retained = new Set(retainedIndices);
-    let firstChanged = -1;
     for (let index = 0; index < chat.length; index++) {
         const msg = chat[index];
         const container = msg?.[branchMetaKey];
         if (retained.has(index) || msg?.is_user === true || !isRecord(container)) continue;
+        yield { index, msg, container };
+    }
+}
+
+// Branch records are replaced on write. Compare references, never copy texts into the dialog.
+export function getDiffPruneTargets(chat, retainedIndices) {
+    const targets = [];
+    for (const { msg, container } of outsideDiffWindow(chat, retainedIndices)) {
+        for (const [key, entry] of Object.entries(container)) {
+            if (!isProtectionOnly(entry)) targets.push({ msg, key, entry });
+        }
+    }
+    return targets;
+}
+
+/** Evict stage texts outside the window, retaining only explicit revert protection. */
+export function pruneChatDiffMetadata(chat, retainedIndices) {
+    let firstChanged = -1;
+    for (const { index, msg, container } of outsideDiffWindow(chat, retainedIndices)) {
         let messageChanged = false;
         for (const [key, entry] of Object.entries(container)) {
             if (isProtectionOnly(entry)) continue;

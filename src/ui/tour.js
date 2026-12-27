@@ -105,8 +105,8 @@ const mainSteps = [
     { page: 'ai', title: '生成参数', badge: '高级', body: '普通改写和深度清理共用当前 AI 设置。调整温度、Max Tokens、重试或批量等参数后，点击页顶的「保存预设」。切换规则集不会改变这些参数。', target: '#blai-ai-generation-section' },
     { page: 'clean', title: '标签作用范围', badge: '可选', body: '这个设置用于限制 XML 标签内容的净化范围。\n\n「保护特定标签」会排除启用标签中的内容；「净化特定标签」只处理启用标签中的内容。\n\n在「保护特定标签」模式下，如果没有启用任何标签，不会额外限制净化范围，普通内容会照常净化。', target: '#blai-clean-scope-title' },
     { page: 'clean', title: '深度清理', badge: '高级', body: '深度清理批量处理已有的角色、聊天分支、User 设定、世界书和相关数据。\n\n第一次打开深度清理时会显示独立导览。', target: deepCleanLaunchTourTarget },
-    { page: 'tools', title: '设置', badge: '高级 / 按需', body: '在这里绑定规则集、调整字号和净化结果楼层数，或开启输入框 AI 改写按钮和 Shujuku 数据库自动净化。', target: toolsPageTourTarget },
-    { page: 'tools', title: '净化结果楼层数', badge: '按需', body: '这里设置可以查看多少个最近楼层的插件净化结果。\n\n例如设置为 5 条时，会保留最近 5 个可追踪楼层的结果。从助手消息旁的「改动明细」按钮进入，可查看处理差异。\n\n这个设置只控制净化结果的保留 / 查看范围，不会改变净化规则本身。', target: 'label[for="blai-diff-limit-input"]' },
+    { page: 'tools', title: '设置', badge: '按需', body: '规则集依次按角色绑定、酒馆对话补全预设绑定、全局默认自动切换。切换不影响 AI 连接和模型。\n\n在这里还可以显示 AI 改写按钮、调整字号和开启 Shujuku 自动净化。本页设置自动保存，规则集和 API 预设需单独保存。', target: toolsPageTourTarget },
+    { page: 'tools', title: '改动明细保留数量', badge: '按需', body: '默认保留最近 3 条可追踪回复的明细。点消息旁的「改动明细」查看差异，符合条件时可撤回净化。\n\n调小会清理范围外的历史明细，调大无法恢复。此设置不改变净化范围或 AI 读取的上下文。', target: 'label[for="blai-diff-limit-input"]' },
     { page: 'tools', title: '诊断中心', badge: '排查问题', body: '一个入口集中查看运行日志、AI 请求记录和深度清理记录。\n\n「AI 请求记录」可切换普通改写和深度清理，分别查看、导出或清除最近的通信。导出文件可能包含私人内容，请谨慎分享。', target: '.blai-tools-diagnostics-section' },
     { title: 'AI八股智能替换 界面导览完成', body: '「规则」管理规则集\n「AI」配置模型和生成参数\n「净化」管理标签范围和深度清理\n「设置」管理绑定、诊断和第三方集成', centered: true, finish: '完成导览' },
 ];

@@ -43,6 +43,7 @@ export function applyPresetByName(name, options = {}) {
     ensureBuiltinPreset(settings);
     const presetExists = !!(presetName && settings.presets?.[presetName]);
     const presetEntry = presetExists ? settings.presets[presetName] : null;
+    presetsRuntimeState.skippedBinding = null;
     settings.activePreset = presetExists ? presetName : '';
     settings.rules = presetExists ? deepClone(getPresetRules(presetEntry)) : [];
     if (presetExists) applyPresetAiRewriteSettings(settings, presetEntry);
@@ -67,6 +68,7 @@ async function applyCharacterPresetBindingNow(force, options) {
     const bindingContextChanged = bindingSignature !== presetsRuntimeState.lastPresetBindingSignature;
     if (!force && !bindingContextChanged) return;
     presetsRuntimeState.lastPresetBindingSignature = bindingSignature;
+    presetsRuntimeState.skippedBinding = null;
 
     const presetName = getPresetForCharacter(context.key, { chatCompletionPresetName });
     const activePreset = String(settings.activePreset || '');
@@ -86,6 +88,7 @@ async function applyCharacterPresetBindingNow(force, options) {
                 logger.warn('自动规则集绑定确认失败，已保留当前规则', error);
             }
             if (!confirmed) {
+                presetsRuntimeState.skippedBinding = { activePreset, presetName, characterKey: context.key, chatCompletionPresetName };
                 logger.info('自动绑定跳过：已保留当前规则和提示词');
                 refreshCharacterBindingUI();
                 return;

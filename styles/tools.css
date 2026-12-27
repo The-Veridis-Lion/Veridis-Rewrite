@@ -5,33 +5,107 @@
     gap: 16px;
 }
 
-#blai-purifier-popup .blai-tools-meta {
+#blai-purifier-popup .blai-tools-section {
+    container: blai-tools / inline-size;
+}
+
+#blai-purifier-popup .blai-tools-page [hidden] {
+    display: none !important;
+}
+
+#blai-purifier-popup .blai-tools-save,
+#blai-purifier-popup .blai-tools-compatibility:has(+ #blai-tools-legacy[hidden]) {
+    grid-column: 1 / -1;
+}
+
+#blai-purifier-popup .blai-tools-save {
+    display: grid;
+    justify-items: end;
+    margin-bottom: -8px;
     color: var(--text-secondary);
+    font-size: .93em;
+}
+
+#blai-purifier-popup .blai-tools-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+#blai-purifier-popup .blai-tools-label > [id$="-help-slot"] {
+    display: inline-flex;
+    flex: none;
+}
+
+#blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    font-size: 1em;
+    background: transparent;
+    cursor: pointer;
+}
+
+#blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--blai-panel-line);
+    color: var(--accent-color);
+}
+
+#blai-purifier-popup .blai-tools-page small[id$="-help"] {
+    display: grid;
+    flex-basis: 100%;
+    max-width: 45em;
+    gap: 6px;
+    padding: 10px 12px;
+    margin: 4px 0;
     font-size: calc(13px * var(--blai-ui-font-scale, 1));
+    line-height: 1.6;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    background: var(--bg-base);
+    text-wrap: pretty;
 }
 
-#blai-purifier-popup .blai-tools-meta i, #blai-purifier-popup .blai-tools-diagnostics-section i {
-    margin-right: 7px;
+#blai-purifier-popup .blai-tools-current,
+#blai-purifier-popup .blai-tools-hint,
+#blai-purifier-popup .blai-tools-slider-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
 }
 
-#blai-purifier-popup .blai-tools-meta strong {
+#blai-purifier-popup .blai-tools-current {
+    justify-content: space-between;
+    padding: 9px 12px;
+    margin-top: 12px;
+    background: var(--bg-base);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: .93em;
+}
+
+#blai-purifier-popup .blai-tools-current strong {
     color: var(--text-main);
+}
+
+#blai-purifier-popup #blai-tools-binding-source {
+    color: var(--accent-color);
     font-weight: 600;
 }
 
-#blai-purifier-popup .blai-tools-bindings {
-    display: flex;
-    flex-direction: column;
-}
-
-#blai-purifier-popup .blai-tools-binding-list {
-    flex: 1;
-    display: grid;
-}
-
 #blai-purifier-popup .blai-tools-binding-item {
-    display: grid;
-    align-content: center;
+    padding: 12px 0;
+}
+
+#blai-purifier-popup .blai-tools-binding-item:last-child {
+    padding-bottom: 0;
 }
 
 #blai-purifier-popup .blai-tools-binding-item + .blai-tools-binding-item {
@@ -39,131 +113,138 @@
 }
 
 #blai-purifier-popup .blai-tools-binding-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-}
-
-#blai-purifier-popup .blai-tools-binding-main-action,
-#blai-purifier-popup .blai-tools-binding-disclosure {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.25em minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
-    padding: 12px 0;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-main);
-    font: inherit;
-    text-align: left;
-    white-space: normal;
-    cursor: pointer;
 }
 
-#blai-purifier-popup .blai-tools-binding-main-action {
-    flex: 1;
-}
-
-#blai-purifier-popup .blai-tools-binding-main-action > i {
-    width: 1.2em;
-    flex: none;
-    color: var(--text-secondary);
-    font-size: 1.05em;
+#blai-purifier-popup .blai-tools-binding-row > i {
     text-align: center;
-}
-
-#blai-purifier-popup .blai-tools-binding-disclosure {
-    justify-content: center;
-    flex: 0 0 32px;
-    min-height: 40px;
     color: var(--text-secondary);
-    border-radius: 8px;
-    font-size: calc(12px * var(--blai-ui-font-scale, 1));
-}
-
-#blai-purifier-popup .blai-tools-binding-main-action:disabled {
-    color: var(--text-secondary);
-    /* The row also explains why this action is unavailable. */
-    opacity: 1 !important;
 }
 
 #blai-purifier-popup .blai-tools-binding-copy {
     display: grid;
     min-width: 0;
-    gap: 3px;
+    gap: 2px;
     overflow-wrap: anywhere;
 }
 
-#blai-purifier-popup .blai-tools-binding-copy > span,
-#blai-purifier-popup .blai-tools-binding-note,
-#blai-purifier-popup .blai-tools-binding-detail {
+#blai-purifier-popup .blai-tools-binding-state {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    min-width: 0;
+    text-wrap: balance;
+}
+
+#blai-purifier-popup .blai-tools-binding-state > span {
+    min-width: 0;
+    max-width: 100%;
+}
+
+#blai-purifier-popup .blai-tools-binding-copy :is(span, small),
+#blai-purifier-popup .blai-tools-binding-detail,
+#blai-purifier-popup .blai-tools-hint {
     color: var(--text-secondary);
-    font-size: calc(13px * var(--blai-ui-font-scale, 1));
-    line-height: 1.5;
+    font-size: .93em;
 }
 
-#blai-purifier-popup .blai-tools-binding-action {
-    flex: none;
-    margin-left: auto;
-    padding: 4px 9px;
-    border-radius: 7px;
-    color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 11%, transparent);
-    font-size: calc(13px * var(--blai-ui-font-scale, 1));
-    font-weight: 600;
-}
-
-#blai-purifier-popup .blai-tools-binding-main-action:disabled .blai-tools-binding-action {
-    color: var(--text-secondary);
-    background: var(--blai-panel-line);
-    opacity: .65;
-}
-
-#blai-purifier-popup .blai-tools-binding-main-action[aria-pressed="true"] .blai-tools-binding-action {
-    padding-inline: 0;
-    color: color-mix(in srgb, var(--status-success) 70%, var(--text-main));
+#blai-purifier-popup .blai-tools-binding-main-action,
+#blai-purifier-popup .blai-tools-hint button {
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
     background: transparent;
+    color: var(--accent-color);
+    font: inherit;
+    font-size: .93em;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-#blai-purifier-popup .blai-tools-binding-main-action[aria-pressed="true"] .blai-tools-binding-action::before {
-    content: "";
-    display: inline-block;
-    width: .65em;
-    height: .35em;
-    border-left: 2px solid;
-    border-bottom: 2px solid;
-    margin: 0 .45em .24em 0;
-    transform: rotate(-45deg);
+#blai-purifier-popup .blai-tools-binding-main-action:disabled {
+    color: var(--text-secondary);
+    opacity: .65;
+    cursor: default;
 }
 
-#blai-purifier-popup .blai-tools-binding-main-action:enabled:hover .blai-tools-binding-action {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-#blai-purifier-popup .blai-tools-binding-disclosure:hover {
+#blai-purifier-popup .blai-tools-binding-main-action:enabled:hover {
+    border-color: var(--accent-color);
     background: var(--blai-panel-line);
 }
 
-#blai-purifier-popup .blai-tools-binding-note,
-#blai-purifier-popup .blai-tools-binding-detail {
-    margin: 4px 0 0;
-    padding: 10px 12px;
+#blai-purifier-popup .blai-tools-hint button {
+    border: none;
+    font-size: 1em;
+    padding: 0;
+}
+
+#blai-purifier-popup .blai-tools-hint:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+#blai-purifier-popup #blai-tools-composer-issue,
+#blai-purifier-popup #blai-diff-limit-warning i {
+    color: var(--status-warning);
+}
+
+#blai-purifier-popup .blai-tools-page summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+}
+
+#blai-purifier-popup .blai-tools-binding-detail > summary {
+    margin: 4px 0 0 2.1em;
+}
+
+#blai-purifier-popup .blai-tools-binding-detail-list {
+    padding: 8px 12px;
+    margin-top: 6px;
     border-radius: 8px;
     background: var(--bg-base);
 }
 
-#blai-purifier-popup .blai-tools-binding-note {
-    text-wrap: balance;
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+#blai-purifier-popup #blai-tools-legacy summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 4px;
+    font-size: .93em;
 }
 
-#blai-purifier-popup .blai-tools-binding-detail {
-    margin: 0 0 12px;
-    overflow-wrap: anywhere;
+#blai-purifier-popup #blai-tools-legacy .blai-tools-label {
+    flex-wrap: wrap;
+}
+
+#blai-purifier-popup #blai-tools-legacy h2 span {
+    color: var(--text-secondary);
+    font-size: .81em;
+    font-weight: 400;
+}
+
+#blai-purifier-popup #blai-tools-legacy summary > span:last-child {
+    grid-column: 1 / -1;
+    text-wrap: balance;
+}
+
+#blai-purifier-popup #blai-tools-legacy summary::-webkit-details-marker {
+    display: none;
+}
+
+#blai-purifier-popup #blai-tools-legacy summary i {
+    margin-left: auto;
+}
+
+#blai-purifier-popup #blai-tools-legacy details[open] summary i {
+    transform: rotate(180deg);
+}
+
+#blai-purifier-popup #blai-tools-legacy .blai-tools-action-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--blai-panel-line);
 }
 
 #blai-purifier-popup .blai-tools-binding-detail-row {
@@ -211,6 +292,8 @@
     font-weight: 650;
 }
 
+#blai-purifier-popup .blai-tools-section-header p,
+#blai-purifier-popup .blai-tools-slider-setting p,
 #blai-purifier-popup .blai-tools-setting-copy p {
     margin: 0;
     color: var(--text-secondary);
@@ -229,8 +312,8 @@
 
 /* Override the shared select's flexible width, including the narrow-screen rule. */
 #blai-purifier-popup .blai-tools-font-scale-row > .blai-select-box {
-    flex: 0 1 9em !important;
-    width: 9em !important;
+    flex: 0 1 10.5em !important;
+    width: 10.5em !important;
     max-width: 100% !important;
     height: auto !important;
     padding: 7px 10px !important;
@@ -288,11 +371,12 @@
 }
 
 #blai-purifier-popup .blai-tools-slider-header {
-    min-width: 0;
-    display: flex;
-    align-items: start;
     justify-content: space-between;
-    gap: 12px;
+}
+
+#blai-purifier-popup #blai-diff-limit-warning i,
+#blai-purifier-popup .blai-tools-diagnostics-section i {
+    margin-right: 6px;
 }
 
 #blai-purifier-popup #blai-diff-limit-value {
@@ -389,27 +473,50 @@
     }
 }
 
-@media (max-width: 355px) {
-    #blai-purifier-popup .blai-tools-binding-main-action > i {
+@container blai-tools (max-width: 23em) {
+    #blai-purifier-popup .blai-tools-binding-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+    }
+
+    #blai-purifier-popup .blai-tools-binding-row > i {
         display: none;
     }
 
-    #blai-purifier-popup #blai-default-toggle {
-        flex-wrap: wrap;
-        gap: 4px;
+    #blai-purifier-popup .blai-tools-binding-detail > summary {
+        margin-left: 0;
     }
 
-    #blai-purifier-popup #blai-default-toggle .blai-tools-binding-copy {
-        flex: 1 1 7.5em;
+    #blai-purifier-popup .blai-tools-action-row {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #blai-purifier-popup .blai-tools-font-scale-row > .blai-select-box {
+        flex-grow: 1 !important;
+    }
+}
+
+@container blai-tools (max-width: 17em) {
+    #blai-purifier-popup .blai-tools-binding-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #blai-purifier-popup .blai-tools-setting-row:not(.blai-tools-action-row) {
+        flex-wrap: wrap;
     }
 }
 
 @media (pointer: coarse) {
-    #blai-purifier-popup .blai-tools-binding-disclosure {
-        flex-basis: 44px;
+    #blai-purifier-popup .blai-tools-page :is(button, select, summary) {
+        min-height: 44px !important;
     }
 
-    #blai-purifier-popup .blai-tools-page :is(button, select) {
-        min-height: 44px !important;
+    #blai-purifier-popup .blai-tools-page .blai-deep-clean-help-toggle {
+        width: 44px;
+    }
+
+    #blai-purifier-popup #blai-diff-limit-input {
+        height: 44px !important;
     }
 }

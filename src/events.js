@@ -19,6 +19,7 @@ import { bindDeepCleanEvents } from './deepClean/events.js';
 import { updateComposerButtonSetting } from './aiRewrite/composerButton.js';
 import { requestLegacyComposerButtonCleanup } from './integrations/legacyMaintenance.js';
 import { bindDiagnosticsEvents } from './diagnostics/events.js';
+import { bindToolsHelp, refreshToolsAvailability } from './ui/tools.js';
 import { bindTourEvents, offerMainTourFirstUse } from './ui/tour.js';
 
 // Top-level bindings are Veridis-owned selectors and are off(selector)-ed before each
@@ -36,6 +37,7 @@ export function bindEvents() {
     };
     bindDiagnosticsEvents();
     bindTourEvents();
+    bindToolsHelp();
 
     $(document).off('click', '#blai-wand-btn, #blai-wand-btn-panel').on('click', '#blai-wand-btn, #blai-wand-btn-panel', openPurifier);
 
@@ -44,22 +46,10 @@ export function bindEvents() {
         const pageId = String($(this).attr('data-page-target') || 'overview');
         showResponsivePage(pageId);
         if (pageId === 'clean') renderScopeTagsModal();
+        if (pageId === 'tools') refreshToolsAvailability();
     });
 
-    $(document).off('click', '#blai-purifier-popup [data-blai-binding-disclosure]').on('click', '#blai-purifier-popup [data-blai-binding-disclosure]', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const $disclosure = $(this);
-        const detailId = String($disclosure.attr('aria-controls') || '');
-        const detail = detailId ? document.getElementById(detailId) : null;
-        if (!detail) return;
-        const shouldExpand = detail.hidden;
-        $('#blai-purifier-popup [data-blai-binding-disclosure]').not(this).attr('aria-expanded', 'false').find('i').removeClass('fa-chevron-up').addClass('fa-chevron-down');
-        $('#blai-purifier-popup .blai-tools-binding-detail').not(detail).prop('hidden', true);
-        detail.hidden = !shouldExpand;
-        $disclosure.attr('aria-expanded', String(shouldExpand));
-        $disclosure.find('i').toggleClass('fa-chevron-up', shouldExpand).toggleClass('fa-chevron-down', !shouldExpand);
-    });
+    $(document).off('click', '#blai-tools-shujuku-refresh').on('click', '#blai-tools-shujuku-refresh', refreshToolsAvailability);
 
     $(document).off('click', '#blai-close-legacy-plugin').on('click', '#blai-close-legacy-plugin', function(e) {
         e.preventDefault();
@@ -104,7 +94,7 @@ export function bindEvents() {
         const enabled = settings.showComposerAiRewriteButton === true;
         $('#blai-composer-button-toggle')
             .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭输入框 AI 改写按钮' : '开启输入框 AI 改写按钮')
+            .attr('title', enabled ? '隐藏 AI 改写按钮' : '显示 AI 改写按钮')
             .find('.blai-tools-switch-state')
             .text(enabled ? '开启' : '关闭');
     };
@@ -114,12 +104,13 @@ export function bindEvents() {
         const enabled = settings.shujukuAutoProgramRewriteEnabled === true;
         $('#blai-shujuku-auto-rewrite-toggle')
             .attr('aria-pressed', String(enabled))
-            .attr('title', enabled ? '关闭 Shujuku 数据库自动净化' : '开启 Shujuku 数据库自动净化')
-            .attr('aria-label', enabled ? '关闭 Shujuku 数据库自动净化' : '开启 Shujuku 数据库自动净化')
+            .attr('title', enabled ? '关闭 Shujuku 自动净化' : '开启 Shujuku 自动净化')
+            .attr('aria-label', enabled ? '关闭 Shujuku 自动净化' : '开启 Shujuku 自动净化')
             .find('.blai-tools-switch-state')
             .text(enabled ? '开启' : '关闭');
     };
     syncShujukuAutoRewriteToggle();
+    refreshToolsAvailability();
 
     $(document).off('click', '#blai-shujuku-auto-rewrite-toggle').on('click', '#blai-shujuku-auto-rewrite-toggle', function(e) {
         e.preventDefault();
@@ -127,12 +118,14 @@ export function bindEvents() {
         if (!settings.shujukuAutoProgramRewriteEnabled) clearPendingShujukuRewrite();
         saveSettingsDebounced();
         syncShujukuAutoRewriteToggle();
+        refreshToolsAvailability();
     });
 
     $(document).off('click', '#blai-composer-button-toggle').on('click', '#blai-composer-button-toggle', function(e) {
         e.preventDefault();
         updateComposerButtonSetting(settings.showComposerAiRewriteButton !== true);
         syncComposerButtonToggle();
+        refreshToolsAvailability();
     });
 
     $(document).off('click', '#blai-legacy-composer-cleanup').on('click', '#blai-legacy-composer-cleanup', async function(e) {

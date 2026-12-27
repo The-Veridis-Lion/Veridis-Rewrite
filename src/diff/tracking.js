@@ -41,8 +41,8 @@ export function getLatestTrackableDiffIndices(limit = getDiffTrackedMessageLimit
     return getDiffWindow(limit, false);
 }
 
-export function getRetainedDiffIndices() {
-    return getDiffWindow(getDiffTrackedMessageLimit(), true);
+export function getRetainedDiffIndices(limit = getDiffTrackedMessageLimit()) {
+    return getDiffWindow(limit, true);
 }
 
 export function isLatestPendingOrFailedDiffIndex(index) {

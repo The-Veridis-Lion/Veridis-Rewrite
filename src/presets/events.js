@@ -314,12 +314,22 @@ export function bindPresetEvents() {
         applyPresetByName(newPreset);
     });
 
-    $(document).off('click', '#blai-default-toggle').on('click', '#blai-default-toggle', function() {
+    $(document).off('click', '#blai-default-toggle').on('click', '#blai-default-toggle', async function() {
         const settings = extension_settings[extensionName];
         const activePreset = String(settings.activePreset || '');
-        if (!activePreset) { refreshCharacterBindingUI(); return; }
-        const isDefaultActive = settings.defaultPreset === activePreset;
-        settings.defaultPreset = isDefaultActive ? '' : activePreset;
+        if (!activePreset) return refreshCharacterBindingUI();
+        const previous = settings.defaultPreset;
+        if (previous && previous !== activePreset) {
+            const confirmed = await showRiskConfirmModal(
+                `将全局默认从「${previous}」更换为「${activePreset}」？\n仅在角色和预设都没有绑定时使用。`,
+                { confirmLabel: '更换默认' });
+            if (!confirmed || getAppContext().extension_settings[extensionName] !== settings
+                || settings.activePreset !== activePreset || settings.defaultPreset !== previous) {
+                return refreshCharacterBindingUI();
+            }
+        }
+        settings.defaultPreset = previous === activePreset ? '' : activePreset;
+        presetsRuntimeState.skippedBinding = null;
         saveSettingsDebounced();
         refreshCharacterBindingUI();
     });
@@ -327,12 +337,17 @@ export function bindPresetEvents() {
     async function toggleBinding(isCharacter) {
         const settings = extension_settings[extensionName];
         const bindingField = isCharacter ? 'characterBindings' : 'chatCompletionPresetBindings';
-        const getKey = isCharacter ? () => getCurrentCharacterContext().key : getCurrentChatCompletionPresetName;
-        const key = getKey();
+        const oppositeField = isCharacter ? 'chatCompletionPresetBindings' : 'characterBindings';
+        const getTarget = () => {
+            if (isCharacter) return getCurrentCharacterContext();
+            const name = getCurrentChatCompletionPresetName();
+            return { key: name, name };
+        };
+        const { key, name } = getTarget();
         const activePreset = settings.activePreset;
-        if (!activePreset || !key) { refreshCharacterBindingUI(); return; }
-
-        if (settings[bindingField]?.[key] === activePreset) {
+        if (!activePreset || !key) return refreshCharacterBindingUI();
+        const previous = settings[bindingField]?.[key];
+        if (previous === activePreset) {
             delete settings[bindingField][key];
             try {
                 await applyCharacterPresetBinding(true);
@@ -341,20 +356,31 @@ export function bindPresetEvents() {
                 refreshCharacterBindingUI();
             }
         } else {
-            const usage = getPresetBindingUsage(activePreset);
-            if (isCharacter ? usage.hasChatCompletionPresetBindings : usage.hasCharacterBindings) {
-                const shouldSwitch = await showRiskConfirmModal(isCharacter
-                    ? `规则集「${activePreset}」当前已绑定到对话补全预设，不能同时绑定到角色卡。是否取消原绑定并切换？`
-                    : `规则集「${activePreset}」当前已绑定到角色卡，不能同时绑定到对话补全预设。是否取消原绑定并切换？`);
-                if (!shouldSwitch || settings.activePreset !== activePreset || getKey() !== key) {
-                    refreshCharacterBindingUI();
-                    return;
+            const oppositeKeys = () => {
+                const usage = getPresetBindingUsage(activePreset);
+                return isCharacter ? usage.chatCompletionPresetNames : usage.characterKeys;
+            };
+            const removed = oppositeKeys();
+            if (previous || removed.length) {
+                const target = (isCharacter ? '角色' : '对话补全预设') + `「${name}」`;
+                const action = previous ? `将${target}从「${previous}」改绑到「${activePreset}」`
+                    : `将${target}绑定到「${activePreset}」`;
+                const warning = removed.length ? `\n将同时解除「${activePreset}」与 ${removed.length} 个${isCharacter ? '对话补全预设' : '角色'}的绑定。` : '';
+                const confirmed = await showRiskConfirmModal(`${action}？${warning}\n规则集内容和 API 配置会保留。`,
+                    { confirmLabel: removed.length ? '解除并重新绑定' : '更换绑定' });
+                const current = getTarget();
+                // Confirming a count does not authorize removal of a different set of bindings.
+                if (!confirmed || getAppContext().extension_settings[extensionName] !== settings
+                    || settings.activePreset !== activePreset || current.key !== key || current.name !== name
+                    || settings[bindingField]?.[key] !== previous || JSON.stringify(oppositeKeys()) !== JSON.stringify(removed)) {
+                    return refreshCharacterBindingUI();
                 }
-                removeBindingEntriesForPreset(isCharacter ? settings.chatCompletionPresetBindings : settings.characterBindings, activePreset);
+                if (removed.length) removeBindingEntriesForPreset(settings[oppositeField], activePreset);
             }
             if (!settings[bindingField] || typeof settings[bindingField] !== 'object') settings[bindingField] = {};
             settings[bindingField][key] = activePreset;
             presetsRuntimeState.lastPresetBindingSignature = '';
+            presetsRuntimeState.skippedBinding = null;
             refreshCharacterBindingUI();
         }
         saveSettingsDebounced();

@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { bindEvents } from '../src/events.js';
 import { flushIncrementalChatSave, resetIncrementalChatSaveState } from '../src/chat/persistence.js';
-import { getMessageDiffMeta, writeMessageDiffProgram } from '../src/diff/messageMeta.js';
+import { getMessageDiffMeta, isMessageDiffReverted, pruneChatDiffMetadata, setMessageDiffReverted, writeMessageDiffProgram } from '../src/diff/messageMeta.js';
 import { initAppContext } from '../src/host/appContext.js';
 import { presetsRuntimeState } from '../src/presets/state.js';
+import { bindToolsHelp, refreshToolsAvailability } from '../src/ui/tools.js';
+import { installViewFixture } from './helpers/deep-clean-view.mjs';
 import { installDocumentStub, installFakeHost, installHostEvents } from './helpers/host.mjs';
 import { installGlobals } from './helpers/globals.mjs';
 import { attribute, markup, tagById } from './helpers/markup.mjs';
@@ -44,7 +46,8 @@ function bindControls(t, options = {}) {
             data(key, value) { if (arguments.length === 1) return data.get(key); data.set(key, value); return this; },
             is() { return false; },
         };
-        for (const method of ['attr', 'find', 'text', 'prop', 'toggleClass', 'empty', 'append', 'remove', 'removeClass', 'removeAttr', 'closest']) {
+        node.text = function(value) { if (!arguments.length) return this.label; this.label = value; return this; };
+        for (const method of ['attr', 'find', 'prop', 'toggleClass', 'empty', 'append', 'remove', 'removeClass', 'removeAttr', 'closest']) {
             node[method] = () => node;
         }
         controls.set(selector, node);
@@ -60,7 +63,7 @@ function bindControls(t, options = {}) {
         };
         const callbacks = listeners(type, selector);
         assert.equal(callbacks.length, 1, type + ' ' + selector);
-        callbacks[0].call(selector, event);
+        event.result = callbacks[0].call(selector, event);
         return event;
     }
     return { settings, save, events, fire };
@@ -173,4 +176,128 @@ test('Difference limit input keeps its main-page Enter and Escape behavior', t =
     assert.equal(settings.diffTrackedMessageLimit, 7);
     fire('keydown', field, { key: 'Enter' });
     assert.equal(save.mock.callCount(), 1);
+});
+
+for (const action of ['cancel', 'confirm', 'changed-chat', 'changed-record']) {
+    test('reducing retained details protects all branches and rechecks the confirmation on ' + action, async t => {
+        const first = { is_user: false, mes: 'kept', swipe_id: 0, swipes: ['kept', 'other'] };
+        writeMessageDiffProgram(first, 'swipe:0', 'original', 'kept');
+        writeMessageDiffProgram(first, 'swipe:1', 'original-2', 'other');
+        setMessageDiffReverted(first, true, 'swipe:0');
+        const chat = [first, { is_user: true, mes: 'user' }, { is_user: false, mes: 'latest' }];
+        const saves = [];
+        const { settings, fire, save } = bindControls(t, { chat, context: { saveChat: async () => saves.push(1) } });
+        t.after(resetIncrementalChatSaveState);
+        const field = '#blai-diff-limit-input';
+        const previous = settings.diffTrackedMessageLimit;
+        $(field).val('1');
+        const change = fire('change', field).result;
+        assert.equal(settings.diffTrackedMessageLimit, previous);
+        assert.equal(save.mock.callCount(), 0);
+        const message = $('#blai-risk-confirm-text').text();
+        assert.match(message, /20 条.*1 条.*当前聊天.*2 份.*其他聊天.*打开时.*无法恢复.*聊天正文/su);
+        assert.doesNotMatch(message, /original|kept|other/u);
+        if (action === 'changed-chat') initAppContext({ chat: [...chat] });
+        if (action === 'changed-record') writeMessageDiffProgram(first, 'swipe:1', 'changed', 'other');
+        fire('click', action === 'cancel' ? '#blai-risk-confirm-cancel' : '#blai-risk-confirm-ok');
+        await change;
+        await flushIncrementalChatSave();
+        const applied = action === 'confirm';
+        assert.equal(settings.diffTrackedMessageLimit, applied ? 1 : previous);
+        assert.equal(Number($(field).val()), settings.diffTrackedMessageLimit);
+        assert.equal(save.mock.callCount(), Number(applied));
+        assert.equal(saves.length, Number(applied));
+        assert.equal(getMessageDiffMeta(first, 'swipe:1') === null, applied);
+        assert.equal(isMessageDiffReverted(first), true);
+        assert.equal(first.mes, 'kept');
+    });
+}
+
+test('changing retention needs no consent for a larger limit, protection alone or an unfinished latest reply', async t => {
+    const first = { is_user: false, mes: 'kept' };
+    writeMessageDiffProgram(first, 'message', 'original', 'kept');
+    const chat = [first, { is_user: true, mes: 'user' }, { is_user: false, mes: '...' }];
+    const { settings, save, fire } = bindControls(t, { chat });
+    const field = '#blai-diff-limit-input';
+    for (const limit of [1, 5, 1]) {
+        $(field).val(String(limit));
+        fire('input', field);
+        assert.equal($('#blai-diff-limit-value').text(), '最近 ' + limit + ' 条');
+        await fire('change', field).result;
+        assert.equal(settings.diffTrackedMessageLimit, limit);
+        if (limit === 5) {
+            setMessageDiffReverted(first, true, 'message');
+            pruneChatDiffMetadata(chat, []);
+            chat.at(-1).mes = 'completed';
+        }
+    }
+    assert.equal(save.mock.callCount(), 3);
+    assert.equal(isMessageDiffReverted(first), true);
+});
+
+test('tools help uses the shared mouse, touch and local Escape behavior without changing settings', t => {
+    const { register, handlers } = installViewFixture(t);
+    const names = ['save', 'binding', 'composer', 'retention', 'shujuku', 'legacy'];
+    const slots = names.map(name => register('#blai-tools-' + name + '-help-slot', 'span'));
+    bindToolsHelp();
+    bindToolsHelp();
+    for (const slot of slots) {
+        const id = '#' + slot.id.slice(0, -5);
+        const help = register(id, 'small');
+        const button = register(id + '-toggle', 'button');
+        assert.equal((slot.innerHTML.match(/<button /gu) || []).length, 1);
+        assert.ok(slot.innerHTML.includes('aria-controls="' + help.id + '"'));
+        assert.ok(markup.includes('id="' + slot.id + '"') && markup.includes('id="' + help.id + '"'));
+        const call = (type, event) => handlers.get(type + ':' + id + '-toggle').call(button, event);
+        call('pointerenter', { pointerType: 'mouse' });
+        assert.equal(help.properties.hidden, false);
+        call('pointerleave');
+        assert.equal(help.properties.hidden, true);
+        call('click');
+        call('pointerleave');
+        assert.equal(help.properties.hidden, false);
+        let stopped = false;
+        call('keydown', { key: 'Escape', preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+        assert.equal(stopped, true);
+        assert.equal(help.properties.hidden, true);
+    }
+});
+
+test('settings show host-specific readiness without reading scripts, calling AI or writing Shujuku', t => {
+    const { settings } = bindControls(t);
+    const nodes = Object.fromEntries(['legacy', 'composer-issue', 'composer-link', 'shujuku-state', 'shujuku-refresh']
+        .map(name => ['blai-tools-' + name, {}]));
+    document.getElementById = id => nodes[id] || null;
+    const forbidden = t.mock.fn();
+    t.after(installGlobals({ Luker: { getContext() {} }, TavernHelper: { getScriptTrees: forbidden } }));
+    const notice = nodes['blai-tools-composer-issue'];
+    const shujuku = nodes['blai-tools-shujuku-state'];
+    settings.showComposerAiRewriteButton = false;
+    refreshToolsAvailability();
+    assert.equal(nodes['blai-tools-legacy'].hidden, true);
+    assert.equal(notice.hidden, true);
+    assert.match(shujuku.textContent, /暂未检测到/u);
+    settings.showComposerAiRewriteButton = true;
+    settings.shujukuAutoProgramRewriteEnabled = true;
+    settings.aiRewrite.enabled = false;
+    refreshToolsAvailability();
+    assert.match(shujuku.textContent, /已开启.*等待/u);
+    assert.match(notice.textContent, /尚未启用/u);
+    settings.aiRewrite.enabled = true;
+    settings.aiRewrite.apiKey = '';
+    refreshToolsAvailability();
+    assert.match(notice.textContent, /配置/u);
+    window.AutoCardUpdaterAPI = { updateRow: forbidden, exportTableAsJson: forbidden, registerTableUpdateCallback: forbidden };
+    Object.assign(settings.aiRewrite, { apiKey: 'fixture', baseUrl: 'https://fixture.invalid', model: 'fixture', autoTriggerEnabled: false });
+    refreshToolsAvailability();
+    assert.equal(notice.hidden, true);
+    assert.match(shujuku.textContent, /已检测到/u);
+    delete globalThis.Luker;
+    refreshToolsAvailability();
+    assert.equal(nodes['blai-tools-legacy'].hidden, false);
+    assert.match(notice.textContent, /酒馆助手/u);
+    Object.assign(TavernHelper, { generateRaw: forbidden, stopGenerationById: forbidden });
+    refreshToolsAvailability();
+    assert.equal(notice.hidden, true);
+    assert.equal(forbidden.mock.callCount(), 0);
 });

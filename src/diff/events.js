@@ -11,7 +11,8 @@ import { refreshMessageDisplay } from '../chat/display.js';
 import { queueIncrementalChatSave } from '../chat/persistence.js';
 import { diffRuntimeState, getCurrentDiffIndex, getDiffComparisonForMessage, refreshDiffViewer } from './state.js';
 import { injectDiffButtons } from './view.js';
-import { maintainDiffRetention } from './retention.js';
+import { maintainDiffRetention, previewDiffRetention } from './retention.js';
+import { showRiskConfirmModal } from '../ui/notifications.js';
 import { escapeHtml } from './compare.js';
 import { omitVariableUpdates } from '../text/variableUpdates.js';
 import { renderDiffDocumentInBackground } from './background.js';
@@ -225,6 +226,11 @@ export function bindDiffEvents() {
         if (diffRuntimeState.diffSearchMode) $('#blai-diff-search-input').trigger('focus');
     };
 
+    const showDiffLimit = limit => {
+        $('#blai-diff-limit-value').text(`最近 ${limit} 条`);
+        $('#blai-diff-limit-description').text(`每个聊天保留最近 ${limit} 条可追踪回复的明细，不影响净化范围`);
+    };
+
     const syncDiffLimitControlState = () => {
         const currentSettings = extension_settings[extensionName];
         const normalized = normalizeDiffTrackedMessageLimit(currentSettings.diffTrackedMessageLimit);
@@ -233,16 +239,35 @@ export function bindDiffEvents() {
             .attr('min', minTrackedDiffMessages)
             .attr('max', maxTrackedDiffMessages)
             .val(normalized);
-        $('#blai-diff-limit-value').text(`${normalized} 条`);
+        showDiffLimit(normalized);
     };
 
-    const applyDiffLimitDraft = () => {
+    let confirmingLimit = false;
+    const applyDiffLimitDraft = async () => {
+        if (confirmingLimit) return;
         const currentSettings = extension_settings[extensionName];
         const previous = normalizeDiffTrackedMessageLimit(currentSettings.diffTrackedMessageLimit);
         const next = normalizeDiffTrackedMessageLimit($('#blai-diff-limit-input').val());
+        if (next === previous) return syncDiffLimitControlState();
+        const preview = next < previous && previewDiffRetention(next);
+        if (preview) {
+            confirmingLimit = true;
+            try {
+                const confirmed = await showRiskConfirmModal(
+                    `保留数量将从 ${previous} 条调为 ${next} 条。当前聊天将清理 ${preview.count} 份改动明细（含不同分支）。`
+                    + '\n其他聊天会在打开时按新数量清理。\n\n清理后无法恢复这些明细或通过它们撤回净化。聊天正文不会被删除。',
+                    { confirmLabel: '确认调整' });
+                if (!confirmed || currentSettings !== getAppContext().extension_settings[extensionName]
+                    || currentSettings.diffTrackedMessageLimit !== previous
+                    || Number($('#blai-diff-limit-input').val()) !== next || !preview.isCurrent()) {
+                    return syncDiffLimitControlState();
+                }
+            } finally {
+                confirmingLimit = false;
+            }
+        }
         currentSettings.diffTrackedMessageLimit = next;
         syncDiffLimitControlState();
-        if (next === previous) return;
 
         saveSettingsDebounced();
         maintainDiffRetention();
@@ -700,7 +725,7 @@ export function bindDiffEvents() {
     });
 
     $(document).off('input', '#blai-diff-limit-input').on('input', '#blai-diff-limit-input', function() {
-        $('#blai-diff-limit-value').text(`${$(this).val()} 条`);
+        showDiffLimit($(this).val());
     });
 
     $(document).off('change', '#blai-diff-limit-input').on('change', '#blai-diff-limit-input', applyDiffLimitDraft);

@@ -8,7 +8,7 @@ import { installGlobals } from './helpers/globals.mjs';
 import { buildPresetEntry } from '../src/presets/model.js';
 import { buildBuiltinPresetEntry, builtinPresetName } from '../src/presets/builtin.js';
 import { bindPresetEvents } from '../src/presets/events.js';
-import { hasActivePresetUnsavedChanges } from '../src/presets/application.js';
+import { applyCharacterPresetBinding, hasActivePresetUnsavedChanges } from '../src/presets/application.js';
 import * as presetView from '../src/presets/view.js';
 import { markRulesDataDirty } from '../src/rules/state.js';
 import { applyRuleEnabledStateToDom } from '../src/rules/view.js';
@@ -202,7 +202,7 @@ function installPresetActions(t, name) {
     globalThis.$ = (selector) => {
         if (selector === documentNode) return documentWrapper;
         if (selector === '#blai-risk-confirm-ok' || selector === '#blai-risk-confirm-cancel') {
-            return { on(event, handler) { handlers.set(selector, handler); } };
+            return { on(event, handler) { handlers.set(selector, handler); }, text() { return this; } };
         }
         const projected = projection$(selector);
         return projected.length ? projected : generic;
@@ -265,8 +265,9 @@ function installBindingActions(t, active) {
     const register = (selector, attrs = {}) => nodes.set(selector, { attrs, classes: new Set(), props: {} });
     for (const selector of [presetSelect, mutationButtons, '#blai-home-rule-grid', '#blai-ai-prompt',
         '#blai-builtin-update', '#blai-builtin-summary', '#blai-builtin-actions',
-        '#blai-default-toggle', '#blai-bind-current-character', '#blai-bind-current-chat-preset']) register(selector);
-    for (const id of ['active-preset', 'global-preset', 'default-action', 'character-context', 'character-action', 'chat-context', 'chat-action']) {
+        '#blai-risk-confirm-text', '#blai-default-toggle', '#blai-bind-current-character', '#blai-bind-current-chat-preset']) register(selector);
+    for (const id of ['active-preset', 'binding-source', 'global-preset', 'default-action', 'character-context', 'character-action',
+        'chat-context', 'chat-action', 'chat-count', 'character-count', 'character-status', 'chat-status']) {
         register('#blai-tools-' + id);
     }
     presetView.updateToolbarUI();
@@ -301,7 +302,7 @@ test('native binding controls reflect default changes and disable unavailable ac
     trigger('#blai-default-toggle');
     assert.equal(settings.defaultPreset, 'Active');
     assert.equal(button.attrs['aria-pressed'], 'true');
-    assert.equal(nodes.get('#blai-tools-default-action').text, '已设为默认');
+    assert.equal(nodes.get('#blai-tools-default-action').text, '取消默认');
     trigger('#blai-default-toggle');
     assert.equal(settings.defaultPreset, '');
     assert.equal(button.attrs['aria-pressed'], 'false');
@@ -324,20 +325,83 @@ test('binding rows distinguish an existing assignment from the active ruleset an
     assert.equal(text('active-preset'), 'Active');
     assert.match(text('global-preset'), /Other/u);
     assert.equal(text('default-action'), '设为默认');
-    assert.equal(text('character-action'), '已绑定');
-    assert.match(text('character-context'), /Fixture.*Active/u);
-    assert.equal(text('chat-action'), '改绑');
-    assert.match(text('chat-context'), /Completion.*Other/u);
+    assert.equal(text('binding-source'), '角色绑定');
+    assert.equal(text('character-action'), '解除绑定');
+    assert.equal(text('character-count'), '1');
+    assert.equal(text('character-context'), 'Fixture');
+    assert.equal(text('character-status'), '已绑定「Active」');
+    assert.equal(text('chat-action'), '更换绑定');
+    assert.equal(text('chat-context'), 'Completion');
+    assert.equal(text('chat-status'), '已绑定「Other」');
     await toggle('character');
     assert.equal(text('active-preset'), 'Other');
-    assert.equal(text('default-action'), '已设为默认');
+    assert.equal(text('default-action'), '取消默认');
+    assert.equal(text('binding-source'), '预设绑定');
+    assert.equal(text('character-count'), '0');
     assert.equal(text('character-action'), '绑定');
-    assert.match(text('character-context'), /Fixture.*未绑定/u);
-    assert.equal(text('chat-action'), '已绑定');
+    assert.equal(text('character-context'), 'Fixture');
+    assert.equal(text('character-status'), '未绑定');
+    assert.equal(text('chat-action'), '解除绑定');
     document.querySelector('#settings_preset_openai').selectedIndex = -1;
     presetView.refreshCharacterBindingUI();
     assert.equal(nodes.get('#blai-bind-current-chat-preset').props.disabled, true);
-    assert.match(text('chat-context'), /未选择/u);
+    assert.match(text('chat-context'), /未选择|未检测到/u);
+    assert.equal(text('chat-status'), '');
+    assert.equal(text('binding-source'), '全局默认');
+});
+
+test('the binding source tracks skipped automatic changes separately from manual selection', async t => {
+    const { nodes, settings } = installBindingActions(t, 'Other');
+    const source = () => nodes.get('#blai-tools-binding-source').text;
+    assert.equal(source(), '手动选择');
+    settings.rules[0].name = 'Draft';
+    await applyCharacterPresetBinding(true, { confirmUnsaved: async () => false });
+    assert.match(source(), /保留当前.*未自动切换/u);
+    assert.equal(settings.activePreset, 'Other');
+    await applyCharacterPresetBinding(true, { confirmUnsaved: async () => true });
+    assert.equal(source(), '角色绑定');
+    assert.equal(settings.activePreset, 'Active');
+});
+
+test('a same-type change names both rulesets and leaves the original assignment on cancel', async t => {
+    const { settings, nodes, toggle, trigger } = installBindingActions(t, 'Active');
+    settings.characterBindings = {};
+    const pending = toggle('chat-preset');
+    const message = nodes.get('#blai-risk-confirm-text').text;
+    trigger('#blai-risk-confirm-cancel');
+    await pending;
+    assert.match(message, /Completion.*Other.*Active/su);
+    assert.equal(settings.chatCompletionPresetBindings.Completion, 'Other');
+    const retry = toggle('chat-preset');
+    trigger('#blai-risk-confirm-ok');
+    await retry;
+    assert.equal(settings.chatCompletionPresetBindings.Completion, 'Active');
+});
+
+test('cross-type confirmation names the target and rechecks the exact assignments before removal', async t => {
+    const { settings, nodes, toggle, trigger } = installBindingActions(t, 'Active');
+    settings.characterBindings['chid:1'] = 'Active';
+    const pending = toggle('chat-preset');
+    const message = nodes.get('#blai-risk-confirm-text').text;
+    delete settings.characterBindings['chid:1'];
+    settings.characterBindings['chid:2'] = 'Active';
+    trigger('#blai-risk-confirm-ok');
+    await pending;
+    assert.match(message, /2 个角色/u);
+    assert.match(message, /Completion.*Other.*Active/su);
+    assert.equal(settings.chatCompletionPresetBindings.Completion, 'Other');
+    assert.equal(settings.characterBindings['chid:2'], 'Active');
+});
+
+test('replacing the global default keeps the old default until confirmed', async t => {
+    const { settings, nodes, trigger } = installBindingActions(t, 'Active');
+    settings.defaultPreset = 'Other';
+    const pending = trigger('#blai-default-toggle');
+    assert.equal(settings.defaultPreset, 'Other');
+    assert.match(nodes.get('#blai-risk-confirm-text').text, /Other.*Active/su);
+    trigger('#blai-risk-confirm-ok');
+    await pending;
+    assert.equal(settings.defaultPreset, 'Active');
 });
 
 test('removing the completion binding leaves a simultaneous character binding intact', async t => {
