@@ -9,6 +9,11 @@ import { clearRuleSearchHistory, pushRuleSearchHistory, removeRuleSearchHistoryI
 // 搜索防抖计时器：只在搜索组内读写，单独持有以免跨模块赋值。
 let ruleSearchDebounceTimer = 0;
 
+function cancelPendingSearch() {
+    window.clearTimeout(ruleSearchDebounceTimer);
+    ruleSearchDebounceTimer = 0;
+}
+
 export function bindRuleSearchEvents() {
     const { extension_settings } = getAppContext();
 
@@ -19,10 +24,13 @@ export function bindRuleSearchEvents() {
     });
 
     $(document).off('click', '#blai-rule-search-back').on('click', '#blai-rule-search-back', () => {
+        cancelPendingSearch();
         closeRuleSearchModal({ reset: true });
     });
 
-    $(document).off('input', '#blai-rule-search-input').on('input', '#blai-rule-search-input', function() {
+    $(document).off('input compositionend', '#blai-rule-search-input').on('input compositionend', '#blai-rule-search-input', function(e) {
+        cancelPendingSearch();
+        if (e.originalEvent?.isComposing) return;
         noteRuleSearchInput();
         rulesUiState.ruleSearchDraftKeyword = String($(this).val() || '');
         rulesUiState.ruleSearchExpandedMenuKey = '';
@@ -33,7 +41,6 @@ export function bindRuleSearchEvents() {
             rulesUiState.ruleSearchHistorySessionOpen = false;
             rulesUiState.ruleSearchLastInputAt = 0;
         }
-        if (ruleSearchDebounceTimer) window.clearTimeout(ruleSearchDebounceTimer);
         ruleSearchDebounceTimer = window.setTimeout(() => {
             ruleSearchDebounceTimer = 0;
             commitRuleSearchKeyword();
@@ -41,12 +48,9 @@ export function bindRuleSearchEvents() {
     });
 
     $(document).off('keydown', '#blai-rule-search-input').on('keydown', '#blai-rule-search-input', function(e) {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || e.originalEvent?.isComposing || e.keyCode === 229) return;
         e.preventDefault();
-        if (ruleSearchDebounceTimer) {
-            window.clearTimeout(ruleSearchDebounceTimer);
-            ruleSearchDebounceTimer = 0;
-        }
+        cancelPendingSearch();
         commitRuleSearchKeyword({ endSession: true });
     });
 
@@ -58,6 +62,7 @@ export function bindRuleSearchEvents() {
     });
 
     $(document).off('click', '#blai-rule-search-clear').on('click', '#blai-rule-search-clear', () => {
+        cancelPendingSearch();
         resetRuleSearchQueryState();
         syncRuleSearchInputUi({ syncValue: true });
         renderRuleSearchModal();
@@ -65,6 +70,7 @@ export function bindRuleSearchEvents() {
     });
 
     $(document).off('click', '.blai-rule-search-history-item').on('click', '.blai-rule-search-history-item', function(e) {
+        cancelPendingSearch();
         e.preventDefault();
         const keyword = String($(this).attr('data-keyword') || '');
         rulesUiState.ruleSearchDraftKeyword = keyword;
@@ -115,7 +121,8 @@ export function bindRuleSearchEvents() {
     });
 
     // 菜单由 popover.js 挂到 body，不在搜索弹窗内；委托选择器不能带 #blai-rule-search-modal 祖先。
-    $(document).off('click', '.blai-rule-search-menu-item').on('click', '.blai-rule-search-menu-item', function(e) {
+    const editTarget = '.blai-rule-search-menu-item, .blai-rule-search-open-group';
+    $(document).off('click', editTarget).on('click', editTarget, function(e) {
         e.preventDefault();
         e.stopPropagation();
         const action = String($(this).data('action') || '');
@@ -125,6 +132,7 @@ export function bindRuleSearchEvents() {
         if (!Number.isInteger(ruleIndex) || ruleIndex < 0 || ruleIndex >= rules.length) return;
         if (action === 'subrule' && (!Number.isInteger(subRuleIndex) || subRuleIndex < 0 || subRuleIndex >= (rules[ruleIndex]?.subRules || []).length)) return;
 
+        cancelPendingSearch();
         rulesUiState.ruleSearchExpandedMenuKey = '';
         closeRuleSearchModal();
 

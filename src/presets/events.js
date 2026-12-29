@@ -22,6 +22,7 @@ import {
     importPresetOnly,
     importPresetAndSwitch,
     importPresetAsTemporaryPreview,
+    importRecommendedPreset,
     preparePresetImportChoice,
 } from './importExport.js';
 
@@ -222,6 +223,8 @@ export function bindPresetEvents() {
         a.click();
         URL.revokeObjectURL(url);
     });
+
+    $(document).off('click', '#blai-preset-recommended-import').on('click', '#blai-preset-recommended-import', importRecommendedPreset);
 
     $(document).off('click', '#blai-preset-import').on('click', '#blai-preset-import', function() {
         const input = document.createElement('input');

@@ -43,6 +43,12 @@ import {
 import { bindDeepCleanPreviewEvents } from './events/preview.js';
 import { cancelDeepCleanPreviewWarmup } from './preview.js';
 
+// 纯文本段保留空格和换行，可直接读取，避免每次输入都强制计算整篇布局。
+// 浏览器插入的换行标签、手改标注等仍按原有可见文本规则处理。
+function readReviewText(element) {
+    return element.childElementCount ? element.innerText : element.textContent;
+}
+
 export function bindDeepCleanEvents() {
 const showReviewError = (error) => {
     logger.error('[深度清理] Review comparison failed', error);
@@ -107,13 +113,13 @@ const confirmDiscardDeepClean = (action = 'close') => {
     const inProgress = ['frozen', 'scan-result', 'batch-processing', 'review', 'apply', 'stopping'].includes(phase);
     if (action === 'stop') {
         return showConfirmModal(
-            '停止后本次清理不会写入任何内容，扫描与审核结果将丢弃。确定停止吗？',
+            '停止后将丢弃未应用的结果。已保存的修改不会撤销，正在保存的内容仍可能写入。确定停止吗？',
             { okText: '停止' },
         );
     }
     return showConfirmModal(
         inProgress
-            ? '深度清理尚未完成，关闭后会丢失本次扫描、预览与审核结果。确定关闭吗？'
+            ? '关闭后将丢弃未应用的扫描、预览与审核结果。已保存的修改不会撤销。确定关闭吗？'
             : '确定关闭深度清理吗？',
         { okText: '关闭' },
     );
@@ -207,14 +213,14 @@ $(document).off('input', '[data-deep-clean-review-block-branch].is-active').on('
     const session = getDeepCleanReviewSession();
     if (!session) return;
     const blockIndex = Number($(this).attr('data-deep-clean-review-block-index'));
-    setDeepCleanReviewBlockText(session, session.currentItemIndex, blockIndex, this.innerText).catch(showReviewError);
+    setDeepCleanReviewBlockText(session, session.currentItemIndex, blockIndex, readReviewText(this)).catch(showReviewError);
 });
 
 $(document).off('input', '[data-deep-clean-review-equal-block-index]').on('input', '[data-deep-clean-review-equal-block-index]', function() {
     const session = getDeepCleanReviewSession();
     if (!session) return;
     const blockIndex = Number($(this).attr('data-deep-clean-review-equal-block-index'));
-    setDeepCleanReviewEqualText(session, session.currentItemIndex, blockIndex, this.innerText).catch(showReviewError);
+    setDeepCleanReviewEqualText(session, session.currentItemIndex, blockIndex, readReviewText(this)).catch(showReviewError);
 });
 
 $(document).off('click', '[data-deep-clean-review-view]').on('click', '[data-deep-clean-review-view]', function() {
@@ -248,8 +254,7 @@ $(document).off('click', '#blai-deep-clean-apply').on('click', '#blai-deep-clean
     const session = getDeepCleanReviewSession();
     if (!session) return;
     $(this).prop('disabled', true);
-    $('#blai-deep-clean-content [contenteditable="true"]').attr('contenteditable', 'false');
-    $('#blai-deep-clean-content [contenteditable="true"]').attr('contenteditable', 'false');
+    $('#blai-deep-clean-content [contenteditable="plaintext-only"]').attr('contenteditable', 'false');
     try {
         const result = await runDeepCleanApply({
             onProgress: renderDeepCleanApplyProgress,

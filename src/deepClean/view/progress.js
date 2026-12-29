@@ -109,7 +109,7 @@ export function renderDeepCleanComplete(summary = {}) {
     `;
     const affected = Number(summary.affectedItemCount) || 0;
     const applied = Number(summary.appliedItemCount) || 0;
-    const failed = Number(summary.failedItemCount) || 0;
+    const failed = Number(summary.writeFailedItemCount ?? summary.failedItemCount) || 0;
     const skipped = Number(summary.skippedItemCount) || 0;
     const aiFailed = Number(summary.aiFailedOriginalItemCount) || 0;
     const hasAiSummary = Object.hasOwn(summary, 'totalAiRequestCount');
@@ -125,8 +125,10 @@ export function renderDeepCleanComplete(summary = {}) {
         description = '本次扫描命中 0 个内容项，未写入任何更改。';
         icon = 'blai-ico-info';
     } else if (hasFailures) {
-        title = '清理已结束，部分内容未写入';
-        description = `${applied} 个内容项已写入，${failed} 个未写入；失败项保持原文。`;
+        title = failed ? '清理结束，请核对保存结果' : '清理结束，部分 AI 改写未完成';
+        description = `已写入 ${applied} 项。` +
+            (failed ? `${failed} 项保存失败，请核对原资源后再重试。` : '') +
+            (aiFailed ? `${aiFailed} 项因 AI 改写失败保留原文。` : '');
         icon = 'blai-ico-triangle-alert';
     }
     setDeepCleanWorkspaceHeader('', '');
@@ -155,7 +157,7 @@ export function renderDeepCleanComplete(summary = {}) {
                         ${renderMetrics([
         ['已写入', summary.appliedItemCount],
         ['保持原文', summary.retainedOriginalItemCount],
-        ['写入失败', summary.failedItemCount],
+        ['写入失败', failed],
         ['已跳过', summary.skippedItemCount],
     ])}
                     </section>

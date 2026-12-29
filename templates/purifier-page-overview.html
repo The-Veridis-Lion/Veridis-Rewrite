@@ -43,6 +43,7 @@
                                             <button type="button" class="blai-home-more-item blai-more-mobile-only" role="menuitem" data-blai-click-proxy="#blai-preset-new"><i class="blai-ico blai-ico-plus" aria-hidden="true"></i><span>新建预设</span></button>
                                             <button type="button" class="blai-home-more-item blai-more-mobile-only" role="menuitem" data-blai-click-proxy="#blai-preset-rename"><i class="blai-ico blai-ico-square-pen" aria-hidden="true"></i><span>重命名预设</span></button>
                                             <button type="button" class="blai-home-more-item" role="menuitem" data-blai-preset-action="#blai-preset-import"><i class="blai-ico blai-ico-file-input" aria-hidden="true"></i><span>导入预设</span></button>
+                                            <button type="button" class="blai-home-more-item" role="menuitem" data-blai-preset-action="#blai-preset-recommended-import"><i class="blai-ico blai-ico-file-input" aria-hidden="true"></i><span>导入推荐规则</span></button>
                                             <button type="button" class="blai-home-more-item" role="menuitem" data-blai-preset-action="#blai-preset-export"><i class="blai-ico blai-ico-file-output" aria-hidden="true"></i><span>导出预设</span></button>
                                             <button type="button" class="blai-home-more-item blai-preset-action-danger" role="menuitem" data-blai-preset-action="#blai-preset-delete"><i class="blai-ico blai-ico-trash-2" aria-hidden="true"></i><span>删除预设</span></button>
                                             <div class="blai-home-more-separator blai-more-mobile-only" role="separator"></div>
@@ -55,8 +56,11 @@
                             </div>
                             <section class="blai-home-batch-panel" id="blai-batch-operations" aria-label="批量编辑面板">
                                 <div class="blai-home-batch-actions">
+                                    <span class="blai-home-batch-count" id="blai-batch-count" role="status">已选 0 组</span>
                                     <button type="button" id="blai-btn-select-all" aria-label="全选"><i class="blai-ico blai-ico-square-check" aria-hidden="true"></i><span>全选</span></button>
                                     <button type="button" id="blai-btn-select-invert" aria-label="反选"><i class="blai-ico blai-ico-square-minus" aria-hidden="true"></i><span>反选</span></button>
+                                    <button type="button" id="blai-btn-batch-enable" aria-label="启用选中规则分组" disabled><i class="blai-ico blai-ico-circle-check" aria-hidden="true"></i><span>启用</span></button>
+                                    <button type="button" id="blai-btn-batch-disable" aria-label="停用选中规则分组" disabled><i class="blai-ico blai-ico-circle-minus" aria-hidden="true"></i><span>停用</span></button>
                                     <button type="button" id="blai-btn-batch-copy" aria-label="复制选中规则分组到其他预设"><i class="blai-ico blai-ico-copy" aria-hidden="true"></i><span>复制</span></button>
                                     <button type="button" id="blai-btn-batch-move" aria-label="移动选中规则分组到其他预设"><i class="blai-ico blai-ico-arrow-right" aria-hidden="true"></i><span>移动</span></button>
                                     <button type="button" class="blai-home-danger-action" id="blai-btn-batch-delete" aria-label="删除选中规则分组"><i class="blai-ico blai-ico-trash-2" aria-hidden="true"></i><span>删除</span></button>

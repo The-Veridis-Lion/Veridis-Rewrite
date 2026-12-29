@@ -1,6 +1,6 @@
 # 样式体系
 
-令牌分区、界面令牌落点、反馈页高亮约束。`!important` 台账见 [important-exceptions.md](important-exceptions.md)，样式文件职责见 [style-map.md](style-map.md)。
+令牌分区、界面令牌落点、日志页高亮约束。`!important` 台账见 [important-exceptions.md](important-exceptions.md)，样式文件职责见 [style-map.md](style-map.md)。
 
 `styles/` 是唯一真源，五层。`styles/ORDER.json` 的 `order` 数组即层叠顺序：同特异性靠先后决胜，**调顺序会改视觉结果**，故顺序写在 JSON 而非脚本；新增分文件只改 ORDER.json。
 
@@ -12,7 +12,7 @@
 | `layouts/` | 覆盖层骨架、顶栏、侧栏、底部导航、响应式 | 不含业务页规则 |
 | `pages/<page>/` | 单页排版 home/ai/clean/tools/feedback/diff/tour | 只写该页，禁止通用组件样式 |
 | `pages/99-mobile.css` | 手机端跨页收尾：标题降档、弹窗背景、字段底色等既有差异 | 按既有 `@media` 分段压过各页桌面声明 |
-| `pages/99-mobile-split.css` | 手机端日志 / 净化双页分端布局唯一落点：容器色、页内标签、提交反馈第 4 标签 | 最后加载；每条带声明的规则都必须在 `@media (max-width: 600px)` 内，块外声明由 `mobile-layout-guard.mjs` 拦截；桌面基线由 `styles/split-layout-baseline.json` 固定 |
+| `pages/99-mobile-split.css` | 手机端日志 / 净化双页分端布局唯一落点：容器色、页内标签 | 最后加载；每条带声明的规则都必须在 `@media (max-width: 600px)` 内，块外声明由 `mobile-layout-guard.mjs` 拦截；桌面基线由 `styles/split-layout-baseline.json` 固定 |
 
 四组令牌文件：`01-palette.css`（状态色、正则高亮 `--re-*`、差异来源色、菜单危险项 `--blai-menu-danger-ink`）、`02-themes.css`（auto/light/warm/dark/dim 五套主题的 `--bg-*` / `--text-*` / `--border-color` / `--accent-*`）、`03-scale.css`（`--blai-space-*` / `--blai-fs-*` 字号档 / `--blai-radius-*` / `--blai-border-*` / `--blai-size-*` 与语义层）、`04-icons-1/2/3.css`（构建期生成的图标 mask，见 [change-map.md](change-map.md)「换图标 / 加图标」）。同类重复值先在 `03-scale.css` 找，别在各页重写字面量。
 
@@ -52,11 +52,11 @@
 - 视口高度走 `--blai-viewport-h`（`100vh` 回退、支持时 `100dvh`），适配手机端软键盘弹出时的视口变化；弹窗打开不自动聚焦输入框。
 - 两栏统一 `minmax(0, 5fr) minmax(0, 3fr)`（两端都要 `minmax(0, ...)`）与 `align-items: stretch`，不退回 `start`；断点、`box-shadow`、`grid-template-columns`、`transform` 保留字面量是刻意的。
 
-### 反馈页与高亮的实现约束
+### 日志页与高亮的实现约束
 
 实现约束详见 [`docs/design/`](../design/)（03-text-icon「字号与字重」、01-overlay「字段与占位符」）；本节只留关键约束。
 
-反馈页桌面高度随内容增长（不用 `minmax(0,1fr)+height:100%` 锁死），否则「涉及区域」展开会越过 footer 盖住隐私说明；隐私说明设 `min-height` 防跳动。查找区高亮态 `color: transparent` 与 token 颜色保留强声明（控件基线同属性带 `!important`，加特异性压不住）。
+查找区高亮态 `color: transparent` 与 token 颜色保留强声明（控件基线同属性带 `!important`，加特异性压不住）。
 
 测试区命中高亮：overlay 叠在 textarea 之下，命中只把 `--blai-field-bg` 设为 `--blai-surface-none`；**可见文字与光标始终由 textarea 渲染**，overlay 文字（含 `<mark>`）一律 `color: transparent`、`mark` 不加水平 padding、只画底色块。反过来让 overlay 重画文字会因 mark padding 把字推离光标。overlay 与 textarea 边框 / 内边距必须完全一致，否则高亮块偏移。命中统计放测试框右上角。
 

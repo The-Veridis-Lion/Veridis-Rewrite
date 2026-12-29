@@ -48,7 +48,7 @@
 | `additionalParameters.js` | `parseYamlObject` / `parseYamlList` / `buildAdditionalApiParams` / `hasAdditionalParameters` |
 | `apply.js` | `applyAcceptedRewrites`、`applyProgramFallbackRewrites` |
 | `commentProtection.js` | XML 注释与 html 代码块范围不参与匹配 |
-| `debug.js` / `debugStore.js` / `debugView.js` / `communicationMonitor.js` | `debug.js` 对外入口（记录事件、导出文本）；`debugStore.js` 管常量、脱敏、localStorage 读写与事件合并（普通与关键共用 100 条上限）；`debugView.js` 中文标签表与时间线排版；`communicationMonitor.js` 通信记录（最近 10 次）。反馈页三面板数据源 |
+| `debug.js` / `debugStore.js` / `debugView.js` / `communicationMonitor.js` | `debug.js` 对外入口（记录事件、导出文本）；`debugStore.js` 管常量、脱敏、localStorage 读写与事件合并（普通与关键共用 100 条上限）；`debugView.js` 中文标签表与时间线排版；`communicationMonitor.js` 通信记录（最近 10 次）。日志页三面板数据源 |
 | `composerButton.js` / `settingsEvents.js` | 输入框快捷按钮注入（canonical 脚本固定置顶到脚本树首位，不绑定具体按钮）、AI 页事件与两开关联动 |
 
 **执行顺序与失败边界**：开启 AI 改写时，普通聊天、透视重新净化与深度清理「程序 + AI 改写」一律先按序发起所有 AI 改写，AI 全部完成后再按序执行程序改写。`applyAiProgramFallback` 在总开关开启时直接拒绝回退；未发送、请求失败或写回失败只给非交互提示并带原因，绝不改跑程序改写。深度清理的 AI 请求基于原文构建，成功结果先落 AI 候选，最后才把程序规则作用到该候选；AI 失败项保持原文并计入失败摘要。关闭总开关时三条链路都只跑程序改写。
@@ -85,6 +85,6 @@
 
 - `presets/`：`bindings.js`（`getPresetBindingResolution` 三层解析、`getPresetBindingHistory` 含失效项、`cleanupInvalidPresetBindings`）、`application.js`（`applyPresetByName`、`applyCharacterPresetBinding`）、`view.js`（`updateToolbarUI`、`refreshCharacterBindingUI`、`renderBindingHistory`）。
 - `scope/`：`model.js` 标签/分组规范化与内置标签（CoT 跳过、MVU 占位符范围），`view.js` `renderScopeTagsModal`。
-- `feedback/`：payload 组装、附件校验（最多 5 个 / 每个 10 MiB）、提交客户端、四个页内标签。
+- `feedback/` 保留模块路径，负责运行日志、模型返回和清理诊断的本地展示、复制、导出与清除。
 - `update/status.js`：启动自动检查更新（`autoCheckForUpdates`，每会话一次、失败静默）、工具页手动兜底检查、更新对话框。
 - `zh/`：简繁词典包安装与变体匹配，`conversion.js` 变体函数被 `engine.js` 直接消费。

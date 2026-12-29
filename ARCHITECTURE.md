@@ -97,7 +97,7 @@ jQuery(() => { createDefaultSettings → 旧命名空间导入 → legacy 拷贝
 | --- | --- | --- |
 | [modules.md](docs/architecture/modules.md) | 各目录模块职责、关键导出：入口与宿主、UI 外壳、文本内核、AI 改写、净化差异、其余 | 想知道"某功能由哪个模块实现" |
 | [mechanics.md](docs/architecture/mechanics.md) | 净化管道、撤回、深度清理范围、差异记录、页面导航、弹窗浮层、命名空间、存储键 | 要改机制或查运行约束 |
-| [style-tokens.md](docs/architecture/style-tokens.md) | 令牌分区、界面令牌落点、反馈页高亮 | 要改样式或令牌 |
+| [style-tokens.md](docs/architecture/style-tokens.md) | 令牌分区、界面令牌落点、日志页高亮 | 要改样式或令牌 |
 | [important-exceptions.md](docs/architecture/important-exceptions.md) | `!important` 逐条台账：对抗对象、已排除方案、登记日期 | 构建闸门拦截强声明时核对 |
 | [change-map.md](docs/architecture/change-map.md) | "想改什么 → 改哪里"速查表 | 动手前定位改动落点 |
 | [style-map.md](docs/architecture/style-map.md) | 样式文件职责速查（按加载顺序） | 改样式前定位文件 |

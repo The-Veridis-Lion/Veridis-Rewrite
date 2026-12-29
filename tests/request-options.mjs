@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { normalizeApiProfile } from '../src/aiRewrite/apiProfiles.js';
 import { parseAiRequestOptions } from '../src/aiRewrite/requestOptions.js';
 import { buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw } from '../src/aiRewrite/generation.js';
 import { buildAiRewriteProxyBody } from '../src/aiRewrite/isolatedRequest.js';
 import { getAiConfigIssue, snapshotAiRewriteTaskSettings } from '../src/aiRewrite/task.js';
 import { initAppContext } from '../src/host/appContext.js';
 import { executeDeepCleanAiRequests } from '../src/deepClean/aiProcessing.js';
-import { defaultAiRewriteSettings } from '../src/settings/defaults.js';
 
 const connection = { enabled: true, baseUrl: 'https://fixture.invalid/v1', apiKey: 'fixture-key', model: 'fixture-model' };
 test('blank request options preserve the existing helper request', () => {
@@ -58,15 +56,13 @@ test('manual and automatic task snapshots freeze connection options without chan
     assert.equal(frozen.aiSettings.additionalParameters, '{"reasoning_effort":"none"}');
 });
 test('API preset migration preserves both fields and gives old presets blank defaults', () => {
-    const source = readFileSync(new URL('../src/settings/migration.js', import.meta.url), 'utf8');
-    const block = source.slice(source.indexOf('function normalizeAiApiPresetEntry'), source.indexOf('function normalizeAiApiPresets'));
-    const context = vm.createContext({ normalizeAiSamplingSettings: () => ({}), normalizeOptionalXmlTagNameInput: x => x,
-        defaultAiRewriteSettings, fixture: { additionalParameters: '{"reasoning_effort":"none"}', excludedParameters: 'top_k', streamingEnabled: true } });
-    vm.runInContext(block + '\nresult = normalizeAiApiPresetEntry(fixture); old = normalizeAiApiPresetEntry({});', context);
-    assert.equal(context.result.additionalParameters, context.fixture.additionalParameters);
-    assert.equal(context.result.excludedParameters, 'top_k');
-    assert.equal(context.old.additionalParameters, ''); assert.equal(context.old.excludedParameters, '');
-    assert.equal(context.result.streamingEnabled, true); assert.equal(context.old.streamingEnabled, false);
+    const fixture = { additionalParameters: '{"reasoning_effort":"none"}', excludedParameters: 'top_k', streamingEnabled: true };
+    const result = normalizeApiProfile(fixture);
+    const old = normalizeApiProfile({});
+    assert.equal(result.additionalParameters, fixture.additionalParameters);
+    assert.equal(result.excludedParameters, 'top_k');
+    assert.equal(old.additionalParameters, ''); assert.equal(old.excludedParameters, '');
+    assert.equal(result.streamingEnabled, true); assert.equal(old.streamingEnabled, false);
 });
 test('helper transport receives native include/exclude fields', async () => {
     let received;

@@ -1,4 +1,4 @@
-// 负责基于能力的扩展清单位读取，用于反馈元信息。
+// 为版本检查读取当前扩展清单，兼容未提供读取 API 的宿主。
 import { extensionsPathMarker } from './extensionIdentity.js';
 export async function readExtensionManifest(externalId, getExtensionManifest) {
     if (typeof getExtensionManifest === 'function') {

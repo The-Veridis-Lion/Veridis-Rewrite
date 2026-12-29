@@ -11,6 +11,8 @@ import { createDeepCleanSafeDiagnostic, recordDeepCleanFailure } from '../diagno
 import { getSillyTavernContextSnapshot } from '../../host/context.js';
 import { readDeepCleanContentItems } from '../contentItems.js';
 import { normalizeScopeTagMode } from '../../scope/model.js';
+import { buildPresetEntry, getActivePresetAiSettings, getPresetAiPromptSettings, getPresetRules } from '../../presets/model.js';
+import { providerFields } from '../../aiRewrite/providers.js';
 
 export const reviewBatchCharacterLimit = 90_000;
 export const programDirectBatchCharacterLimit = 100_000;
@@ -156,6 +158,10 @@ function frozenRunInput(selection, settings) {
     const preset = settings?.presets?.[selection.presetName];
     if (!preset) throw new Error('所选预设已不存在');
     const globalAiSettings = { ...defaultAiRewriteSettings, ...(settings.aiRewrite || {}) };
+    // 构造仅供本次任务的快照；独立模式以全局 API 参数和所选规则预设的提示词运行。
+    const frozenPreset = globalAiSettings.independentApiPreset === true
+        ? buildPresetEntry(getPresetRules(preset), { ...getActivePresetAiSettings(globalAiSettings), ...getPresetAiPromptSettings(preset) })
+        : structuredClone(preset);
     const chats = selection.chatKeys.map((key) => {
         const chat = selection.inventory.chats.find((item) => item.key === key);
         if (!chat) throw new Error(`所选对话已不存在：${key}`);
@@ -163,10 +169,12 @@ function frozenRunInput(selection, settings) {
     });
     return freezeValue({
         presetName: selection.presetName,
-        preset: structuredClone(preset),
+        preset: frozenPreset,
         processingMode: selection.processingMode,
         programApplyPolicy: selection.programApplyPolicy,
         aiConnection: {
+            provider: 'custom',
+            ...providerFields(globalAiSettings),
             baseUrl: String(globalAiSettings.baseUrl || '').trim(),
             apiKey: String(globalAiSettings.apiKey || ''),
             additionalParameters: String(globalAiSettings?.additionalParameters ?? globalAiSettings?.customIncludeBody ?? ''),
@@ -251,6 +259,8 @@ export function deriveDeepCleanCompletionSummary(lifecycle) {
         }
     }
 
+    // 后面把 AI 失败并入诊断总数。完成页需要区分未能改写和实际写入失败。
+    const writeFailedItemCount = failedItemIndexes.size;
     let aiFailedItemIndexes = null;
     let oversizedItemIndexes = null;
     let totalAiRequestCount = null;
@@ -286,6 +296,7 @@ export function deriveDeepCleanCompletionSummary(lifecycle) {
         skippedItemCount: skippedItemIndexes.size,
         appliedItemCount: appliedItemIndexes.size,
         retainedOriginalItemCount,
+        writeFailedItemCount,
         failedItemCount: failedItemIndexes.size,
         unprocessedItemCount: 0,
     };

@@ -1,5 +1,4 @@
-// 负责专用反馈工作区与深度清理诊断工作区渲染。
-import { feedbackAreas, feedbackTypes } from './payload.js';
+// 仅渲染本地日志与诊断。
 import {
     applyDebugDisplayOrder,
     getAiRewriteDebugDisplayText,
@@ -12,64 +11,6 @@ import {
     diagnosticTitle,
     formatDeepCleanDiagnosticsText,
 } from './diagnosticsFormat.js';
-import { projectFeedbackUpdateWarning } from '../update/status.js';
-
-// 为本页保留真实可编辑表单，包括浏览器持有的文件选择。
-let feedbackDraftForm = null;
-
-const feedbackAreaLabels = Object.freeze({
-    'Deep Clean': '深度清理',
-    'AI Rewrite': 'AI 改写',
-    'Program Rewrite': '程序改写',
-    'Streaming Filter': '流式过滤',
-    Regex: '正则',
-    'Diff / Review': '净化结果 / 审查',
-    'Rule Search': '规则搜索',
-    'Settings / API': '设置 / API',
-    'UI / Layout': '界面 / 布局',
-    'Third-party Integration': '第三方集成',
-    Other: '其他',
-});
-
-function feedbackAreaDisplayLabel(value) {
-    return feedbackAreaLabels[value] || value;
-}
-
-/** 涉及区域对话框：checkbox 是业务读取源，表单摘要与对话框计数分别同步。 */
-export function updateFeedbackAreaSummary({ updateForm = true } = {}) {
-    const form = document.getElementById('blai-feedback-form');
-    const panel = document.getElementById('blai-feedback-area-options');
-    const inputs = [...document.querySelectorAll('#blai-feedback-area-options input[name="feedbackArea"]')];
-    if (!form && updateForm) return;
-    const checked = inputs.filter((input) => input.checked);
-    panel?.querySelectorAll('.blai-feedback-area-chip').forEach((chip) => {
-        const input = chip.querySelector('input[name="feedbackArea"]');
-        chip.classList.toggle('is-checked', input?.checked === true);
-    });
-    const headCount = panel?.querySelector('.blai-feedback-area-head-count');
-    if (headCount) headCount.textContent = `已选 ${checked.length} / ${inputs.length}`;
-    if (!updateForm) return;
-    const summary = form.querySelector('.blai-feedback-area-summary');
-    if (summary) {
-        summary.innerHTML = checked.length === 0
-            ? '<span class="blai-feedback-area-summary-empty">未选择</span>'
-            : checked.map((input) => `<span class="blai-feedback-area-selected">${escapeHtml(feedbackAreaDisplayLabel(input.value))}</span>`).join('');
-    }
-    const count = form.querySelector('.blai-feedback-area-count');
-    if (count) count.textContent = checked.length > 0 ? `已选 ${checked.length} 项` : '展开';
-}
-
-/** 对话框选项常驻 DOM，表单首次渲染时填一次即可，不随日志标签重绘。 */
-function renderFeedbackAreaOptions() {
-    const grid = document.getElementById('blai-feedback-area-grid');
-    if (!grid) return;
-    grid.innerHTML = feedbackAreas.map((area) => `
-        <label class="blai-feedback-area-chip">
-            <input class="blai-check-native" type="checkbox" name="feedbackArea" value="${escapeHtml(area)}">
-            <span>${escapeHtml(feedbackAreaDisplayLabel(area))}</span>
-        </label>
-    `).join('');
-}
 
 function escapeHtml(value) {
     return String(value ?? '')
@@ -82,126 +23,6 @@ function escapeHtml(value) {
 
 const emptyRuntimeLogText = '暂无运行事件。';
 const emptyAiContextText = '暂无通信记录。';
-
-function diagnosticAttachment(label, name, available = true, description = '') {
-    return `
-        <label class="blai-feedback-check${available ? '' : ' is-unavailable'}">
-            <input class="blai-check-native" type="checkbox" name="${name}"${available ? '' : ' disabled'}>
-            <span class="blai-feedback-check-copy">
-                <span class="blai-feedback-check-title">${escapeHtml(label)}</span>
-                ${description ? `<small class="blai-feedback-check-description">${escapeHtml(description)}</small>` : ''}
-            </span>
-            <small class="blai-feedback-check-status"${available ? ' hidden' : ''}>不可用</small>
-        </label>
-    `;
-}
-
-export function renderFeedbackForm(slots = {}) {
-    // 反馈表单常驻右侧栏，不再跟着顶部标签重渲染；这里只负责首次挂载与附件可用性同步。
-    const content = document.getElementById('blai-feedback-rail-content');
-    if (!content) return;
-    if (feedbackDraftForm?.isConnected) {
-        projectFeedbackUpdateWarning();
-        updateFeedbackAreaSummary();
-        if (!feedbackDraftForm.querySelector('#blai-feedback-preview-generate').disabled) {
-            showFeedbackStatus('草稿已保留，请重新生成预览。', 'notice');
-            for (const [name, slot] of Object.entries({ deepCleanLatestFailure: 'latestFailure', deepCleanPreviousFailure: 'previousFailure', deepCleanLastSuccess: 'lastSuccess' })) {
-                const input = feedbackDraftForm.querySelector(`[name="${name}"]`);
-                const available = Boolean(slots[slot]);
-                input.disabled = !available;
-                input.closest('label').classList.toggle('is-unavailable', !available);
-                input.closest('label').querySelector('.blai-feedback-check-status').hidden = available;
-            }
-        }
-        return;
-    }
-    // 文案按 Ant Design 中文文案规范收敛：用户视角、术语一致、说明只保留决策所需信息。
-    content.innerHTML = `
-        <form id="blai-feedback-form" class="blai-feedback-form" novalidate>
-            <div class="blai-feedback-form-main">
-                <div class="blai-feedback-form-pair">
-                    <label class="blai-feedback-control">
-                        <span>类型</span>
-                        <select id="blai-feedback-type" name="feedbackType">
-                            <option value="">请选择类型</option>
-                            ${feedbackTypes.map((type) => `<option value="${escapeHtml(type)}">${type === 'Feature' ? '功能建议' : escapeHtml(type)}</option>`).join('')}
-                        </select>
-                    </label>
-
-                    <label class="blai-feedback-control">
-                        <span>标题</span>
-                        <input id="blai-feedback-title" name="feedbackTitle" type="text" autocomplete="off">
-                    </label>
-                </div>
-
-                <div class="blai-feedback-control blai-feedback-area-field">
-                    <span id="blai-feedback-area-label">涉及区域</span>
-                    <button type="button" id="blai-feedback-area-trigger" class="blai-feedback-area-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="blai-feedback-area-modal" aria-labelledby="blai-feedback-area-label">
-                        <span class="blai-feedback-area-summary"></span>
-                        <span class="blai-feedback-area-count">展开</span>
-                    </button>
-                </div>
-
-                <label class="blai-feedback-control">
-                    <span>详细说明</span>
-                    <textarea id="blai-feedback-details" name="feedbackDetails" rows="9"></textarea>
-                </label>
-            </div>
-
-            <aside class="blai-feedback-form-side">
-                <section class="blai-feedback-attachments" aria-labelledby="blai-feedback-attachments-title">
-                    <h3 id="blai-feedback-attachments-title">可选诊断附件</h3>
-                    <p>仅附上你勾选的诊断信息。</p>
-                    ${diagnosticAttachment('已启用的扩展与脚本', 'installedEnabledExtensions', true, '包含第三方扩展和酒馆助手全局脚本，不附加脚本正文。')}
-                    ${diagnosticAttachment('运行日志', 'runtimeLog', true, '包含词汇映射记录的结构化运行事件，不含提示词、请求正文或模型回复。')}
-                    ${diagnosticAttachment('失败记录 · 最新', 'deepCleanLatestFailure', Boolean(slots.latestFailure))}
-                    ${diagnosticAttachment('失败记录 · 更早', 'deepCleanPreviousFailure', Boolean(slots.previousFailure))}
-                    ${diagnosticAttachment('成功记录 · 最近', 'deepCleanLastSuccess', Boolean(slots.lastSuccess))}
-                    <div class="blai-feedback-file-picker">
-                        <div class="blai-feedback-file-copy">
-                            <span>附加文件</span>
-                            <p id="blai-feedback-files-help">最多 5 个，每个不超过 10 MiB；支持图片、PDF、文本和 JSON。只有你选择的文件会随反馈提交。</p>
-                        </div>
-                        <input id="blai-feedback-files" name="feedbackFiles" type="file" multiple accept="image/*,application/pdf,text/*,application/json" aria-describedby="blai-feedback-files-help">
-                        <button id="blai-feedback-files-trigger" class="blai-feedback-file-trigger" type="button" aria-controls="blai-feedback-files"><i class="blai-ico blai-ico-paperclip" aria-hidden="true"></i><span>选择文件</span></button>
-                    </div>
-                </section>
-
-                <div class="blai-feedback-form-actions">
-                    <div id="blai-feedback-status" class="blai-feedback-status" aria-live="polite"></div>
-                    <button id="blai-feedback-preview-generate" class="blai-feedback-primary" type="button" aria-label="生成提交预览" title="生成提交预览">生成预览</button>
-                </div>
-            </aside>
-
-            <div class="blai-feedback-form-footer">
-                <p class="blai-feedback-privacy" role="note">
-                    插件不会自动附加 API Key、聊天内容、提示词、AI 回复、角色卡正文或世界书正文。提交前可检查详细说明和所选文件，避免包含敏感信息。
-                </p>
-            </div>
-
-            <section id="blai-feedback-preview-section" class="blai-feedback-preview" hidden>
-                <header>
-                    <div>
-                        <h3>提交预览</h3>
-                        <p>下方完整 JSON 将作为 payload 部分原样发送，所选文件将随同一次提交上传。</p>
-                    </div>
-                </header>
-                <pre id="blai-feedback-preview-json" tabindex="0"></pre>
-                <div id="blai-feedback-preview-files"></div>
-                <label class="blai-feedback-confirm">
-                    <input id="blai-feedback-confirm" class="blai-check-native" type="checkbox">
-                    <span>我已检查并确认提交以上完整内容。</span>
-                </label>
-                <button id="blai-feedback-submit" class="blai-feedback-primary" type="button" aria-label="提交匿名反馈" title="提交匿名反馈" disabled>提交反馈</button>
-                <div id="blai-feedback-submit-status" class="blai-feedback-submit-status" aria-live="polite"></div>
-            </section>
-        </form>
-    `;
-    feedbackDraftForm = document.getElementById('blai-feedback-form');
-    renderFeedbackAreaOptions();
-    projectFeedbackUpdateWarning();
-    updateFeedbackAreaSummary();
-}
 
 // 顶栏动作按钮统一由这里生成。日志类视图只用图标，文字放进 title / aria-label。
 function logActionButton(id, icon, label, {
@@ -372,8 +193,6 @@ export function renderDeepCleanDiagnostics(slots = {}) {
     content.querySelector('#blai-feedback-diagnostics-text').textContent = formatDeepCleanDiagnosticsText(titles);
 }
 
-// 反馈与诊断是底部导航里的一个页面：显示状态由 .page-panel[data-page="feedback"].active 决定，
-// 因此这里不再维护 aria-hidden，只切换当前视图与按钮态。
 export function openFeedbackWorkspace(view) {
     const workspace = document.getElementById('blai-feedback-workspace');
     if (!workspace) return;
@@ -384,75 +203,6 @@ export function openFeedbackWorkspace(view) {
         button.setAttribute('aria-pressed', String(active));
         button.setAttribute('aria-selected', String(active));
     });
-    // 手机端「提交反馈」是第 4 个标签：与左侧三项在此统一互斥，避免同时亮起。
-    // 桌面/窄屏它是覆盖层开关，不参与此互斥，也不写 is-active。
-    if (window.matchMedia('(max-width: 600px)').matches) {
-        const mobileTab = document.getElementById('blai-feedback-rail-toggle');
-        const active = view === 'feedback';
-        mobileTab?.classList.toggle('is-active', active);
-        mobileTab?.setAttribute('aria-selected', String(active));
-    }
-}
-
-export function renderFeedbackPreview(payloadJson, attachments = []) {
-    const section = document.getElementById('blai-feedback-preview-section');
-    const output = document.getElementById('blai-feedback-preview-json');
-    if (!section || !output) return;
-    output.textContent = payloadJson;
-    const files = document.getElementById('blai-feedback-preview-files');
-    if (files) files.innerHTML = `<h4>所选文件</h4>${attachments.length
-        ? `<ul>${attachments.map((file) => `<li>${escapeHtml(file.name)} · ${escapeHtml(file.type)} · ${file.size} bytes</li>`).join('')}</ul>`
-        : '<p>未选择文件</p>'}`;
-    section.hidden = false;
-    document.getElementById('blai-feedback-confirm')?.removeAttribute('checked');
-    const confirmation = document.getElementById('blai-feedback-confirm');
-    if (confirmation) confirmation.checked = false;
-    const submit = document.getElementById('blai-feedback-submit');
-    if (submit) submit.disabled = true;
-    clearFeedbackSubmissionStatus();
-}
-
-export function clearRenderedFeedbackPreview({ preserveSubmissionStatus = false } = {}) {
-    const section = feedbackDraftForm?.querySelector('#blai-feedback-preview-section');
-    const output = feedbackDraftForm?.querySelector('#blai-feedback-preview-json');
-    if (output) output.textContent = '';
-    const files = feedbackDraftForm?.querySelector('#blai-feedback-preview-files');
-    if (files) files.textContent = '';
-    if (section) section.hidden = true;
-    const confirmation = feedbackDraftForm?.querySelector('#blai-feedback-confirm');
-    if (confirmation) confirmation.checked = false;
-    const submit = feedbackDraftForm?.querySelector('#blai-feedback-submit');
-    if (submit) submit.disabled = true;
-    if (!preserveSubmissionStatus) clearFeedbackSubmissionStatus();
-    if (preserveSubmissionStatus && section && feedbackDraftForm?.querySelector('#blai-feedback-submit-status')?.textContent) {
-        section.hidden = false;
-    }
-}
-
-export function setFeedbackSubmitEnabled(enabled) {
-    const submit = document.getElementById('blai-feedback-submit');
-    if (submit) submit.disabled = !enabled;
-}
-
-export function showFeedbackStatus(message, status = '') {
-    const element = document.getElementById('blai-feedback-status');
-    if (!element) return;
-    element.textContent = String(message || '');
-    element.dataset.status = status;
-}
-
-export function showFeedbackSubmissionStatus(message, status = '') {
-    const element = feedbackDraftForm?.querySelector('#blai-feedback-submit-status');
-    if (!element) return;
-    element.textContent = String(message || '');
-    element.dataset.status = status;
-}
-
-export function clearFeedbackSubmissionStatus() {
-    const element = feedbackDraftForm?.querySelector('#blai-feedback-submit-status');
-    if (!element) return;
-    element.textContent = '';
-    element.dataset.status = '';
 }
 
 export function showDeepCleanDiagnosticJson(slot, record, expanded) {

@@ -165,7 +165,9 @@
 }
 
 #blai-purifier-popup .blai-home-batch-actions {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    text-align: center;
     gap: var(--blai-space-4);
 }
 
@@ -173,9 +175,9 @@
     padding: var(--blai-space-2) 0 var(--blai-space-4);
 }
 
-#blai-purifier-popup .blai-home-batch-actions button {
+#blai-purifier-popup .blai-home-batch-panel .blai-home-batch-actions button {
     min-height: var(--blai-size-32);
-    padding: 0 var(--blai-space-5);
+    padding: 0 var(--blai-space-2);
     gap: var(--blai-space-3);
     font-size: var(--blai-fs-note);
 }
@@ -187,6 +189,14 @@
     border-radius: var(--blai-radius-lg);
     background: var(--bg-surface);
     box-shadow: none;
+}
+
+/* 大规则库仅布局临近屏幕的卡片。滚过一次后沿用实测高度。 */
+@supports (contain-intrinsic-block-size: auto 0) {
+    #blai-purifier-popup .blai-home-card {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto var(--blai-size-260);
+    }
 }
 
 :is(#blai-purifier-popup, #blai-rule-edit-modal) .blai-home-rule-item {

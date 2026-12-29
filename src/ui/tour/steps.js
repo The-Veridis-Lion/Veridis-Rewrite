@@ -3,7 +3,7 @@ import { showResponsivePage } from '../shell.js';
 import { activeNavigationTarget, toolsPageTourTarget, feedbackPageTourTarget, aiAdvancedGenerationTourTarget, currentRulesetTourTarget, presetImportTourTarget, ruleToolsTourTarget, deepCleanLaunchTourTarget, deepCleanQuickSelectionTourTarget, deepCleanFinalSelectionTourTarget, deepCleanPresetTourTarget, deepCleanOptionsTourTarget, escapeHtml } from './targets.js';
 
 export const mainSteps = [
-    { title: '词汇映射的五个区域', badge: '基础', body: '首页用于管理预设和规则；AI 页面配置模型改写；净化页面包含净化范围和深度清理；工具页面包含预设绑定与附加功能；日志页面用于运行日志、模型返回和提交反馈。\n\n电脑端在左侧栏切换，手机端在底部栏切换。', target: activeNavigationTarget },
+    { title: '词汇映射的五个区域', badge: '基础', body: '首页用于管理预设和规则；AI 页面配置模型改写；净化页面包含净化范围和深度清理；工具页面包含预设绑定与附加功能；日志页面用于运行日志、模型返回和清理诊断。\n\n电脑端在左侧栏切换，手机端在底部栏切换。', target: activeNavigationTarget },
     { page: 'overview', title: '当前预设', badge: '基础', body: '这里显示当前查看和使用的净化预设。\n\n预设中的规则可以在下方添加、编辑、启用或停用。', target: currentRulesetTourTarget },
     { page: 'overview', title: '导入预设', badge: '基础', body: '可直接导入 AI 改写预设。预设可在帖子内下载；手机端在「更多」菜单里选择导入。', target: presetImportTourTarget },
     { page: 'overview', title: '编辑规则', badge: '基础', body: '「新建」用于建立新的规则分组，现有规则显示在下方。\n\n规则改动会在关闭插件或切换预设时提示保存；搜索、批量编辑和排序用于规则管理。', target: ruleToolsTourTarget },
@@ -13,8 +13,8 @@ export const mainSteps = [
     { page: 'clean', title: '深度清理', badge: '高级', body: '深度清理批量处理已有的角色、聊天分支、User 设定、世界书和相关数据。', target: deepCleanLaunchTourTarget },
     { page: 'tools', title: '工具页', badge: '高级 / 按需', body: '这里包含预设绑定，以及合并在一起的「附加功能」：AI 改写快捷键、净化结果楼层数、数据库自动净化和简繁转换 (OpenCC)。', target: toolsPageTourTarget },
     { page: 'tools', title: '净化结果楼层数', badge: '按需', body: '控制可查看净化结果的最近消息数。\n\n只统计最近的非用户消息，通常是 AI 回复。这个值同时控制透视按钮的显示范围。\n\n调小会立即清理超出范围的记录；调大不会恢复已清理的记录。记录保存在聊天消息中，刷新后仍能看到。', target: 'label[for="blai-diff-limit-input"]' },
-    { page: 'feedback', title: '日志与诊断', badge: '排查问题 / 提交反馈', body: '排查 AI 改写问题时，可在「模型返回」查看本次实际发送的请求内容和返回结果；这些内容只在本地显示。\n\n提交匿名反馈前会先展示完整 JSON 预览，只有你选择的诊断附件会随反馈发送。', target: feedbackPageTourTarget },
-    { title: '词汇映射界面导览完成', body: '首页用于管理预设和规则；\nAI 页面配置 AI 改写；\n净化页面包含净化范围和深度清理；\n工具页面包含预设绑定与附加功能；\n日志页面用于运行日志、模型返回和提交反馈。', centered: true, finish: '完成导览' },
+    { page: 'feedback', title: '日志与诊断', badge: '本地记录', body: '在「运行日志」查看处理过程，在「模型返回」核对请求和回复，在「清理诊断」查看处理结果。复制或导出前请检查记录中的私人内容。', target: feedbackPageTourTarget },
+    { title: '词汇映射界面导览完成', body: '首页用于管理预设和规则；\nAI 页面配置 AI 改写；\n净化页面包含净化范围和深度清理；\n工具页面包含预设绑定与附加功能；\n日志页面用于运行日志、模型返回和清理诊断。', centered: true, finish: '完成导览' },
 ];
 
 export const deepCleanSteps = [

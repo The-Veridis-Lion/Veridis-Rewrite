@@ -15,18 +15,33 @@ export function isAssistantMessage(msg) {
     return isTrackableDiffMessage(msg);
 }
 
-export function getLatestAssistantMessageIndices(chat, limit = getDiffTrackedMessageLimit()) {
+function isPending(message) {
+    const text = typeof message?.mes === 'string' ? message.mes.trim() : '';
+    return !text || text === '...';
+}
+
+// 占位回复不占用已完成回复的名额。裁剪时仍保留该楼层上其他 Swipe 的记录。
+export function getLatestAssistantMessageIndices(chat, limit = getDiffTrackedMessageLimit(), pendingMode = 'count') {
     if (!Array.isArray(chat) || limit <= 0) return [];
     const picked = [];
+    let latest = true;
     for (let i = chat.length - 1; i >= 0 && picked.length < limit; i--) {
-        if (isTrackableDiffMessage(chat[i])) picked.push(i);
+        if (!isTrackableDiffMessage(chat[i])) continue;
+        const pending = latest && pendingMode !== 'count' && isPending(chat[i]);
+        latest = false;
+        if (pending && pendingMode === 'skip') continue;
+        if (pending) limit++;
+        picked.push(i);
     }
     return picked.reverse();
 }
 
 export function getLatestTrackableDiffIndices(limit = getDiffTrackedMessageLimit()) {
-    const { chat } = getAppContext();
-    return getLatestAssistantMessageIndices(chat, limit);
+    return getLatestAssistantMessageIndices(getAppContext().chat, limit, 'skip');
+}
+
+export function getRetainedDiffIndices() {
+    return getLatestAssistantMessageIndices(getAppContext().chat, getDiffTrackedMessageLimit(), 'retain');
 }
 
 /**
@@ -43,9 +58,7 @@ export function isLatestPendingOrFailedDiffIndex(index) {
     const { chat } = getAppContext();
     const latest = getLatestAssistantMessageIndices(chat, 1);
     if (latest.length === 0 || latest[0] !== index) return false;
-    const message = Array.isArray(chat) ? chat[index] : null;
-    const text = typeof message?.mes === 'string' ? message.mes.trim() : '';
-    return text === '' || text === '...';
+    return isPending(chat[index]);
 }
 
 /**
@@ -55,6 +68,5 @@ export function isLatestPendingOrFailedDiffIndex(index) {
 export function shouldShowDiffEntry(index) {
     const { extension_settings } = getAppContext();
     if (extension_settings?.[extensionName]?.enableVisualDiff === false) return false;
-    if (!getLatestTrackableDiffIndices().includes(index)) return false;
-    return !isLatestPendingOrFailedDiffIndex(index);
+    return getLatestTrackableDiffIndices().includes(index);
 }

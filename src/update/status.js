@@ -100,19 +100,6 @@ function projectToolsVersion() {
     content.append(error);
 }
 
-export function projectFeedbackUpdateWarning() {
-    const form = document.getElementById('blai-feedback-form');
-    // 表单常驻右侧栏，提示块跟着表单走；不再往日志内容区插入。
-    const content = form?.parentElement;
-    if (!form || !content) return;
-    content.querySelector('.blai-feedback-update-warning')?.remove();
-    if (!updateState || updateState.kind === 'latest') return;
-
-    const warning = makeElement('p', 'blai-feedback-update-warning', '请先更新插件，再提交反馈。');
-    warning.setAttribute('role', 'note');
-    content.insertBefore(warning, form);
-}
-
 function projectNewBadge() {
     const hasUpdate = Boolean(updateState && updateState.kind !== 'latest');
     const title = document.getElementById('blai-tools-version-title');
@@ -137,7 +124,6 @@ function projectNewBadge() {
 
 function projectUpdateSurfaces() {
     projectToolsVersion();
-    projectFeedbackUpdateWarning();
     projectNewBadge();
 }
 

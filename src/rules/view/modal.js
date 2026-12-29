@@ -21,7 +21,7 @@ export function renderRuleSearchModal() {
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="blai-ico blai-ico-search"></i></div>
                 <div class="blai-rule-search-empty-title">搜索规则</div>
-                <div class="blai-rule-search-empty-text">输入关键词并确认，即可在下方列出匹配规则</div>
+                <div class="blai-rule-search-empty-text">可搜索分组名、查找词、替换词、备注和单条 AI 改写要求</div>
             </div>
         `);
         return;
@@ -33,13 +33,30 @@ export function renderRuleSearchModal() {
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="blai-ico blai-ico-info"></i></div>
                 <div class="blai-rule-search-empty-title">未找到匹配规则</div>
-                <div class="blai-rule-search-empty-text">在规则的查找词、替换词与备注中查找</div>
+                <div class="blai-rule-search-empty-text">试试分组名、查找词、替换词、备注或单条 AI 改写要求</div>
             </div>
         `);
         return;
     }
 
     const html = results.map((item) => {
+        const groupHtml = `
+            <div class="blai-rule-search-result-group">
+                <i class="blai-ico blai-ico-folder-open"></i>
+                <span class="blai-rule-search-result-group-name">${highlightSearchPreview(item.groupName, keyword)}</span>
+                <span class="blai-tag">${item.tagText}</span>
+            </div>`;
+        if (item.subRuleIndex === -1) {
+            return `
+                <div class="blai-rule-search-result-card ${item.isEnabled ? '' : 'blai-is-disabled'}" data-rule-index="${item.ruleIndex}">
+                    <div class="blai-rule-search-result-head">
+                        ${groupHtml}
+                        <button type="button" class="blai-icon-btn blai-rule-search-open-group" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="-1" aria-label="打开分组详情" title="打开分组详情">
+                            <i class="blai-ico blai-ico-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>`;
+        }
         const menuHtml = rulesUiState.ruleSearchExpandedMenuKey === item.key
             ? `
                 <div class="blai-rule-search-menu">
@@ -56,11 +73,7 @@ export function renderRuleSearchModal() {
         return `
             <div class="blai-rule-search-result-card ${item.isEnabled ? '' : 'blai-is-disabled'}" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
                 <div class="blai-rule-search-result-head">
-                    <div class="blai-rule-search-result-group">
-                        <i class="blai-ico blai-ico-folder-open"></i>
-                        <span class="blai-rule-search-result-group-name">${highlightSearchPreview(item.groupName, keyword)}</span>
-                        <span class="blai-tag">${item.tagText}</span>
-                    </div>
+                    ${groupHtml}
                     <div class="blai-rule-search-menu-wrap">
                         <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
                             <i class="blai-ico blai-ico-ellipsis-vertical"></i>
@@ -202,7 +215,12 @@ export function getSingleRuleReplacementValues(mode) {
     return parseInputToWords(rawValue, mode === 'text' ? 'text' : 'regex', { isTarget: false });
 }
 
-export function renderTags() {
+export function updateBatchSelectionControls(count) {
+    $('#blai-batch-count').text(`已选 ${count} 组`);
+    $('#blai-btn-batch-enable, #blai-btn-batch-disable').prop('disabled', count === 0);
+}
+
+export function renderTags({ preserveBatchSelection = false } = {}) {
     const container = $('#blai-home-rule-grid');
     if (!container.length) return;
     if (!rulesUiState.rulesUiDirty && container.children().length > 0) return;
@@ -303,5 +321,9 @@ export function renderTags() {
 
     const emptyHtml = '<div class="blai-home-empty-state"><i class="blai-ico blai-ico-folder-open" aria-hidden="true"></i><strong>当前没有规则分组</strong><span>点击「添加」创建第一个规则分组</span></div>';
     container.html(html || emptyHtml);
+    if (!preserveBatchSelection) {
+        rulesUiState.batchSelectedRuleIds = [];
+        updateBatchSelectionControls(0);
+    }
     markRulesUiDirty(false);
 }

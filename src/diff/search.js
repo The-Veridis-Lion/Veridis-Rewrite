@@ -19,6 +19,17 @@ export function clearSearchMarks(contentEl) {
     contentEl.normalize();
 }
 
+// 小写转换改变长度时，按原字及其组合标记映射回 Range 使用的 UTF-16 坐标。
+function getOriginalOffsets(source) {
+    const offsets = [];
+    for (const { 0: part, index } of source.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
+        const width = part.toLocaleLowerCase().length;
+        for (let i = 0; i < width; i++) offsets.push(width === part.length ? index + i : index);
+    }
+    offsets.push(source.length);
+    return offsets;
+}
+
 /**
  * 收集正文里全部可见文本节点，按查询词找出所有命中并包裹 <mark>。
  * 大小写不敏感、中文按字逐位匹配；匹配只在单个文本节点内进行（跨 del/ins 元素边界的词不保证命中）。
@@ -29,56 +40,48 @@ export function findSearchHitMarks(contentEl, query) {
     const needle = String(query || '').trim().toLocaleLowerCase();
     if (!needle || !contentEl) return [];
 
-    const walker = document.createTreeWalker(contentEl, NodeFilter.SHOW_TEXT, {
+    const walker = document.createTreeWalker(contentEl, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
-            return node.nodeValue && node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            if (node.nodeType === Node.ELEMENT_NODE) {
+                return node.matches('.blai-diff-empty, .blai-diff-search-empty')
+                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+            }
+            return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
         },
     });
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
 
     const hits = [];
-    nodes.forEach((node) => {
-        const text = String(node.nodeValue).toLocaleLowerCase();
-        let from = 0;
-        while (from <= text.length - needle.length) {
-            const at = text.indexOf(needle, from);
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const source = node.nodeValue;
+        const text = source.toLocaleLowerCase();
+        let offsets;
+        let next = 0;
+        while (next < text.length) {
+            const at = text.indexOf(needle, next);
             if (at < 0) break;
-            hits.push({ node, start: at, end: at + needle.length });
-            from = at + needle.length;
+            next = at + needle.length;
+            if (text.length !== source.length) offsets ??= getOriginalOffsets(source);
+            // 部分命中也标记整个原字，并跳过这个原字剩余的小写码元。
+            while (offsets && next < text.length && offsets[next] === offsets[next - 1]) next++;
+            hits.push({ node, start: offsets ? offsets[at] : at, end: offsets ? offsets[next] : next });
         }
-    });
+    }
 
-    // 同一节点内从后往前包裹，前面的字符偏移不会因后面的包裹而失效。
-    const byNode = new Map();
-    hits.forEach((hit) => {
-        if (!byNode.has(hit.node)) byNode.set(hit.node, []);
-        byNode.get(hit.node).push(hit);
-    });
+    // 逆序包裹以保留原偏移，再按正文顺序交给导航。
+    if (!hits.length) return [];
+    const range = document.createRange();
     const marks = [];
-    byNode.forEach((list, node) => {
-        list.sort((a, b) => b.start - a.start);
-        list.forEach(({ start, end }) => {
-            if (!node.parentNode) return;
-            const range = document.createRange();
-            range.setStart(node, start);
-            range.setEnd(node, end);
-            const mark = document.createElement('mark');
-            mark.className = 'blai-diff-search-hit';
-            try {
-                range.surroundContents(mark);
-                marks.push(mark);
-            } catch {
-                // 命中恰好跨元素边界时 surroundContents 会失败，跳过该处不影响其余命中。
-            }
-        });
-    });
-    // 节点内是从后往前包的，这里按 DOM 顺序重排，保证「下一个命中」顺着正文走。
-    marks.sort((a, b) => {
-        const position = a.compareDocumentPosition(b);
-        return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-    });
-    return marks;
+    for (let i = hits.length - 1; i >= 0; i--) {
+        const { node, start, end } = hits[i];
+        range.setStart(node, start);
+        range.setEnd(node, end);
+        const mark = document.createElement('mark');
+        mark.className = 'blai-diff-search-hit';
+        range.surroundContents(mark);
+        marks.push(mark);
+    }
+    return marks.reverse();
 }
 
 /** 搜索态的计数回显；index 为命中序号（命中为空时固定 0/N）。 */

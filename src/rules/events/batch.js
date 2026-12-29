@@ -3,8 +3,10 @@ import { getSelectedIndexesFromState, syncBatchSelectionStateFromDom, deleteSing
 import { extensionName } from '../../settings/defaults.js';
 import { getAppContext } from '../../host/appContext.js';
 import { markRulesDataDirty, rulesUiState } from '.././state.js';
-import { showConfirmModal } from '../../ui/notifications.js';
+import { buildRuleActivationConfirmMessage, isRuleActivationWarningEnabled } from '../model.js';
+import { showConfirmModal, showRiskConfirmModal } from '../../ui/notifications.js';
 import { openTransferModal } from '.././view.js';
+import { updateBatchSelectionControls } from '../view/modal.js';
 
 export function bindRuleBatchEvents() {
     const { extension_settings, saveSettingsDebounced } = getAppContext();
@@ -20,7 +22,7 @@ export function bindRuleBatchEvents() {
             .attr('aria-expanded', String(isBatchMode));
         if (!isBatchMode) {
             $('.batch-item-checkbox').prop('checked', false);
-            rulesUiState.batchSelectedRuleIds = [];
+            syncBatchSelectionStateFromDom(extension_settings[extensionName].rules || []);
         }
     });
 
@@ -32,6 +34,41 @@ export function bindRuleBatchEvents() {
     $(document).off('click', '#blai-btn-select-invert').on('click', '#blai-btn-select-invert', () => {
         $('.batch-item-checkbox').each(function() { $(this).prop('checked', !$(this).prop('checked')); });
         syncBatchSelectionStateFromDom(extension_settings[extensionName].rules || []);
+    });
+
+    const enabledActions = '#blai-btn-batch-enable, #blai-btn-batch-disable';
+    $(document).off('click', enabledActions).on('click', enabledActions, async function() {
+        if (!$('#blai-purifier-popup').hasClass('blai-is-batch-mode')) return;
+        const settings = extension_settings[extensionName];
+        const rules = settings.rules || [];
+        const activePreset = settings.activePreset;
+        const enabled = this.id === 'blai-btn-batch-enable';
+        const indexes = getSelectedIndexesFromState(rules).filter(index => (rules[index].enabled !== false) !== enabled);
+        if (!indexes.length) return;
+
+        const groups = indexes.map(index => rules[index]);
+        const riskyRules = enabled ? groups.filter(isRuleActivationWarningEnabled) : [];
+        if (riskyRules.length) {
+            const selection = rulesUiState.batchSelectedRuleIds;
+            if (!await showRiskConfirmModal(buildRuleActivationConfirmMessage(riskyRules))) return;
+            if (!$('#blai-purifier-popup').hasClass('blai-is-batch-mode')
+                || selection !== rulesUiState.batchSelectedRuleIds
+                || settings !== extension_settings[extensionName] || rules !== settings.rules || activePreset !== settings.activePreset
+                || groups.some((group, index) => group !== rules[indexes[index]])) return;
+        }
+
+        // 这里只改变开关，保留卡片、滚动位置和复选框，避免重建整个长列表。
+        const cards = document.querySelectorAll('#blai-home-rule-grid .blai-home-card');
+        for (const index of indexes) {
+            const card = cards[index];
+            rules[index].enabled = enabled;
+            card.classList.toggle('blai-is-disabled', !enabled);
+            card.querySelector('.blai-rule-toggle').checked = enabled;
+            card.querySelector('.blai-home-enabled-control').title = enabled ? '停用此规则分组' : '启用此规则分组';
+        }
+        // 绑定预设由 markRulesDataDirty 的入口钩子同步写回并安排保存。
+        markRulesDataDirty({ rulesUi: false });
+        if (!activePreset) saveSettingsDebounced();
     });
 
     $(document).off('click', '#blai-btn-batch-copy').on('click', '#blai-btn-batch-copy', () => {
@@ -56,4 +93,5 @@ export function bindRuleBatchEvents() {
     });
 
     $(document).off('change', '.batch-item-checkbox').on('change', '.batch-item-checkbox', () => syncBatchSelectionStateFromDom(extension_settings[extensionName].rules || []));
+    updateBatchSelectionControls(rulesUiState.batchSelectedRuleIds.length);
 }

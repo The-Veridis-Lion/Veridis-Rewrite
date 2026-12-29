@@ -38,7 +38,8 @@ export function initDomObserver({ injectDiffButtons }) {
         // 具体判定与三态定位都集中在 diff/bottomEntryPlacement.js。
         const placementOnly = shouldDeferNodeProjection();
 
-        const retainedDiffIndices = new Set(getLatestTrackableDiffIndices());
+        // 普通流式文本变动无需查聊天记录，也无需安排一次空的按钮刷新。
+        let retainedDiffIndices;
         const touchedMessageIndices = new Set();
         isPurifying = true;
         try {
@@ -51,6 +52,7 @@ export function initDomObserver({ injectDiffButtons }) {
                             const messageNodes = [];
                             collectMessageNodes(node, messageNodes);
                             messageNodes.forEach((mesNode) => {
+                                retainedDiffIndices ??= new Set(getLatestTrackableDiffIndices());
                                 collectDiffButtonIndex(mesNode, retainedDiffIndices, touchedMessageIndices);
                             });
                         }
@@ -60,12 +62,13 @@ export function initDomObserver({ injectDiffButtons }) {
                 // 判定由定位模块统一给出，尾部入口才能在新/旧对话间切换独立行与同排。
                 if (isPlacementClassMutation(m)) {
                     const mesNode = placementMessageNode(m);
+                    retainedDiffIndices ??= new Set(getLatestTrackableDiffIndices());
                     collectDiffButtonIndex(mesNode, retainedDiffIndices, touchedMessageIndices);
                 }
             }
         } finally {
             chatObserver.takeRecords();
-            injectDiffButtons([...touchedMessageIndices]);
+            if (touchedMessageIndices.size) injectDiffButtons([...touchedMessageIndices]);
             isPurifying = false;
         }
     });

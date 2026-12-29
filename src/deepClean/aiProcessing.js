@@ -4,10 +4,11 @@ import { getPresetAiRewriteSettings } from '../presets/model.js';
 import { normalizeAiNumericSetting } from '../settings/defaults.js';
 import { renderDeepCleanAiRequest } from './aiPlanning.js';
 import { buildDeepCleanProgramText } from './programProcessing.js';
+import { providerFields } from '../aiRewrite/providers.js';
 
 async function callDeepCleanGenerateRaw(requestConfig, timeoutMs, generationId) {
     const controller = new AbortController();
-    const transport = getAiRewriteTransport();
+    const transport = getAiRewriteTransport(requestConfig);
     let timeoutId;
     const timeoutPromise = new Promise((_, reject) => {
         timeoutId = setTimeout(() => {
@@ -31,6 +32,8 @@ function getFrozenAiSettings(run) {
     if (!presetSettings) throw new Error('冻结的预设中没有 AI 提示词设置');
     return {
         ...presetSettings,
+        provider: 'custom',
+        ...providerFields(run.input?.aiConnection),
         baseUrl: String(run.input?.aiConnection?.baseUrl || '').trim(),
         apiKey: String(run.input?.aiConnection?.apiKey || ''),
         additionalParameters: String(run.input?.aiConnection?.additionalParameters ?? run.input?.aiConnection?.customIncludeBody ?? ''),

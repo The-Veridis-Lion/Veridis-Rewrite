@@ -19,11 +19,6 @@ const appContext = {
     veridisExternalId: '',
     veridisExtensionFolderName: '',
     readExtensionManifest: null,
-    getVeridisCommit: null,
-    getSillyTavernVersion: null,
-    getAiRewriteDiagnosticConfig: null,
-    getCoarsePlatform: null,
-    getInstalledEnabledExtensions: null,
 };
 
 export function initAppContext(context) {

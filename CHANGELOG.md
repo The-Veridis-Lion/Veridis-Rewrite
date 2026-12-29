@@ -1,8 +1,21 @@
 # 变更记录
 
-按用户可感知结果记录；当前版本 `3.6.3`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+按用户可感知结果记录；当前版本 `3.7.0`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ---
+
+## 3.7.0
+
+- 首页「更多」可按需导入 23 组推荐规则，导入后单独保存，手动切换才生效。
+- 新增 12 家供应商、17 个站点的连接选项。新建时密钥和模型留空，已有自定义连接照常使用。
+- 「独立 API 预设」默认关闭。开启后提示词随规则切换，参数随连接切换。关闭可恢复原全局提示词和请求限制。
+- 规则分组支持批量启停和已选计数。搜索可查组名和单条 AI 改写要求，中文选词时不再误记拼音。
+- 刷新模型列表时保留手填模型，空结果不会清掉原列表。接口错误只提示状态和排查建议。
+- 净化对比长文搜索减少重复排序，修正特殊字符后的高亮和空提示误命中。新回复仍是占位符时保留上一条对比。
+- 深度清理合并连续编辑，应用前处理末次输入。完成页区分改写失败和保存失败，停止时提示已保存的修改不会撤销。
+- 移除匿名反馈、附件上传和相关环境采集。保留本地日志、模型返回、清理诊断和原更新路径。
+
+感谢 [Yaoyao（@scftuestc）](https://github.com/scftuestc) 在 [PR #19](https://github.com/The-Veridis-Lion/Veridis-Rewrite/pull/19) 中贡献的推荐规则、供应商适配、API 预设分离、规则管理、模型列表、搜索、消息保留和复核处理改进。本版按原项目的存储和宿主接口选择性采用。原作者 Veridis · [原项目](https://github.com/The-Veridis-Lion/Veridis-Rewrite) · [Discord](https://discord.com/channels/1134557553011998840/1488671923776000020)。
 
 ## 3.6.3
 

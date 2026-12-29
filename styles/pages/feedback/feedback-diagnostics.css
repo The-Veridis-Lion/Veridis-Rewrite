@@ -1,5 +1,5 @@
 /* css-frame-guard: allow .blai-feedback-log-output */
-/* 反馈页：本地诊断与预览。 */
+/* 日志页：本地诊断与日志。 */
 
 /* 三个内容视图的标题行吸顶：滚动日志时标题与右侧按钮一直可见。
    用负外边距抵消正文卡的内边距，让标题条的底色铺满整条宽度，
@@ -30,7 +30,7 @@
     margin: 0;
 }
 
-/* 四个标签页的内容标题原来继承酒馆 h2 的 20.25px，比全局顶栏还大；与工具/AI 页模块标题统一为 15px */
+/* 三个标签页的内容标题原来继承酒馆 h2 的 20.25px，比全局顶栏还大；与工具/AI 页模块标题统一为 15px */
 #blai-feedback-workspace :is(.blai-feedback-local-heading h2, .blai-feedback-diagnostics-intro h2) {
     margin: 0;
     color: var(--text-main);
@@ -236,17 +236,6 @@
     font-size: var(--blai-fs-body);
 }
 
-@media (max-width: 820px) {
-    #blai-feedback-workspace .blai-feedback-form {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--blai-space-16);
-    }
-
-    #blai-feedback-workspace .blai-feedback-preview {
-        grid-column: 1;
-    }
-}
-
 @media (max-width: 600px) {
     /* 页内顶栏上留白统一由 layouts/01-responsive.css 的 --blai-head-row-gap
        表达，这里只保留左右内边距；safe-area 已由全局头顶 padding 承担。 */
@@ -270,8 +259,7 @@
         min-height: var(--blai-size-28);
     }
 
-    /* 手机端 390px 放不下四个 15px 标签，字号降一档到 13px，同时把按钮左右
-       padding 从 18px 收到 11px（四项共省 56px），保证整行不横向滚动。 */
+    /* 手机端使用正文字号和较窄留白，三个标签保持一行。 */
     #blai-feedback-workspace .blai-feedback-workspace-nav button {
         font-size: var(--blai-fs-body);
         padding: 0 var(--blai-space-11);
@@ -356,14 +344,5 @@
 
     #blai-feedback-workspace .blai-feedback-diagnostic-record dl {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    #blai-feedback-workspace .blai-feedback-form-pair {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--blai-space-12);
-    }
-
-    #blai-feedback-workspace .blai-feedback-control textarea {
-        min-height: var(--blai-size-160);
     }
 }
