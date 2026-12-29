@@ -8,7 +8,8 @@ import { aiRewritePromptProtocolVersion, applyGemini31TemperatureMigration, defa
 import { markRulesDataDirty } from '../rules/state.js';
 import { logger } from '../log.js';
 import { cleanupInvalidPresetBindings } from '../presets/bindings.js';
-import { buildPresetEntry, getActivePresetAiSettings, getPresetAiRewriteSettings, getPresetRules } from '../presets/model.js';
+import { buildPresetEntry, getActivePresetAiSettings, getPresetAiPromptSettings, getPresetAiRewriteSettings, getPresetRules, normalizeStoredPresetAiRewriteSettings } from '../presets/model.js';
+import { normalizeApiProfile } from '../aiRewrite/apiProfiles.js';
 import { normalizeRuleActivationSafety } from '../rules/model.js';
 import { mergeScopeTagsWithBuiltins, normalizeScopeTagBuiltinDismissedList, normalizeCollapsedGroupList, normalizeScopeTagGroupList, normalizeScopeTagMode } from '../scope/model.js';
 import { normalizeZhVariantSettings, restoreZhDictionaryPackageFromCache } from '../zh/dictionary.js';
@@ -26,32 +27,11 @@ export function createDefaultSettings() {
     return clonePlain(defaultSettings);
 }
 
-function normalizeAiApiPresetEntry(value) {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    return {
-        baseUrl: String(value.baseUrl || '').trim(),
-        apiKey: String(value.apiKey || ''),
-        model: String(value.model || '').trim(),
-        xmlScopeTag: String(value.xmlScopeTag || '').trim(),
-        additionalParameters: String(value?.additionalParameters ?? value?.customIncludeBody ?? ''),
-        excludedParameters: String(value?.excludedParameters ?? value?.customExcludeBody ?? ''),
-        customIncludeHeaders: String(value?.customIncludeHeaders || ''),
-        streamingEnabled: value?.streamingEnabled === true,
-        modelOptions: Array.isArray(value.modelOptions)
-            ? [...new Set(value.modelOptions.map((model) => String(model || '').trim()).filter(Boolean))]
-            : [],
-        manualModels: Array.isArray(value.manualModels)
-            ? [...new Set(value.manualModels.map((model) => String(model || '').trim()).filter(Boolean))]
-            : [],
-        ...normalizeAiSamplingSettings(value),
-    };
-}
-
 function normalizeAiApiPresets(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     return Object.fromEntries(Object.entries(value).flatMap(([rawName, rawPreset]) => {
         const name = String(rawName || '').trim();
-        const preset = normalizeAiApiPresetEntry(rawPreset);
+        const preset = rawPreset && typeof rawPreset === 'object' && !Array.isArray(rawPreset) ? normalizeApiProfile(rawPreset) : null;
         return name && preset ? [[name, preset]] : [];
     }));
 }
@@ -296,11 +276,10 @@ function normalizePresetEntriesShape(settings) {
             }
             : currentAiRewrite;
         normalizeRulesListShape(rules);
-        settings.presets[name] = buildPresetEntry(
-            rules,
-            getPresetAiRewriteSettings({ ...presetEntry, aiRewrite: migratedAiRewrite })
-                || getActivePresetAiSettings(settings.aiRewrite)
-        );
+        const snapshot = settings.aiRewrite.independentApiPreset === true
+            ? normalizeStoredPresetAiRewriteSettings(migratedAiRewrite) || getPresetAiPromptSettings(presetEntry)
+            : getPresetAiRewriteSettings({ ...presetEntry, aiRewrite: migratedAiRewrite }) || getActivePresetAiSettings(settings.aiRewrite);
+        settings.presets[name] = buildPresetEntry(rules, snapshot);
     });
 }
 
@@ -322,6 +301,9 @@ export function migrateOldData() {
     if (settings) {
         ensureSettingsShape();
         normalizePresetEntriesShape(settings);
+        if (settings.aiRewrite.independentApiPreset === true && settings.activePreset && settings.presets[settings.activePreset]) {
+            Object.assign(settings.aiRewrite, getPresetAiPromptSettings(settings.presets[settings.activePreset]));
+        }
 
         if (settings.rules && settings.rules.length > 0) {
             normalizeRulesListShape(settings.rules);

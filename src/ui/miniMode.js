@@ -25,7 +25,7 @@ export function setMiniModeExpandHandler(handler) {
     expandRefreshHandler = typeof handler === 'function' ? handler : () => {};
 }
 
-// 只列真正的弹窗。反馈区是反馈页正文、菜单由 popover.js 管理、toast 不是弹窗；
+// 只列真正的弹窗。日志区是页内正文、菜单由 popover.js 管理、toast 不是弹窗；
 // 统一 .hide() 会把它们写成永久行内 display:none，展开后再也回不来。
 const MODAL_SELECTOR = [
     '#blai-binding-history-modal', '#blai-ai-generation-modal', '#blai-ai-additional-modal',

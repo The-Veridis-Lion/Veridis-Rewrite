@@ -1,0 +1,100 @@
+<svg text-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" width="1440" height="870" viewBox="0 0 1440 870">
+<title>只改命中的那几处 · 规则净化与 AI 局部改写</title>
+<rect x="0" y="0" width="1440" height="870" fill="#FBEBD7" rx="0"/>
+<path d="M84 51q3.5999999999999996 16.4 20 20q-16.4 3.5999999999999996 -20 20q-3.5999999999999996 -16.4 -20 -20q16.4 -3.5999999999999996 20 -20Z" fill="#DF6A26" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<text x="117" y="80.28" font-size="29" font-weight="600" font-family="Georgia, Times New Roman, serif" fill="#7D203D" text-anchor="start" data-right="430" data-left="55">Veridis Rewrite</text>
+<path d="M378 59V83" fill="none" stroke="#DF6A26" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<text x="407" y="78.70" font-size="22" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#7D203D" text-anchor="start" data-right="1386" data-left="54">规则净化</text>
+<text x="64" y="175.25" font-size="55" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#7D203D" text-anchor="start" data-right="1386" data-left="54">只改命中的那几处</text>
+<g transform="translate(951 131) rotate(-8) scale(1)">
+<path d="M0 0q27 -16 54 0t54 0t54 0" fill="none" stroke="#902F43" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 15q27 -16 54 0t54 0t54 0" fill="none" stroke="#902F43" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 30q27 -16 54 0t54 0t54 0" fill="none" stroke="#902F43" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1030 102) rotate(-18) scale(0.94)">
+<rect x="0" y="0" width="170" height="108" fill="#D17A63" rx="5"/>
+<rect x="-4" y="-5" width="170" height="108" fill="#FFF9E8" rx="5"/>
+<path d="M-4 1V98Q-4 103 1 103H161Q166 103 166 98V0Q166 -5 161 -5H1Q-4 -5 -4 1M-3 100L60 46M165 100L103 46" fill="none" stroke="#902F43" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M-3 -2L73 59Q81 65 89 59L165 -2" fill="#FFE5C4" stroke="#902F43" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="81" cy="58" r="18" fill="#902F43" stroke="none" stroke-width="0"/>
+<path d="M81 46q2.16 9.84 12 12q-9.84 2.16 -12 12q-2.16 -9.84 -12 -12q9.84 -2.16 12 -12Z" fill="#FFDA8B" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1232 39) rotate(11) scale(0.96)">
+<rect x="5" y="5" width="120" height="133" fill="#D9A487" rx="3"/>
+<rect x="0" y="0" width="120" height="133" fill="#FFFAEB" rx="0"/>
+<rect x="9" y="9" width="102" height="115" fill="#7D203D" rx="0"/>
+<rect x="15" y="15" width="90" height="103" fill="#ED9662" rx="0"/>
+<circle cx="61" cy="61" r="24" fill="#FFF2B8" stroke="none" stroke-width="0"/>
+<path d="M15 83L49 59L71 81L86 66L105 82V118H15Z" fill="#B44344" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M15 103Q37 77 66 89L105 71V118H15Z" fill="#7D203D" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M64 87Q97 99 44 118H70Q110 94 64 87" fill="#FFE1B0" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M34 26q1.7999999999999998 8.2 10 10q-8.2 1.7999999999999998 -10 10q-1.7999999999999998 -8.2 -10 -10q8.2 -1.7999999999999998 10 -10Z" fill="#FFF9EF" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M89 46q0.8999999999999999 4.1 5 5q-4.1 0.8999999999999999 -5 5q-0.8999999999999999 -4.1 -5 -5q4.1 -0.8999999999999999 5 -5Z" fill="#FFF9EF" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="0" cy="10" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="10" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="26" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="26" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="42" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="42" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="58" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="58" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="74" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="74" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="90" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="90" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="106" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="106" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="0" cy="122" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="120" cy="122" r="3.6" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+</g>
+<path d="M1006 61q2.34 10.66 13 13q-10.66 2.34 -13 13q-2.34 -10.66 -13 -13q10.66 -2.34 13 -13Z" fill="#DF6A26" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1359 152q2.16 9.84 12 12q-9.84 2.16 -12 12q-2.16 -9.84 -12 -12q9.84 -2.16 12 -12Z" fill="#DF6A26" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="64" y="241" width="1312" height="420" fill="#EED5BD" rx="22"/>
+<rect x="64" y="234" width="1312" height="420" fill="#FFF9EF" rx="22"/>
+<path d="M720 244V645" fill="none" stroke="#DCC4AE" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 9"/>
+<circle cx="720" cy="234" r="12" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<circle cx="720" cy="655" r="12" fill="#FBEBD7" stroke="none" stroke-width="0"/>
+<text x="110" y="297.85" font-size="31" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#7D203D" text-anchor="start" data-right="1386" data-left="54">原文</text>
+<text x="668" y="294.70" font-size="22" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#885951" text-anchor="end" data-right="1386" data-left="54">命中 2 处</text>
+<text x="770" y="297.85" font-size="31" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#176756" text-anchor="start" data-right="1386" data-left="54">改写后</text>
+<text x="1327" y="294.70" font-size="22" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#496F63" text-anchor="end" data-right="1386" data-left="54">其余文字保持原样</text>
+<path d="M110 327H668M770 327H1327" fill="none" stroke="#E6D7C5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="720" cy="482" r="28" fill="#7D203D" stroke="none" stroke-width="0"/>
+<path d="M708 482H732M722 472L732 482L722 492" fill="none" stroke="#FFF9EF" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="110" y="379.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">小满把信封翻到正面。「寄给谁呀？」</text>
+<text x="770" y="379.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="1336" data-left="768">小满把信封翻到正面。「寄给谁呀？」</text>
+<text x="110" y="428.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">「你姥爷。字写大点，他没戴眼镜。」</text>
+<text x="770" y="428.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="1336" data-left="768">「你姥爷。字写大点，他没戴眼镜。」</text>
+<text x="110" y="477.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">她</text>
+<rect x="139" y="446.6" width="92" height="42.599999999999994" fill="#FFD5C4" rx="5"/>
+<text x="140" y="477.50" font-size="30" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#8C2830" text-anchor="start" data-right="675" data-left="138">紧紧地</text>
+<path d="M140 468h90" fill="none" stroke="#AD3E43" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" />
+<text x="230" y="477.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="228">握着铅笔，一笔一画写完了。</text>
+<text x="770" y="477.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="1336" data-left="768">她握着铅笔，一笔一画写完了。</text>
+<text x="110" y="526.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">「姥姥，地址呢？」</text>
+<text x="770" y="526.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="1336" data-left="768">「姥姥，地址呢？」</text>
+<text x="110" y="575.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">姥姥愣住了</text>
+<rect x="259" y="544.6" width="272" height="42.599999999999994" fill="#FFD5C4" rx="5"/>
+<text x="260" y="575.50" font-size="30" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#8C2830" text-anchor="start" data-right="675" data-left="258">，像被人按了暂停键</text>
+<text x="530" y="575.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="528">。</text>
+<rect x="769" y="544.6" width="452" height="42.599999999999994" fill="#CDE9D9" rx="5"/>
+<text x="770" y="575.50" font-size="30" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#176756" text-anchor="start" data-right="1336" data-left="768">姥姥把邮票的四个角又按了一遍。</text>
+<text x="110" y="624.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="675" data-left="108">「先空着。等我梦见他，问问看。」</text>
+<text x="770" y="624.50" font-size="30" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#38262C" text-anchor="start" data-right="1336" data-left="768">「先空着。等我梦见他，问问看。」</text>
+<circle cx="100" cy="726" r="35" fill="#F8D1BC" stroke="none" stroke-width="0"/>
+<g transform="translate(100 727) rotate(0) scale(1)">
+<path d="M-5 13L-17 1Q-19 -1 -16 -4L0 -20Q2 -22 5 -19L18 -6Q20 -4 17 -1L3 13ZM-9 -11L8 6M0 13H20" fill="none" stroke="#7D203D" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="155" y="723.10" font-size="26" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#7D203D" text-anchor="start" data-right="1386" data-left="54">形副词系</text>
+<text x="284" y="722.05" font-size="23" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#88453B" text-anchor="start" data-right="1386" data-left="54">程序删除</text>
+<text x="155" y="762.05" font-size="23" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#655049" text-anchor="start" data-right="1386" data-left="54">去掉「紧紧地」，保留握笔的动作。</text>
+<circle cx="760" cy="726" r="35" fill="#D1E4CF" stroke="none" stroke-width="0"/>
+<g transform="translate(760 726) rotate(0) scale(1)">
+<path d="M-16 17L7 -6M-9 10Q-10 -15 20 -19L16 -4L7 0L13 2Q10 12 -9 10" fill="none" stroke="#176756" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="815" y="723.10" font-size="26" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#176756" text-anchor="start" data-right="1386" data-left="54">修剪比喻类</text>
+<text x="971" y="722.05" font-size="23" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#326B58" text-anchor="start" data-right="1386" data-left="54">AI 局部改写</text>
+<text x="815" y="762.05" font-size="23" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#655049" text-anchor="start" data-right="1386" data-left="54">把「按了暂停键」换成姥姥手上的小动作。</text>
+<text x="66" y="821.35" font-size="21" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#885C50" text-anchor="start" data-right="1386" data-left="54">《没写地址的信》    ·    规则命中实测，AI 改写为示例</text>
+<text x="1372" y="821.35" font-size="21" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#885C50" text-anchor="end" data-right="1386" data-left="54">01   /   03</text>
+</svg>

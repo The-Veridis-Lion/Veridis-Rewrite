@@ -15,7 +15,7 @@
                                                         <span>规则在列表中的上下顺序就是执行顺序。</span>
                                                     </span>
                                                 </div>
-                                                <p>连接到兼容的模型后端。</p>
+                                                <p>选供应商新建连接，选 API 预设切换连接。开启独立模式后，提示词跟随规则预设，生成参数跟随 API 预设，深度清理也使用当前连接的参数。</p>
                                             </div>
                                             <div class="blai-ai-rewrite-switches" role="group" aria-label="AI 改写开关">
                                                 <label class="blai-ai-switch">
@@ -55,8 +55,17 @@
                                                     </span>
                                                 </span>
                                             </label>
+                                            <label class="blai-ai-switch">
+                                                <input type="checkbox" id="blai-ai-independent">
+                                                <span>独立 API 预设</span>
+                                                <span class="blai-ai-switch-track" aria-hidden="true"></span>
+                                            </label>
                                             <label class="blai-ai-control">
-                                                <span class="blai-ai-control-label">Base URL</span>
+                                                <span class="blai-ai-control-label">供应商</span>
+                                                <select id="blai-ai-provider" class="blai-select-box" aria-label="供应商"></select>
+                                            </label>
+                                            <label class="blai-ai-control">
+                                                <span class="blai-ai-control-label" id="blai-ai-site-label">Base URL</span>
                                                 <input type="text" id="blai-ai-base-url" class="blai-input" placeholder="https://api.openai.com/v1">
                                             </label>
                                             <label class="blai-ai-control blai-api-key-field">
@@ -68,6 +77,14 @@
                                                         <button type="button" id="blai-ai-api-key-clear" class="blai-ai-embedded-button blai-ai-connection-icon" title="清空 API Key" aria-label="清空 API Key"><i class="blai-ico blai-ico-eraser" aria-hidden="true"></i></button>
                                                     </span>
                                                 </span>
+                                            </label>
+                                            <label class="blai-ai-control" id="blai-ai-thinking-field" hidden>
+                                                <span class="blai-ai-control-label">深度思考</span>
+                                                <select id="blai-ai-provider-thinking" class="blai-select-box" aria-label="深度思考">
+                                                    <option value="default">跟随模型默认</option>
+                                                    <option value="enabled">开启</option>
+                                                    <option value="disabled">关闭</option>
+                                                </select>
                                             </label>
                                             <label class="blai-ai-control blai-ai-model-field">
                                                 <span class="blai-ai-control-heading">
@@ -145,7 +162,7 @@
                                                     <h2 id="blai-ai-prompt-title">全局提示词</h2>
                                                     <button id="blai-ai-prompt-guide" type="button" class="blai-info-trigger" title="查看输出格式与可用宏" aria-label="查看输出格式与可用宏" aria-haspopup="dialog"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>
                                                 </div>
-                                                <p>对所有规则生效，与规则提示词合并。</p>
+                                                <p id="blai-ai-prompt-help">对所有规则生效，与规则提示词合并。</p>
                                             </div>
                                             <div class="blai-ai-prompt-header-actions">
                                                 <button id="blai-ai-prompt-expand" type="button" class="blai-ai-icon-button" title="展开编辑全局提示词" aria-label="展开编辑全局提示词"><i class="blai-ico blai-ico-maximize" aria-hidden="true"></i></button>

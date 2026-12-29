@@ -60,9 +60,9 @@
 | `pages/clean/clean-mobile-tabs.css` | 手机端净化页两标签 |
 | `pages/tools/00-tools.css` | 工具页布局、预设绑定解析与绑定记录 |
 | `pages/tools/01-tools.css` | 工具页附加功能与按钮 |
-| `pages/feedback/feedback-workspace.css` | 反馈页工作区、视图标签、提交表单 |
-| `pages/feedback/feedback-form.css` | 反馈页表单控件：勾选框、按钮、状态与提示 |
-| `pages/feedback/feedback-diagnostics.css` | 反馈页本地诊断与预览、手机窄屏顶栏 |
+| `pages/feedback/feedback-workspace.css` | 日志页工作区与视图标签 |
+| `pages/feedback/feedback-form.css` | 本地记录与操作按钮，沿用原文件名 |
+| `pages/feedback/feedback-diagnostics.css` | 清理诊断与预览、手机窄屏顶栏 |
 | `pages/ai/00-ai.css` | AI 页连接配置、字段、提示词与参数区 |
 | `pages/ai/01-ai.css` | AI 页标题行、设置行、生成 / 附加参数入口 |
 | `pages/ai/02-prompt-guide.css` | 提示词格式说明弹窗 |

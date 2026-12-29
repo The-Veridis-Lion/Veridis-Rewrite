@@ -10,6 +10,7 @@ import { compileProcessors } from '../rules/engine.js';
 import { getZhVariantCompatOptions, isZhDictionaryReady } from '../zh/dictionary.js';
 import { recordAiRewriteDebug } from './debug.js';
 import { buildAdditionalApiParams } from './additionalParameters.js';
+import { providerFields, providerIssue } from './providers.js';
 import { getAiRewriteTransport, getTavernHelperGenerationApi } from './generation.js';
 
 // 负责设置读取/快照、配置与消息 id 校验、任务身份、
@@ -66,6 +67,7 @@ export function snapshotAiRewriteTaskSettings(settings, aiSettings) {
         settings: frozenSettings,
         programProcessors,
         aiSettings: {
+            ...providerFields(aiSettings),
             xmlScopeTag: String(aiSettings?.xmlScopeTag || '').trim(),
             enabled: aiSettings?.enabled,
             baseUrl: aiSettings?.baseUrl,
@@ -182,9 +184,11 @@ export function getAiConfigIssue(aiSettings) {
         };
     }
 
+    const issue = providerIssue(aiSettings);
+    if (issue) return { code: 'invalid-request-options', reason: issue };
     try { buildAdditionalApiParams(aiSettings); }
     catch (error) { return { code: 'invalid-request-options', reason: error.message }; }
-    if (getAiRewriteTransport() === 'tavern-helper-custom-api' && !getTavernHelperGenerationApi()) {
+    if (getAiRewriteTransport(aiSettings) === 'tavern-helper-custom-api' && !getTavernHelperGenerationApi()) {
         return {
             code: 'tavern-helper-unavailable',
             reason: 'TavernHelper.generateRaw 不可用',

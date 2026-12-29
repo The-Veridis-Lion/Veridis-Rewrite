@@ -33,8 +33,8 @@
        纯标题入口、下拉触发器、开关、分段滑块、标签导航这类靠自身状态表达的控件不铺底。 */
     :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal, #blai-tour-layer,
         .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace,
-        .blai-feedback-area-options, .blai-ai-toast, .blai-loading-overlay)
-        :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not([data-feedback-mobile-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
+        .blai-ai-toast, .blai-loading-overlay)
+        :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
         --blai-pulse-from: var(--blai-state-active-bg);
         --blai-pulse-to: transparent;
         --blai-active-bg: var(--blai-pulse-color);
@@ -44,7 +44,7 @@
     }
 
     /* 下列控件有常态底色或持续态，脉冲终点要回到自身底色，避免中途闪一下透明。 */
-    #blai-purifier-popup :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not([data-feedback-view]):not([data-feedback-mobile-view]):not(:disabled):active,
+    #blai-purifier-popup :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not([data-feedback-view]):not(:disabled):active,
     .blai-modal-shell :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(:disabled):active,
     #blai-diff-modal :is([aria-pressed="true"], .is-active, [aria-selected="true"]):not([class*="switch"]):not(:disabled):active {
         --blai-pulse-from: var(--blai-state-selected-active-bg);
@@ -52,7 +52,7 @@
     }
 
     :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal)
-        :is(.blai-primary-btn, .blai-tools-primary-button, .blai-feedback-primary):not(.blai-danger-btn):not(:disabled):active {
+        :is(.blai-primary-btn, .blai-tools-primary-button):not(.blai-danger-btn):not(:disabled):active {
         --blai-pulse-from: var(--blai-state-primary-active-bg);
         --blai-pulse-to: var(--accent-color);
     }
@@ -94,8 +94,8 @@
     @media (prefers-reduced-motion: reduce) {
         :is(#blai-purifier-popup, .blai-modal-shell, #blai-diff-modal, #blai-tour-layer,
             .blai-portal-menu, .blai-native-select-menu, #blai-feedback-workspace,
-            .blai-feedback-area-options, .blai-ai-toast, .blai-loading-overlay)
-            :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not([data-feedback-mobile-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
+            .blai-ai-toast, .blai-loading-overlay)
+            :is(button, [role="button"], [role="menuitem"], [role="option"], .blai-proxy-field):not(:disabled):not([class*="switch"]):not(.blai-subrule-rewrite-option):not(.nav-item):not(.rail-btn):not([data-feedback-view]):not(.blai-ai-compound-control .blai-ai-icon-button):not(.blai-ai-key-control .blai-ai-embedded-button):not(.blai-native-select-trigger):not(.blai-home-preset-select):not(.blai-tools-header-action):not(.blai-ai-additional-open):not(.blai-ai-generation-open):not(.blai-clean-group-disclosure):not(.blai-clean-tag-copy):active {
             animation: none;
             --blai-pulse-color: var(--blai-pulse-from, var(--blai-state-active-bg));
             --blai-active-bg: var(--blai-pulse-from, var(--blai-state-active-bg));

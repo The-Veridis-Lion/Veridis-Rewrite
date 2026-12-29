@@ -24,25 +24,13 @@ import { createDefaultSettings, ensureSettingsShape, maybeCopyLegacySettings, ma
 import { syncComposerButtonScript } from './src/aiRewrite/composerButton.js';
 import { readExtensionManifest } from './src/host/extensionManifest.js';
 import { resolveExtensionIdentity } from './src/host/extensionIdentity.js';
-import { collectInstalledEnabledExtensions, getEnabledExtensionExternalIds } from './src/feedback/payload.js';
 import { autoCheckForUpdates, bindUpdateStatusEvents, initializeUpdateStatus } from './src/update/status.js';
 
 const { extension_settings, getContext: getSillyTavernContext } = extensionsModule;
 const { externalId: veridisExternalId, folderName: veridisExtensionFolderName, templateDirectory } = resolveExtensionIdentity(import.meta.url);
 let isBooted = false;
-let veridisCommit = '';
 
-function getCoarsePlatform() {
-    const platform = String(globalThis.navigator?.userAgentData?.platform || globalThis.navigator?.platform || '').toLowerCase();
-    if (platform.includes('win')) return 'Windows';
-    if (platform.includes('android')) return 'Android';
-    if (platform.includes('iphone') || platform.includes('ipad') || platform.includes('ios')) return 'iOS';
-    if (platform.includes('mac')) return 'macOS';
-    if (platform.includes('linux')) return 'Linux';
-    return 'Unknown';
-}
-
-async function captureVeridisCommit() {
+async function readInstalledVersionInfo() {
     const context = getSillyTavernContext();
     const getRequestHeaders = context?.getRequestHeaders;
     if (typeof getRequestHeaders !== 'function') return null;
@@ -60,13 +48,8 @@ async function captureVeridisCommit() {
             signal: controller.signal,
         });
         if (!response.ok) return null;
-
-        const versionInfo = await response.json();
-        const currentCommitHash = String(versionInfo?.currentCommitHash || '').trim();
-        if (currentCommitHash.length >= 7) veridisCommit = currentCommitHash.slice(0, 7);
-        return versionInfo;
+        return await response.json();
     } catch {
-        // 反馈上报在提交不可用时不会影响正在运行的扩展。
         return null;
     } finally {
         clearTimeout(timeout);
@@ -128,40 +111,6 @@ initAppContext({
     veridisExternalId,
     veridisExtensionFolderName,
     readExtensionManifest: readHostExtensionManifest,
-    getVeridisCommit: () => veridisCommit,
-    getSillyTavernVersion: () => scriptModule.CLIENT_VERSION,
-    getAiRewriteDiagnosticConfig: () => {
-        const aiRewrite = extension_settings[extensionName].aiRewrite;
-        return {
-            baseUrl: aiRewrite.baseUrl,
-            model: aiRewrite.model,
-            temperature: aiRewrite.temperature,
-            topP: aiRewrite.topP,
-            topK: aiRewrite.topK,
-            frequencyPenalty: aiRewrite.frequencyPenalty,
-            presencePenalty: aiRewrite.presencePenalty,
-            repetitionPenalty: aiRewrite.repetitionPenalty,
-            maxTokens: aiRewrite.maxTokens,
-            timeoutMs: aiRewrite.timeoutMs,
-            maxRetries: aiRewrite.maxRetries,
-            maxItemsPerRequest: aiRewrite.maxItemsPerRequest,
-            maxContextChars: aiRewrite.maxContextChars,
-        };
-    },
-    getCoarsePlatform,
-    getInstalledEnabledExtensions: async () => {
-        const externalIds = getEnabledExtensionExternalIds({
-            extensionNames: extensionsModule.extensionNames,
-            extensionTypes: extensionsModule.extensionTypes,
-            disabledExtensions: extension_settings.disabledExtensions,
-            veridisExternalId,
-        });
-        const manifestsByExternalId = Object.fromEntries(await Promise.all(externalIds.map(async (externalId) => [
-            externalId,
-            await readHostExtensionManifest(externalId),
-        ])));
-        return collectInstalledEnabledExtensions({ externalIds, manifestsByExternalId });
-    },
 });
 
 // 规则/AI 改动落盘即写回当前预设快照，切换/关闭预设不再弹「未保存」确认。
@@ -199,11 +148,10 @@ jQuery(() => {
         applyCharacterPresetBinding(true);
         performGlobalChatMaintenance();
         logger.info('[词汇映射] 启动初始化完成');
-        // 版本检查与反馈共用酒馆返回的安装信息。
         // 初始化完成后立刻做一次自动检查：酒馆启动即检查，不依赖打开工具页或刷新网页。
         // 工具页入口仍保留调用，但 autoCheckForUpdates 按会话去重，不会重复请求。
         void initializeUpdateStatus({
-            readVersionInfo: captureVeridisCommit,
+            readVersionInfo: readInstalledVersionInfo,
             isGlobal: extensionsModule.extensionTypes[veridisExternalId] === 'global',
         }).then(() => autoCheckForUpdates());
     };

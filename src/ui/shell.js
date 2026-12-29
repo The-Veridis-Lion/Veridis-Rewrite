@@ -47,7 +47,7 @@ const responsivePageMetadata = {
     },
     ai: {
         title: 'AI',
-        description: '配置 AI 改写、连接参数和全局提示词。',
+        description: '配置 AI 改写、供应商、连接参数和提示词。',
     },
     clean: {
         title: '净化',
@@ -63,7 +63,7 @@ const responsivePageMetadata = {
     },
     feedback: {
         title: '日志',
-        description: '查看运行日志、模型返回和清理诊断，并提交匿名反馈。',
+        description: '在本地查看、复制或导出运行日志、模型返回和清理诊断。',
     },
 };
 
@@ -120,7 +120,7 @@ export function showResponsivePage(pageId = 'overview', options = {}) {
     $popup[0].scrollLeft = 0;
 
     // 当前页写到外壳属性上：样式据此把「全局顶栏 + 页内顶栏」合成一层
-    // （首页与反馈页的两条分隔线中间夹着页内顶栏，视觉上是双层顶栏）。
+    // （首页与日志页的两条分隔线中间夹着页内顶栏，视觉上是双层顶栏）。
     $popup.attr('data-active-page', normalizedPage);
     $popup.find('[data-title], #blai-responsive-title').text(title);
     $popup.find('#blai-responsive-description').text(description);

@@ -166,7 +166,7 @@ export async function runAiRewriteForMessage(payload, options = {}) {
         rawAiMatchCount: readyTask.rawAiMatchCount,
         matchedAiRuleCount: readyTask.matchedAiRuleCount,
         model: aiSettings.model,
-        transport: getAiRewriteTransport(),
+        transport: getAiRewriteTransport(aiSettings),
         maxRetries: getAiRetryCount(aiSettings),
         isStreaming: streamingRuntimeState.isStreamingGeneration === true,
         waitForFinalCleanse,

@@ -40,7 +40,7 @@
 
 五个 page id：`overview`、`ai`、`clean`、`tools`、`feedback`。宽屏 `.rail`、窄屏 `.bottom-nav`，**两处都要有 `[data-page-target]` 按钮**；容器 `.page-panel[data-page="<id>"]`，只有 `.active` 显示。
 
-`showResponsivePage()` 同时写 `#blai-purifier-popup[data-active-page]`，供样式做整页差异：首页与反馈页的页内顶栏自带下边框，不处理会与全局顶栏夹成「双层顶栏」，故这两页去掉全局顶栏下边框（`styles/layouts/01-responsive.css`）；新增带页内顶栏的页面一并登记。
+`showResponsivePage()` 同时写 `#blai-purifier-popup[data-active-page]`，供样式做整页差异：首页与日志页的页内顶栏自带下边框，不处理会与全局顶栏夹成「双层顶栏」，故这两页去掉全局顶栏下边框（`styles/layouts/01-responsive.css`）；新增带页内顶栏的页面一并登记。
 
 新增一页的完整落点见 [change-map.md](change-map.md)。
 
@@ -57,7 +57,7 @@ const name = await showPromptModal('分组名', '', { placeholder: '分组名' }
 
 **切页与弹窗即时切换，不做转场**：`showResponsivePage` 在点击当帧把 `.active` 唯一地切到目标页，导览与业务代码读到的永远是目标页。快速连点由 `src/ui/shell.js` 的 `pendingPageSwap` 作废旧任务，最终只留最后一次目标。`src/ui/motion.js` 保留 `fadeOutThen` / `renderWithFlip` / `getFadeDuration` 等导出名供调用方共用，但内部一律直接落到终态：退场回调立即执行、重渲染直接写 HTML、时长返回 0，`styles/components/04-motion.css` 不再定义任何转场动画。原因见 [`docs/design/05-interaction.md`](../design/05-interaction.md)：整页 crossfade 会闪、横向 push/pop 与本插件的 dismiss 形态不符，手机端还会掉帧。
 
-**挂载位置**：所有大弹窗都必须是 `#blai-purifier-popup` 之后的 body 直属兄弟。模板按顶层节点拆成 `templates/purifier-shell.html`（外壳 + 反馈页）、`purifier-page-overview/ai/clean/tools.html`（四个页面面板）、`purifier-modals.html`、`purifier-diff.html`、`purifier-forms.html`，由 `src/ui/shell.js` 并发渲染后先注入脱离文档的外壳，再按「外壳 → 其余片段」顺序一次性 append 到 body。`#blai-purifier-popup` 带 `backdrop-filter`，会生成层叠上下文，内部 `position:fixed` 相对它定位，遮罩铺不满视口、弹窗还可能被主界面挡住。新增弹窗时同步补 `src/ui/shell.js` 的初始化清理清单，否则重复加载残留旧节点；新增模板片段时同步补 `templateIds` 数组，宿主渲染失败会返回 `undefined`，拼装处必须显式报错而不是静默缺块。
+**挂载位置**：所有大弹窗都必须是 `#blai-purifier-popup` 之后的 body 直属兄弟。模板按顶层节点拆成 `templates/purifier-shell.html`（外壳 + 日志页）、`purifier-page-overview/ai/clean/tools.html`（四个页面面板）、`purifier-modals.html`、`purifier-diff.html`、`purifier-forms.html`，由 `src/ui/shell.js` 并发渲染后先注入脱离文档的外壳，再按「外壳 → 其余片段」顺序一次性 append 到 body。`#blai-purifier-popup` 带 `backdrop-filter`，会生成层叠上下文，内部 `position:fixed` 相对它定位，遮罩铺不满视口、弹窗还可能被主界面挡住。新增弹窗时同步补 `src/ui/shell.js` 的初始化清理清单，否则重复加载残留旧节点；新增模板片段时同步补 `templateIds` 数组，宿主渲染失败会返回 `undefined`，拼装处必须显式报错而不是静默缺块。
 
 **层级阶梯**：所有 z-index 只在 `tokens/03-scale.css` 的 `--blai-z-*` 里定义，页面文件一律 `var(...)`，不写裸数字。从低到高：`--blai-z-inner`（组件内部高亮）/ `--blai-z-page`（页面浮层）/ `--blai-z-tour`（导览）/ `--blai-z-panel`（主面板）/ `--blai-z-loading`（加载遮罩）/ `--blai-z-shell`（大弹窗基底）/ `--blai-z-modal`（弹窗内再弹出的对话框，如备注、删除、重命名、风险确认）/ `--blai-z-modal-raised`（最终层）/ `--blai-z-menu`（下拉/省略号菜单）/ `--blai-z-toast`（toast，最高）。新增浮层先在这张表里选一档，不要另造数字。
 

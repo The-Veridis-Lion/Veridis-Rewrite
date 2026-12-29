@@ -358,8 +358,7 @@
 #blai-scope-tag-editor-modal select,
 #blai-rule-transfer-modal select,
 #blai-diff-modal select,
-#blai-preset-import-choice-modal select,
-#blai-feedback-workspace select {
+#blai-preset-import-choice-modal select {
     color-scheme: light;
 }
 
@@ -368,8 +367,7 @@
 #blai-scope-tag-editor-modal select option,
 #blai-rule-transfer-modal select option,
 #blai-diff-modal select option,
-#blai-preset-import-choice-modal select option,
-#blai-feedback-workspace select option {
+#blai-preset-import-choice-modal select option {
     background-color: var(--blai-dropdown-bg) !important;
     color: var(--blai-dropdown-ink) !important;
     font-size: var(--blai-fs-body);
@@ -382,8 +380,7 @@
 #blai-scope-tag-editor-modal select option:checked,
 #blai-rule-transfer-modal select option:checked,
 #blai-diff-modal select option:checked,
-#blai-preset-import-choice-modal select option:checked,
-#blai-feedback-workspace select option:checked {
+#blai-preset-import-choice-modal select option:checked {
     background-color: var(--blai-state-selected-bg) !important;
     color: var(--blai-state-selected-ink) !important;
 }
@@ -393,8 +390,7 @@
 #blai-scope-tag-editor-modal select option:disabled,
 #blai-rule-transfer-modal select option:disabled,
 #blai-diff-modal select option:disabled,
-#blai-preset-import-choice-modal select option:disabled,
-#blai-feedback-workspace select option:disabled {
+#blai-preset-import-choice-modal select option:disabled {
     color: var(--text-secondary) !important;
 }
 

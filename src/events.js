@@ -1,4 +1,4 @@
-// 负责顶层 Veridis 外壳/通用 UI 事件绑定，直接组合各功能绑定器，并保留跨功能的外壳开关/操作；规则、作用域、预设、深度净化、反馈、差异、AI 设置、主题、中文字典与宿主生命周期各自负责其功能业务实现。
+// 负责顶层 Veridis 外壳/通用 UI 事件绑定，直接组合各功能绑定器，并保留跨功能的外壳开关/操作；规则、作用域、预设、深度净化、日志、差异、AI 设置、主题、中文字典与宿主生命周期各自负责其功能业务实现。
 import { extensionName } from './settings/defaults.js';
 import { getAppContext } from './host/appContext.js';
 import { clearPendingShujukuRewrite } from './storage/realtime.js';

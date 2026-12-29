@@ -6,6 +6,13 @@ export function deepClone(value) {
     return JSON.parse(JSON.stringify(value));
 }
 
+function normalizePresetAiPrompt(value) {
+    return {
+        promptTemplate: migrateKnownAiRewritePrompt(value?.promptTemplate) || defaultAiRewriteSettings.promptTemplate,
+        promptProtocolVersion: aiRewritePromptProtocolVersion,
+    };
+}
+
 export function normalizePresetAiRewriteSettings(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     return {
@@ -14,9 +21,16 @@ export function normalizePresetAiRewriteSettings(value) {
         maxRetries: normalizeAiNumericSetting('maxRetries', value.maxRetries),
         maxItemsPerRequest: normalizeAiNumericSetting('maxItemsPerRequest', value.maxItemsPerRequest),
         maxContextChars: normalizeAiNumericSetting('maxContextChars', value.maxContextChars),
-        promptTemplate: migrateKnownAiRewritePrompt(value.promptTemplate) || defaultAiRewriteSettings.promptTemplate,
-        promptProtocolVersion: aiRewritePromptProtocolVersion,
+        ...normalizePresetAiPrompt(value),
     };
+}
+
+// 只存提示词的预设可用于独立模式；旧预设继续保留其生成快照。
+export function normalizeStoredPresetAiRewriteSettings(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const promptOnly = Object.hasOwn(value, 'promptTemplate')
+        && Object.keys(value).every(key => key === 'promptTemplate' || key === 'promptProtocolVersion');
+    return promptOnly ? normalizePresetAiPrompt(value) : normalizePresetAiRewriteSettings(value);
 }
 
 export function getActivePresetAiSettings(aiRewriteSettings = null) {
@@ -35,12 +49,29 @@ export function getPresetAiRewriteSettings(presetEntry) {
     return normalizePresetAiRewriteSettings(presetEntry.aiRewrite);
 }
 
+export function getPresetAiPromptSettings(presetEntry) {
+    return normalizePresetAiPrompt(presetEntry?.aiRewrite);
+}
+
 export function buildPresetEntry(rules = [], aiRewriteSettings = null) {
     const entry = {
         rules: deepClone(Array.isArray(rules) ? rules : []),
     };
-    const normalizedAiRewrite = normalizePresetAiRewriteSettings(aiRewriteSettings);
+    const normalizedAiRewrite = normalizeStoredPresetAiRewriteSettings(aiRewriteSettings);
     if (normalizedAiRewrite) entry.aiRewrite = normalizedAiRewrite;
+    return entry;
+}
+
+export function buildWorkspacePresetEntry(rules, aiRewrite, previousEntry = null) {
+    if (aiRewrite?.independentApiPreset !== true) {
+        return buildPresetEntry(rules, getActivePresetAiSettings(aiRewrite));
+    }
+    const entry = buildPresetEntry(rules);
+    const previousAi = previousEntry?.aiRewrite;
+    entry.aiRewrite = {
+        ...(previousAi && typeof previousAi === 'object' && !Array.isArray(previousAi) ? previousAi : {}),
+        ...normalizePresetAiPrompt(aiRewrite),
+    };
     return entry;
 }
 

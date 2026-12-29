@@ -1,7 +1,10 @@
 /**
  * 负责 AI 提供方/设置以及 AI 通信监控的 UI 绑定。
  */
-import { AI_SAMPLING_KEYS, defaultAiRewriteSettings, extensionName, normalizeAiSamplingSettings } from '../../settings/defaults.js';
+import { defaultAiRewriteSettings, extensionName } from '../../settings/defaults.js';
+import { applyApiProfile, currentApiProfile, hasPendingProfileChanges as isActiveAiApiPresetDirty, isProfileField, normalizeAiModelOptions, normalizeApiProfile, saveIndependentPrompt } from '../apiProfiles.js';
+import { fetchProviderModels } from '../isolatedRequest.js';
+import { initProviderControls, syncProviderControls } from './providers.js';
 import { getAppContext } from '../../host/appContext.js';
 import { markRulesDataDirty } from '../../rules/state.js';
 import { hasAdditionalParameters } from '../additionalParameters.js';
@@ -16,13 +19,6 @@ const AI_API_CHECK_MESSAGES = {
     missing: '需要先填写 API 地址和 API Key。',
 };
 const API_PRESET_NAME_REQUIRED = 'API 预设名称不能为空';
-// API 预设覆盖的字段清单：选中预设时这些字段只是未保存的表单草稿，
-// 写入设置对象可以回显，但不该落盘；点保存才写进预设快照。
-const AI_API_SNAPSHOT_FIELDS = Object.freeze([
-    'xmlScopeTag', 'additionalParameters', 'excludedParameters', 'customIncludeHeaders', 'streamingEnabled',
-    'baseUrl', 'apiKey', 'model', 'modelOptions', 'manualModels', ...AI_SAMPLING_KEYS,
-]);
-
 let aiApiCheckSequence = 0;
 
 export function createAiSettingsCore() {
@@ -104,11 +100,6 @@ export function createAiSettingsCore() {
         setAiApiCheckState('idle');
     };
 
-    const normalizeAiModelOptions = (options) => {
-        if (!Array.isArray(options)) return [];
-        return [...new Set(options.map((value) => String(value || '').trim()).filter(Boolean))];
-    };
-
     // 模型下拉框：自动拉取的模型与手动添加的模型分成两个 optgroup，便于分辨来源。
     const syncAiModelControl = (aiSettings) => {
         const $select = $('#blai-ai-model');
@@ -148,29 +139,6 @@ export function createAiSettingsCore() {
         $select.empty().append(fragment).val(selectedModel);
     };
 
-    const normalizeAiApiPresetSnapshot = (value = {}) => ({
-        baseUrl: String(value.baseUrl || '').trim(),
-        apiKey: String(value.apiKey || ''),
-        model: String(value.model || '').trim(),
-        xmlScopeTag: String(value.xmlScopeTag || '').trim(),
-        additionalParameters: String(value?.additionalParameters ?? value?.customIncludeBody ?? ''),
-        excludedParameters: String(value?.excludedParameters ?? value?.customExcludeBody ?? ''),
-        customIncludeHeaders: String(value?.customIncludeHeaders || ''),
-        streamingEnabled: value?.streamingEnabled === true,
-        modelOptions: normalizeAiModelOptions(value.modelOptions),
-        manualModels: normalizeAiModelOptions(value.manualModels),
-        ...normalizeAiSamplingSettings(value),
-    });
-
-    const getCurrentAiApiPresetSnapshot = (aiSettings = ensureAiRewriteSettings()) => normalizeAiApiPresetSnapshot(aiSettings);
-
-    const isActiveAiApiPresetDirty = (aiSettings) => {
-        const activeName = String(aiSettings.activeApiPreset || '');
-        const activePreset = activeName ? aiSettings.apiPresets?.[activeName] : null;
-        if (!activePreset) return false;
-        return JSON.stringify(normalizeAiApiPresetSnapshot(activePreset)) !== JSON.stringify(normalizeAiApiPresetSnapshot(aiSettings));
-    };
-
     const syncAiApiPresetSelect = (aiSettings) => {
         const $select = $('#blai-ai-api-preset');
         if (!$select.length) return;
@@ -205,11 +173,11 @@ export function createAiSettingsCore() {
         // 新建 = 空白预设，不是「把当前配置另存一份」。快照和工作区同时置空，
         // 否则新预设只是换名的副本，且脏判断会把旧表单当成它的改动。
         const snapshot = forceNew
-            ? normalizeAiApiPresetSnapshot({})
-            : getCurrentAiApiPresetSnapshot(aiSettings);
+            ? normalizeApiProfile({})
+            : currentApiProfile(aiSettings);
         aiSettings.apiPresets[name] = snapshot;
         aiSettings.activeApiPreset = name;
-        if (forceNew) Object.assign(aiSettings, snapshot);
+        if (forceNew) applyApiProfile(aiSettings, snapshot);
         saveSettingsDebounced();
         syncAiRewriteSettingsUI();
         if (forceNew) resetAiApiCheckState();
@@ -246,7 +214,8 @@ export function createAiSettingsCore() {
         const aiSettings = ensureAiRewriteSettings();
         const preset = aiSettings.apiPresets?.[name];
         if (!preset) return false;
-        Object.assign(aiSettings, normalizeAiApiPresetSnapshot(preset), { activeApiPreset: name });
+        applyApiProfile(aiSettings, preset);
+        aiSettings.activeApiPreset = name;
         saveSettingsDebounced();
         syncAiRewriteSettingsUI();
         resetAiApiCheckState();
@@ -267,22 +236,44 @@ export function createAiSettingsCore() {
             showToast(AI_API_CHECK_MESSAGES.missing, undefined, 'error');
             return false;
         }
+        const named = aiSettings.provider && aiSettings.provider !== 'custom';
+        if (aiSettings.provider === 'anthropic') {
+            showToast('请用“手动添加”填写 Claude 模型 ID。', undefined, 'info');
+            return false;
+        }
         const tavernHelper = getTavernHelperApi();
-        if (typeof tavernHelper?.getModelList !== 'function') {
+        if (!named && typeof tavernHelper?.getModelList !== 'function') {
             const reason = 'TavernHelper.getModelList 不可用，请更新或启用酒馆助手。';
             setAiApiCheckState('failed', reason);
             showToast(reason, undefined, 'error');
             return false;
         }
         const requestId = ++aiApiCheckSequence;
-        setAiApiCheckState('checking', `正在通过酒馆助手从 ${apiurl} 拉取模型列表；不会发送聊天消息。`);
-        try {
-            const modelIds = normalizeAiModelOptions(await tavernHelper.getModelList({ apiurl, key }));
+        const isCurrent = () => {
             if (requestId !== aiApiCheckSequence) return false;
-            aiSettings.modelOptions = modelIds;
-            if (!String(aiSettings.activeApiPreset || '')) saveSettingsDebounced();
+            const current = settings.aiRewrite;
+            if (current?.enabled && String(current.baseUrl || '').trim() === apiurl && current.apiKey === key
+                && current.provider === aiSettings.provider && current.activeApiPreset === aiSettings.activeApiPreset) return true;
+            resetAiApiCheckState();
+            return false;
+        };
+        const fail = (message) => {
+            setAiApiCheckState('failed', message);
+            showToast(message, undefined, 'error');
+            logger.warn(message);
+            return false;
+        };
+        setAiApiCheckState('checking', '正在拉取模型列表，不会发送聊天消息。');
+        try {
+            const models = named ? await fetchProviderModels(aiSettings) : await tavernHelper.getModelList({ apiurl, key });
+            if (!isCurrent()) return false;
+            const modelIds = normalizeAiModelOptions(Array.isArray(models) ? models.filter(id => typeof id === 'string') : []);
+            if (!modelIds.length) return fail('未获取到可用模型，已保留原列表。可手动添加模型。');
+            // 同一连接的其他表单操作也会替换设置对象，只更新当前对象的列表。
+            settings.aiRewrite.modelOptions = modelIds;
+            if (!settings.aiRewrite.activeApiPreset) saveSettingsDebounced();
             syncAiRewriteSettingsUI();
-            const selectedModel = String(aiSettings.model || '').trim();
+            const selectedModel = String(settings.aiRewrite.model || '').trim();
             const hasSelectedModel = !selectedModel || modelIds.includes(selectedModel);
             const title = hasSelectedModel
                 ? `已拉取 ${modelIds.length} 个模型。`
@@ -291,13 +282,14 @@ export function createAiSettingsCore() {
             showToast(title, undefined, 'success');
             return true;
         } catch (error) {
-            if (requestId !== aiApiCheckSequence) return false;
-            const reason = error?.message || '请求失败';
-            const message = `模型列表拉取失败：${reason}`;
-            setAiApiCheckState('failed', message);
-            showToast(message, undefined, 'error');
-            logger.warn('酒馆助手模型列表拉取失败', reason);
-            return false;
+            if (!isCurrent()) return false;
+            // 助手异常可能包含带凭据的 URL 或服务商响应，只展示结构化状态码。
+            const status = Number(error?.status ?? error?.response?.status);
+            const hint = status === 401 || status === 403 ? '请检查密钥和访问权限。'
+                : status === 429 ? '请求受限，请稍后再试。'
+                    : '请检查接口地址和网络，或手动添加模型。';
+            const code = Number.isInteger(status) && status >= 400 && status <= 599 ? `（HTTP ${status}）` : '';
+            return fail(`模型列表拉取失败${code}。${hint}`);
         }
     };
 
@@ -319,6 +311,7 @@ export function createAiSettingsCore() {
         $('#blai-ai-enabled').prop('checked', aiSettings.enabled === true);
         $('#blai-ai-auto-trigger-enabled').prop('checked', aiSettings.autoTriggerEnabled === true);
         $('#blai-ai-protect-comments').prop('checked', aiSettings.protectXmlComments === true);
+        syncProviderControls(aiSettings);
         setValueIfNotFocused('#blai-ai-base-url', aiSettings.baseUrl || '');
         setValueIfNotFocused('#blai-ai-api-key', aiSettings.apiKey || '');
         syncAiApiPresetSelect(aiSettings);
@@ -339,13 +332,24 @@ export function createAiSettingsCore() {
     };
 
     const updateAiRewriteSetting = (key, value, options = {}) => {
+        // 编辑提示词不会改变连接。避免每次输入都重建 API 和模型下拉列表。
+        if (key === 'promptTemplate') {
+            const current = settings.aiRewrite;
+            if (current.promptTemplate !== value) {
+                current.promptTemplate = value;
+                saveIndependentPrompt(settings);
+                saveSettingsDebounced();
+            }
+            setValueIfNotFocused('#blai-ai-prompt', value);
+            return;
+        }
         const aiSettings = ensureAiRewriteSettings();
         // 选中 API 预设时，快照字段的改动只是草稿：写内存供回显，但不落盘，
         // 也不触发规则预设的「改动即存」。点保存按钮才写进预设快照。
-        const isPresetDraft = AI_API_SNAPSHOT_FIELDS.includes(key) && !!String(aiSettings.activeApiPreset || '');
+        const isPresetDraft = isProfileField(aiSettings, key) && !!String(aiSettings.activeApiPreset || '');
         aiSettings[key] = value;
         if (['baseUrl', 'apiKey'].includes(key)) aiSettings.modelOptions = [];
-        if (!isPresetDraft && options.markRulesDirty !== false) markRulesDataDirty({ rulesUi: false });
+        if (!isPresetDraft && aiSettings.independentApiPreset !== true && options.markRulesDirty !== false) markRulesDataDirty({ rulesUi: false });
         if (!isPresetDraft) saveSettingsDebounced();
         syncAiRewriteSettingsUI();
         if (['enabled', 'baseUrl', 'apiKey'].includes(key)) resetAiApiCheckState();
@@ -357,10 +361,7 @@ export function createAiSettingsCore() {
         const activeName = String(aiSettings.activeApiPreset || '');
         const preset = activeName ? aiSettings.apiPresets?.[activeName] : null;
         if (!preset) return false;
-        const saved = normalizeAiApiPresetSnapshot(preset);
-        AI_API_SNAPSHOT_FIELDS.forEach((key) => {
-            aiSettings[key] = JSON.parse(JSON.stringify(saved[key]));
-        });
+        applyApiProfile(aiSettings, preset);
         syncAiRewriteSettingsUI();
         resetAiApiCheckState();
         return true;
@@ -462,6 +463,7 @@ export function createAiSettingsCore() {
         closeAiPromptEditor({ force: true });
     };
 
+    initProviderControls({ settings, ensureAiRewriteSettings, saveSettingsDebounced, syncAiRewriteSettingsUI, applyAiApiPreset, updateAiRewriteSetting });
     syncAiRewriteSettingsUI();
 
     resetAiApiCheckState();

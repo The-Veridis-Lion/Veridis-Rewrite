@@ -10,6 +10,7 @@ import { parseInputToWords } from '.././model.js';
 import { getZhVariantCompatOptions, isZhDictionaryReady } from '../../zh/dictionary.js';
 import { showConfirmModal, showToast } from '../../ui/notifications.js';
 import { clearRuleSearchEditFlow, pushRuleSearchHistory, focusLatestRuleCard, openEditModal, openSingleRuleModal, renderRuleSearchModal, renderTags } from '.././view.js';
+import { updateBatchSelectionControls } from '../view/modal.js';
 import { updateTestReplacement, resetTestReplacement } from './testPreview.js';
 
 const ruleObjectIdMap = new WeakMap();
@@ -40,16 +41,22 @@ export function getSelectedIndexesFromState(rules) {
 export function syncBatchSelectionStateFromDom(rules) {
     const indexes = $('.batch-item-checkbox:checked').map(function() { return Number($(this).data('index')); }).get().filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < rules.length);
     rulesUiState.batchSelectedRuleIds = getRuleIdsByIndexes(rules, indexes);
+    updateBatchSelectionControls(rulesUiState.batchSelectedRuleIds.length);
 }
 
 function applyBatchSelectionStateToDom(rules) {
     const selectedSet = new Set(rulesUiState.batchSelectedRuleIds || []);
+    const selectedIds = [];
     $('.batch-item-checkbox').each(function() {
         const idx = Number($(this).data('index'));
         const rule = rules[idx];
-        const checked = Boolean(rule) && selectedSet.has(ensureRuleObjectId(rule));
+        const id = ensureRuleObjectId(rule);
+        const checked = selectedSet.has(id);
+        if (checked) selectedIds.push(id);
         $(this).prop('checked', checked);
     });
+    rulesUiState.batchSelectedRuleIds = selectedIds;
+    updateBatchSelectionControls(selectedIds.length);
 }
 
 export function getBatchOperationContext(clickedIndex, rules) {
@@ -110,7 +117,7 @@ export function renderTagsPreserveBatchSelection() {
         activeElement.blur();
     }
     if (shell) shell.scrollTop = 0;
-    renderTags();
+    renderTags({ preserveBatchSelection: true });
     const { extension_settings } = getAppContext();
     applyBatchSelectionStateToDom(extension_settings[extensionName]?.rules || []);
     if (shell) {

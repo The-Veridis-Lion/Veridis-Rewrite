@@ -1,0 +1,80 @@
+<svg text-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" width="1440" height="870" viewBox="0 0 1440 870">
+<title>独立 API 预设 · 规则预设与连接分别管理</title>
+<rect x="0" y="0" width="1440" height="870" fill="#D9EFE5" rx="0"/>
+<path d="M84 51q3.5999999999999996 16.4 20 20q-16.4 3.5999999999999996 -20 20q-3.5999999999999996 -16.4 -20 -20q16.4 -3.5999999999999996 20 -20Z" fill="#218466" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<text x="117" y="80.28" font-size="29" font-weight="600" font-family="Georgia, Times New Roman, serif" fill="#103F39" text-anchor="start" data-right="430" data-left="55">Veridis Rewrite</text>
+<path d="M378 59V83" fill="none" stroke="#218466" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<text x="407" y="78.70" font-size="22" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">预设管理</text>
+<text x="64" y="175.25" font-size="55" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">换一套规则，沿用当前连接</text>
+<g transform="translate(1184 108) rotate(-9) scale(1.06)">
+<path d="M-85 22V-52Q-90 -60 -82 -60H-22L-4 -45H79Q88 -45 88 -36V17L70 36Z" fill="#398873" stroke="#134C41" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" />
+<g transform="translate(-72 -36) rotate(-6) scale(1)">
+<rect x="0" y="0" width="145" height="82" fill="#FFFAE5" rx="6"/>
+<path d="M15 15H125M15 26H89" fill="none" stroke="#78A593" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<path d="M-91 -1Q-93 -12 -81 -12H83Q93 -12 91 -1L83 61Q82 69 73 69H-73Q-82 69 -83 61Z" fill="#F5BB4C" stroke="#134C41" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M0 3q4.32 19.68 24 24q-19.68 4.32 -24 24q-4.32 -19.68 -24 -24q19.68 -4.32 24 -24Z" fill="#134C41" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<g transform="translate(1246 128) rotate(0) scale(1.02)">
+<g transform="translate(78 -14) rotate(-34) scale(0.9)">
+<path d="M-24 -10H-94V-20H-111V-10H-130V13H-24A31 31 0 1 0 -24 -10Z" fill="#FFFAE5" stroke="#134C41" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="8" cy="1" r="10" fill="#B0D8C7" stroke="#134C41" stroke-width="4"/>
+</g>
+</g>
+<path d="M1020 73q3.2399999999999998 14.76 18 18q-14.76 3.2399999999999998 -18 18q-3.2399999999999998 -14.76 -18 -18q14.76 -3.2399999999999998 18 -18Z" fill="#268069" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1056 51q1.44 6.56 8 8q-6.56 1.44 -8 8q-1.44 -6.56 -8 -8q6.56 -1.44 8 -8Z" fill="#134C41" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M1362 152q2.16 9.84 12 12q-9.84 2.16 -12 12q-2.16 -9.84 -12 -12q9.84 -2.16 12 -12Z" fill="#268069" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="64" y="232" width="632" height="520" fill="#FAFDF8" rx="22"/>
+<rect x="744" y="232" width="632" height="520" fill="#103F39" rx="22"/>
+<text x="106" y="297.85" font-size="31" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">规则预设</text>
+<text x="654" y="294.70" font-size="22" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#45685C" text-anchor="end" data-right="1386" data-left="54">提示词跟随规则</text>
+<rect x="106" y="329" width="548" height="68" fill="#E1F0E7" rx="11"/>
+<text x="129" y="372.45" font-size="27" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="start" data-right="1386" data-left="54">书信与对白</text>
+<path d="M606 359l10 10l10 -10" fill="none" stroke="#17604F" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+<text x="107" y="454.70" font-size="22" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#45685C" text-anchor="start" data-right="1386" data-left="54">启用的分组</text>
+<text x="654" y="454.70" font-size="22" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#45685C" text-anchor="end" data-right="1386" data-left="54">规则数</text>
+<path d="M106 477H654" fill="none" stroke="#D4E6DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="123" cy="507" r="14" fill="#247962" stroke="none" stroke-width="0"/>
+<path d="M116 506l5 5l9 -10" fill="none" stroke="#FAFDF8" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text x="158" y="515.75" font-size="25" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">形副词系</text>
+<text x="653" y="515.40" font-size="24" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="end" data-right="1386" data-left="54">9 条</text>
+<path d="M106 537H654" fill="none" stroke="#D4E6DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="123" cy="567" r="14" fill="#247962" stroke="none" stroke-width="0"/>
+<path d="M116 566l5 5l9 -10" fill="none" stroke="#FAFDF8" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text x="158" y="575.75" font-size="25" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">删陈词滥调</text>
+<text x="653" y="575.40" font-size="24" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="end" data-right="1386" data-left="54">6 条</text>
+<path d="M106 597H654" fill="none" stroke="#D4E6DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="123" cy="627" r="14" fill="#247962" stroke="none" stroke-width="0"/>
+<path d="M116 626l5 5l9 -10" fill="none" stroke="#FAFDF8" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text x="158" y="635.75" font-size="25" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">修剪比喻类</text>
+<text x="653" y="635.40" font-size="24" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="end" data-right="1386" data-left="54">3 条</text>
+<path d="M106 657H654" fill="none" stroke="#D4E6DC" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<circle cx="123" cy="687" r="14" fill="#247962" stroke="none" stroke-width="0"/>
+<path d="M116 686l5 5l9 -10" fill="none" stroke="#FAFDF8" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text x="158" y="695.75" font-size="25" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#103F39" text-anchor="start" data-right="1386" data-left="54">修剪复合句</text>
+<text x="653" y="695.40" font-size="24" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="end" data-right="1386" data-left="54">2 条</text>
+<text x="786" y="297.85" font-size="31" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#FAFDF8" text-anchor="start" data-right="1386" data-left="54">API 预设</text>
+<text x="1334" y="294.70" font-size="22" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#C0E3D5" text-anchor="end" data-right="1386" data-left="54">模型与参数跟随连接</text>
+<rect x="786" y="329" width="548" height="68" fill="#285E51" rx="11"/>
+<text x="809" y="372.45" font-size="27" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#FFF9E9" text-anchor="start" data-right="1386" data-left="54">日常改写</text>
+<path d="M1286 359l10 10l10 -10" fill="none" stroke="#FFF9E9" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+<text x="786" y="465.40" font-size="24" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#C0E3D5" text-anchor="start" data-right="1386" data-left="54">供应商</text>
+<text x="1334" y="466.10" font-size="26" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#FAFDF8" text-anchor="end" data-right="1386" data-left="54">DeepSeek</text>
+<path d="M786 494H1334" fill="none" stroke="#3E6D61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text x="786" y="540.40" font-size="24" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#C0E3D5" text-anchor="start" data-right="1386" data-left="54">深度思考</text>
+<text x="1334" y="541.10" font-size="26" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#FAFDF8" text-anchor="end" data-right="1386" data-left="54">跟随模型默认</text>
+<path d="M786 569H1334" fill="none" stroke="#3E6D61" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+<text x="786" y="632.45" font-size="27" font-weight="700" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#FFDB91" text-anchor="start" data-right="1386" data-left="54">独立 API 预设</text>
+<rect x="1266" y="605" width="68" height="36" fill="#FFCB6A" rx="18"/>
+<circle cx="1315" cy="623" r="13" fill="#103F39" stroke="none" stroke-width="0"/>
+<text x="786" y="695.05" font-size="23" font-weight="400" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#CCE8DC" text-anchor="start" data-right="1386" data-left="54">默认关闭。旧连接和密钥不会自动迁移。</text>
+<circle cx="720" cy="363" r="40" fill="#FFCB6A" stroke="none" stroke-width="0"/>
+<g transform="translate(720 363) rotate(0) scale(1)">
+<path d="M-10 0V-8A10 10 0 0 1 10 -8V0" fill="none" stroke="#103F39" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="-16" y="-4" width="32" height="24" fill="#103F39" rx="5"/>
+<circle cx="0" cy="6" r="3.4" fill="#FFCB6A" stroke="none" stroke-width="0"/>
+<path d="M0 6V12" fill="none" stroke="#FFCB6A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="66" y="821.35" font-size="21" font-weight="500" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="start" data-right="1386" data-left="54">首页「更多」可导入 23 组推荐规则。导入后单独保存，选中才生效。</text>
+<text x="1372" y="821.35" font-size="21" font-weight="600" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#17604F" text-anchor="end" data-right="1386" data-left="54">03   /   03</text>
+</svg>

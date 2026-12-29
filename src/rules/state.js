@@ -63,7 +63,7 @@ export function markRulesDataDirty(options = {}) {
     if (rulesUi) markRulesUiDirty(true);
     if (presetsUi) markPresetsUiDirty(true);
     // 同步写回当前预设快照：编辑弹窗里的草稿不经过这里，只有真实落盘的改动才触发。
-    if (activePresetSyncHook) activePresetSyncHook();
+    if (options.syncPreset !== false && activePresetSyncHook) activePresetSyncHook();
 }
 
 // 分组编辑弹窗的未保存改动检测：把名称与规则列表归一化成可比较的字符串。

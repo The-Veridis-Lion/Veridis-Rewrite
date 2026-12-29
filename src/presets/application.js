@@ -9,9 +9,8 @@ import { markRulesDataDirty } from '../rules/state.js';
 import { presetsRuntimeState } from './state.js';
 import { logger } from '../log.js';
 import { getCurrentCharacterContext, getCurrentChatCompletionPresetName } from '../host/context.js';
-import { deepClone } from './model.js';
 import { renderTags } from '../rules/view.js';
-import { buildPresetEntry, getActivePresetAiSettings, getPresetRules } from './model.js';
+import { buildWorkspacePresetEntry, deepClone, getPresetAiPromptSettings, getPresetRules } from './model.js';
 import { showToast } from '../ui/notifications.js';
 import { getPresetForCharacter } from './bindings.js';
 import { refreshCharacterBindingUI, updateToolbarUI } from './view.js';
@@ -31,7 +30,7 @@ export function saveActivePresetSnapshot(options = {}) {
         if (options.toast !== false) showToast('临时预设未保存', undefined, 'warning');
         return false;
     }
-    settings.presets[active] = buildPresetEntry(settings.rules || [], getActivePresetAiSettings(settings.aiRewrite));
+    settings.presets[active] = buildWorkspacePresetEntry(settings.rules, settings.aiRewrite, settings.presets[active]);
     saveSettingsDebounced();
     markRulesDataDirty({ rulesUi: false });
     return true;
@@ -45,8 +44,20 @@ export function syncActivePresetSnapshot() {
     const settings = extension_settings[extensionName];
     const active = String(settings.activePreset || '');
     if (!active) return false;
-    settings.presets[active] = buildPresetEntry(settings.rules || [], getActivePresetAiSettings(settings.aiRewrite));
+    settings.presets[active] = buildWorkspacePresetEntry(settings.rules, settings.aiRewrite, settings.presets[active]);
     saveSettingsDebounced();
+    return true;
+}
+
+export function applyPresetPrompt(settings, presetEntry, { syncUI = false } = {}) {
+    if (settings.aiRewrite?.independentApiPreset !== true) return false;
+    const prompt = getPresetAiPromptSettings(presetEntry);
+    if (settings.aiRewrite.promptTemplate === prompt.promptTemplate
+        && settings.aiRewrite.promptProtocolVersion === prompt.promptProtocolVersion) return false;
+    Object.assign(settings.aiRewrite, prompt);
+    if (syncUI && typeof $ === 'function') {
+        $('#blai-ai-prompt, #blai-ai-prompt-expanded').val(prompt.promptTemplate);
+    }
     return true;
 }
 
@@ -58,8 +69,9 @@ export function applyPresetByName(name, options = {}) {
     const presetEntry = presetExists ? settings.presets[presetName] : null;
     settings.activePreset = presetExists ? presetName : '';
     settings.rules = presetExists ? deepClone(getPresetRules(presetEntry)) : [];
-    // 3.5 的规则预设可携带旧快照，切换时保留当前全局 AI 配置。
-    markRulesDataDirty();
+    applyPresetPrompt(settings, presetEntry, { syncUI: true });
+    // 切换只刷新匹配器和界面。不要把全局参数反写到刚读出的规则快照。
+    markRulesDataDirty({ syncPreset: false });
     saveSettingsDebounced();
     logger.info(`切换预设: ${presetName || '(临时规则)'}, 存在=${presetExists}`);
     if (!options.skipRender) {

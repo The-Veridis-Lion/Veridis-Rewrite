@@ -313,12 +313,18 @@
     display: none;
 }
 
-/* 五个动作与上方分组工具同款纯文字按钮：不画边框、不铺底色，靠右成组。 */
 #blai-purifier-popup .blai-home-batch-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--blai-space-10);
+}
+
+#blai-purifier-popup .blai-home-batch-count {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    white-space: nowrap;
 }
 
 #blai-purifier-popup .blai-home-batch-actions button:not(.blai-home-danger-action) {
@@ -339,7 +345,7 @@
     white-space: nowrap;
 }
 /* 通用 batch button 规则用 :not 排除 danger 按钮，好让 236 行的红字生效；
-   这里补齐同款尺寸，保持与其他四个动作等高。 */
+   这里补齐同款尺寸，保持与其他动作等高。 */
 #blai-purifier-popup .blai-home-batch-actions .blai-home-danger-action {
     flex: 0 0 auto;
     min-height: var(--blai-size-38);
@@ -356,7 +362,7 @@
 }@media (hover: hover) {
 
 
-#blai-purifier-popup .blai-home-batch-actions button:not(.blai-home-danger-action):hover {
+#blai-purifier-popup .blai-home-batch-actions button:not(.blai-home-danger-action):enabled:hover {
     background: var(--blai-state-hover-bg);
     color: var(--blai-state-hover-ink);
 }
@@ -367,6 +373,11 @@
 #blai-purifier-popup .blai-home-batch-actions .blai-home-danger-action:hover i {
     color: var(--status-danger);
 }
+}
+
+#blai-purifier-popup .blai-home-batch-actions button:disabled {
+    opacity: .5;
+    cursor: default;
 }
 
 #blai-purifier-popup .blai-home-rules {

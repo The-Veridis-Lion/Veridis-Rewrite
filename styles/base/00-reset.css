@@ -28,7 +28,6 @@
 #blai-loading-overlay ::-webkit-scrollbar,
 #blai-tour-layer ::-webkit-scrollbar,
 .blai-portal-menu ::-webkit-scrollbar,
-.blai-feedback-area-options ::-webkit-scrollbar,
 .blai-native-select-menu ::-webkit-scrollbar {
     width: var(--blai-scrollbar-size, 8px);
     height: var(--blai-scrollbar-size, 8px);
@@ -38,7 +37,6 @@
    酒馆全局 ::-webkit-scrollbar{width:.7rem} 会接管。实测浮层宽度曾变成宿主值
    而非插件变量。无空格选择器特异性高于全局伪元素，不需要 !important。
    双端共用同一变量，桌面/手机都是 8px 轨道 + 1px 内缩 = 6px 可见长条。 */
-.blai-feedback-area-options::-webkit-scrollbar,
 .blai-portal-menu::-webkit-scrollbar,
 .blai-native-select-menu::-webkit-scrollbar {
     width: var(--blai-scrollbar-size, 8px);
@@ -51,9 +49,6 @@
    实测（9224）：浮到 body 的下拉菜单紫色滚动条就是这里漏掉，被酒馆全局
    `::-webkit-scrollbar-thumb:vertical{background:var(--grey7070a)}` 染成主题色。
    !important + 方向伪类压过酒馆；颜色走灰色 token，不跟随主题。 */
-.blai-feedback-area-options::-webkit-scrollbar-thumb,
-.blai-feedback-area-options::-webkit-scrollbar-thumb:vertical,
-.blai-feedback-area-options::-webkit-scrollbar-thumb:horizontal,
 .blai-portal-menu::-webkit-scrollbar-thumb,
 .blai-portal-menu::-webkit-scrollbar-thumb:vertical,
 .blai-portal-menu::-webkit-scrollbar-thumb:horizontal,
@@ -65,8 +60,6 @@
     background-clip: padding-box !important;
 }@media (hover: hover) {
 
-.blai-feedback-area-options::-webkit-scrollbar-thumb:hover,
-.blai-feedback-area-options::-webkit-scrollbar-thumb:vertical:hover,
 .blai-portal-menu::-webkit-scrollbar-thumb:hover,
 .blai-portal-menu::-webkit-scrollbar-thumb:vertical:hover,
 .blai-native-select-menu::-webkit-scrollbar-thumb:hover,
@@ -89,7 +82,6 @@
 #blai-loading-overlay ::-webkit-scrollbar-thumb,
 #blai-tour-layer ::-webkit-scrollbar-thumb,
 .blai-portal-menu ::-webkit-scrollbar-thumb,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb,
 .blai-native-select-menu ::-webkit-scrollbar-thumb,
 #blai-purifier-popup ::-webkit-scrollbar-thumb:vertical,
 #blai-purifier-popup ::-webkit-scrollbar-thumb:horizontal,
@@ -113,8 +105,6 @@
 #blai-tour-layer ::-webkit-scrollbar-thumb:horizontal,
 .blai-portal-menu ::-webkit-scrollbar-thumb:vertical,
 .blai-portal-menu ::-webkit-scrollbar-thumb:horizontal,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:vertical,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:horizontal,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:vertical,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:horizontal {
     border-radius: var(--blai-scrollbar-radius, var(--blai-radius-full)) !important;
@@ -129,7 +119,6 @@
 /* css-frame-guard: allow ::-webkit-scrollbar-thumb */
 /* 滚动条内缩按方向拆开：纵向只在上下两端收口、左右贴轨道；
    横向只在左右两端收口、上下贴轨道。避免灰色拇指在 6px 槽里悬空。 */
-.blai-feedback-area-options::-webkit-scrollbar-thumb:vertical,
 .blai-portal-menu::-webkit-scrollbar-thumb:vertical,
 .blai-native-select-menu::-webkit-scrollbar-thumb:vertical,
 #blai-purifier-popup ::-webkit-scrollbar-thumb:vertical,
@@ -143,13 +132,11 @@
 #blai-loading-overlay ::-webkit-scrollbar-thumb:vertical,
 #blai-tour-layer ::-webkit-scrollbar-thumb:vertical,
 .blai-portal-menu ::-webkit-scrollbar-thumb:vertical,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:vertical,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:vertical {
     border-block: var(--blai-scrollbar-inset) solid transparent;
     border-inline: var(--blai-scrollbar-inset-edge) solid transparent;
 }
 
-.blai-feedback-area-options::-webkit-scrollbar-thumb:horizontal,
 .blai-portal-menu::-webkit-scrollbar-thumb:horizontal,
 .blai-native-select-menu::-webkit-scrollbar-thumb:horizontal,
 #blai-purifier-popup ::-webkit-scrollbar-thumb:horizontal,
@@ -163,7 +150,6 @@
 #blai-loading-overlay ::-webkit-scrollbar-thumb:horizontal,
 #blai-tour-layer ::-webkit-scrollbar-thumb:horizontal,
 .blai-portal-menu ::-webkit-scrollbar-thumb:horizontal,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:horizontal,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:horizontal {
     border-block: var(--blai-scrollbar-inset-edge) solid transparent;
     border-inline: var(--blai-scrollbar-inset) solid transparent;
@@ -181,12 +167,10 @@
 #blai-loading-overlay ::-webkit-scrollbar-thumb:hover,
 #blai-tour-layer ::-webkit-scrollbar-thumb:hover,
 .blai-portal-menu ::-webkit-scrollbar-thumb:hover,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:hover,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:hover,
 #blai-purifier-popup ::-webkit-scrollbar-thumb:vertical:hover,
 .blai-modal-shell ::-webkit-scrollbar-thumb:vertical:hover,
 .blai-portal-menu ::-webkit-scrollbar-thumb:vertical:hover,
-.blai-feedback-area-options ::-webkit-scrollbar-thumb:vertical:hover,
 .blai-native-select-menu ::-webkit-scrollbar-thumb:vertical:hover {
     /* 必须写 background-color：background 简写会重置上面的 background-clip，悬浮时内缩会失效。 */
     background-color: var(--blai-scrollbar-thumb-hover) !important;
@@ -204,9 +188,7 @@
 #blai-loading-overlay ::-webkit-scrollbar-track,
 #blai-tour-layer ::-webkit-scrollbar-track,
 .blai-portal-menu ::-webkit-scrollbar-track,
-.blai-feedback-area-options ::-webkit-scrollbar-track,
 .blai-native-select-menu ::-webkit-scrollbar-track,
-.blai-feedback-area-options ::-webkit-scrollbar-track:hover,
 .blai-portal-menu ::-webkit-scrollbar-track:hover,
 .blai-native-select-menu ::-webkit-scrollbar-track:hover {
     /* 酒馆给 :hover 轨道上了灰底，插件统一保持透明。 */
@@ -294,7 +276,6 @@ input[type="checkbox"].blai-check-native:disabled {
 }
 
 /* 保留滚动条的例外：代码块靠横向条判断是否截断，长列表靠条长判断还有多少内容。 */
-#blai-feedback-workspace .blai-feedback-preview pre,
 #blai-feedback-workspace .blai-feedback-diagnostic-record pre,
 #blai-ai-model-manage-modal .blai-ai-model-manage-list,
 #blai-binding-history-modal .blai-binding-history-body,

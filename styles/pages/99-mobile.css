@@ -1,6 +1,5 @@
 /* css-frame-guard: allow .blai-native-select-trigger */
-/* 手机端排版收尾：标题降档 + 提交反馈表单单列化。
-   放在样式表最后加载，统一压过各页桌面标题字号与两栏表单声明。 */
+/* 手机端排版收尾：统一各页模块标题字号。 */
 
 @media (max-width: 600px) {
     /* 手机端下拉与桌面端统一为圆角项：双端都用 --blai-radius-sm（6px）的小圆角，
@@ -12,7 +11,7 @@
     }
 
     /* 五个页签共用同一条画布留白：左右从 6px 提到 12px，与上下一致。
-       首页规则卡、反馈正文沿用同一变量，避免各页自己漂移。 */
+       首页规则卡、日志正文沿用同一变量，避免各页自己漂移。 */
     #blai-purifier-popup.blai-app-shell {
         --blai-mobile-canvas-inset: var(--blai-space-12);
     }
@@ -28,9 +27,10 @@
         --blai-mobile-content-margin: var(--blai-mobile-canvas-inset);
     }
 
-    /* 反馈页正文直接铺满容器色，不再露出画布灰边；
-       内边距沿用五个页签共用的画布留白，视觉上内容与容器同色。 */
+    /* 吸顶标题负边距和日志正文留白相同，防止窄屏多出横向滚动。 */
     #blai-purifier-popup.blai-app-shell .blai-feedback-page .blai-feedback-workspace-content {
+        --blai-feedback-page-pad-x: var(--blai-mobile-canvas-inset);
+        --blai-feedback-page-pad-y: var(--blai-mobile-canvas-inset);
         padding: var(--blai-mobile-canvas-inset);
         border-radius: 0;
         background: var(--bg-surface);
@@ -46,67 +46,13 @@
         font-size: var(--blai-fs-title);
     }
 
-    /* 反馈页四个页签的内容标题与其他页容器主标题同档。 */
+    /* 日志页三个页签的内容标题与其他页容器主标题同档。 */
     #blai-purifier-popup.blai-app-shell :is(.blai-feedback-local-heading h2, .blai-feedback-diagnostics-intro h2) {
         font-size: var(--blai-fs-title);
     }
 
-    /* 附件 / 预览 / 诊断记录标题是容器内二级标题；字段名与文件说明仍是正文信息。 */
-    #blai-purifier-popup.blai-app-shell :is(.blai-feedback-attachments h3, .blai-feedback-preview h3, .blai-feedback-diagnostic-record h3) {
+    #blai-purifier-popup.blai-app-shell :is(.blai-feedback-diagnostic-record h3) {
         font-size: var(--blai-fs-sub);
-    }
-
-    #blai-purifier-popup.blai-app-shell :is(.blai-feedback-fieldset legend, .blai-feedback-control > span, .blai-feedback-file-copy > span) {
-        font-size: var(--blai-fs-body);
-    }
-
-    /* 提交反馈：隐私说明、状态与按钮各占整行，附件按钮铺满，
-       避免桌面端的「左说明 + 右按钮」在窄屏把文字挤成窄列。 */
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-footer {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--blai-space-10);
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-footer .blai-feedback-privacy {
-        min-height: 0;
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--blai-space-8);
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-status {
-        min-height: 0;
-        text-align: left;
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-status:empty {
-        display: none;
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-form-actions .blai-feedback-primary {
-        width: 100%;
-        min-width: 0;
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-file-picker {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--blai-space-10);
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-file-trigger {
-        width: 100%;
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-confirm {
-        grid-template-columns: auto minmax(0, 1fr);
-    }
-
-    #blai-purifier-popup.blai-app-shell #blai-feedback-workspace .blai-feedback-preview .blai-feedback-primary {
-        width: 100%;
-        min-width: 0;
     }
 
     /* 扫描发现的非标题偏大项：下拉标签、净化按钮标签、版本数值。 */

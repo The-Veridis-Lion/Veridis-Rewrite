@@ -71,7 +71,8 @@ export function syncRuleSearchInputUi(options = {}) {
     if (syncValue && $input.length) $input.val(draftKeyword);
     const hasValue = draftKeyword.length > 0;
     $field.toggleClass('has-value', hasValue);
-    $clear.prop('hidden', !hasValue).toggleClass('is-visible', hasValue);
+    if ($clear.prop('hidden') === hasValue) $clear.prop('hidden', !hasValue);
+    $clear.toggleClass('is-visible', hasValue);
 }
 
 export const RULE_SEARCH_HISTORY_LIMIT = 10;
@@ -243,7 +244,7 @@ export function highlightSearchPreview(escapedText, keyword) {
     return out + text.slice(cursor);
 }
 
-// 搜索范围固定为规则条目：只匹配查找词、替换词与备注，分组名不再单独作为结果。
+// 分组名只投影一张分组卡，避免大组的所有条目因组名命中而重复展开。
 export function buildRuleSearchResults(keyword) {
     const normalizedKeyword = String(keyword || '').trim().toLowerCase();
     if (!normalizedKeyword) return [];
@@ -253,17 +254,29 @@ export function buildRuleSearchResults(keyword) {
     const results = [];
 
     rules.forEach((rule, ruleIndex) => {
-        const groupTitle = safeHtml(rule.name || `未命名规则分组 ${ruleIndex + 1}`);
+        const name = String(rule.name || `未命名规则分组 ${ruleIndex + 1}`);
+        let groupTitle;
         const subRules = rule.subRules || [];
+        if (name.toLowerCase().includes(normalizedKeyword)) {
+            results.push({
+                key: getRuleSearchMenuKey(ruleIndex, -1),
+                ruleIndex,
+                subRuleIndex: -1,
+                groupName: groupTitle ??= safeHtml(name),
+                tagText: `分组 · ${subRules.length} 条`,
+                isEnabled: rule.enabled !== false,
+            });
+        }
         subRules.forEach((sub, subRuleIndex) => {
-            if (!buildRuleSearchHaystack(sub).includes(normalizedKeyword)) return;
+            const matchesText = buildRuleSearchHaystack(sub).includes(normalizedKeyword);
+            if (!matchesText && !(sub.rewriteMode === 'ai' && String(sub.aiPromptTemplate || '').toLowerCase().includes(normalizedKeyword))) return;
             const mode = sub.mode || 'text';
             results.push({
                 key: getRuleSearchMenuKey(ruleIndex, subRuleIndex),
                 ruleIndex,
                 subRuleIndex,
-                groupName: groupTitle,
-                tagText: getRulePreviewTagText(mode),
+                groupName: groupTitle ??= safeHtml(name),
+                tagText: matchesText ? getRulePreviewTagText(mode) : 'AI 改写要求',
                 sourcePreview: getRuleSourcePreviewText(sub),
                 replacementPreview: formatReplacementPreview(sub.replacements || [], mode),
                 isEnabled: rule.enabled !== false && sub.enabled !== false,

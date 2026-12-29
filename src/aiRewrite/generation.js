@@ -6,9 +6,11 @@ import { recordAiCommunicationFailure, recordAiCommunicationSuccess, snapshotAiC
 import { aiRewriteProxyEndpoint, buildAiRewriteProxyBody, hasRuleRouter, requestAiRewriteViaProxy } from './isolatedRequest.js';
 import { buildAdditionalApiParams } from './additionalParameters.js';
 import { isTauriTavernHost } from '../integrations/tauriTavern.js';
+import { adaptProviderRequest } from './providers.js';
 
-export function getAiRewriteTransport() {
-    return isTauriTavernHost() || hasRuleRouter() ? 'sillytavern-chat-completions-proxy' : 'tavern-helper-custom-api';
+export function getAiRewriteTransport({ provider } = {}) {
+    const named = provider && provider !== 'custom';
+    return named || isTauriTavernHost() || hasRuleRouter() ? 'sillytavern-chat-completions-proxy' : 'tavern-helper-custom-api';
 }
 
 export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generationId = '') {
@@ -40,8 +42,11 @@ export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generat
     Object.assign(customIncludeBody, additional);
     for (const field of excluded) delete customIncludeBody[field];
     if (excluded.length) customApi.custom_exclude_body = excluded;
+    const named = aiSettings.provider && aiSettings.provider !== 'custom';
+    if (named) adaptProviderRequest(customApi, aiSettings);
 
     return {
+        ...(named ? { provider: aiSettings.provider } : {}),
         generation_id: String(generationId || ''),
         ordered_prompts: [{ role: 'user', content: String(prompt ?? '') }],
         should_stream: aiSettings.streamingEnabled === true,
@@ -61,7 +66,7 @@ export function getTavernHelperGenerationApi() {
     return null;
 }
 
-export async function callTavernHelperGenerateRaw(requestConfig, signal, transport = getAiRewriteTransport()) {
+export async function callTavernHelperGenerateRaw(requestConfig, signal, transport = getAiRewriteTransport(requestConfig)) {
     signal?.throwIfAborted();
     if (transport === 'sillytavern-chat-completions-proxy') {
         return requestAiRewriteViaProxy(requestConfig, signal);
@@ -101,7 +106,7 @@ export function isBadRequestError(error) {
 }
 
 export async function requestAiRewrite(prompt, aiSettings, signal, task = null) {
-    const transport = getAiRewriteTransport();
+    const transport = getAiRewriteTransport(aiSettings);
     const isolated = transport === 'sillytavern-chat-completions-proxy';
     const endpoint = isolated ? aiRewriteProxyEndpoint : 'TavernHelper.generateRaw';
     const tavernHelper = getTavernHelperGenerationApi();
@@ -123,8 +128,8 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
         transport,
         helperGenerationId,
         model: aiSettings.model,
-        apiSource: 'custom',
-        responseFormat: 'json_object',
+        apiSource: requestConfig.provider || 'custom',
+        responseFormat: requestConfig.custom_api.custom_include_body.response_format?.type || 'text',
         sampling: {
             temperature: sampling.temperature,
             topP: sampling.topP,
