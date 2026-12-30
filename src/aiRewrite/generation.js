@@ -86,6 +86,48 @@ export function stopTavernHelperGeneration(generationId) {
     }
 }
 
+// Some host adapters merely request cancellation and never settle their
+// generation promise. Give abort a short bounded opportunity to settle,
+// then stop waiting without silently dispatching a second billable request.
+export class AiRewriteRequestUnsettledError extends Error {
+    constructor(reason) {
+        super(reason === 'timeout'
+            ? '请求超时，尚无法确认上一笔请求已结束；已停止自动重试，请核对通信记录后再手动重试。'
+            : '请求已取消，尚无法确认上一笔请求已结束；已停止等待。');
+        this.name = 'AiRewriteRequestUnsettledError';
+    }
+}
+export function isAiRewriteRequestUnsettledError(error) {
+    return error instanceof AiRewriteRequestUnsettledError || error?.name === 'AiRewriteRequestUnsettledError';
+}
+export function waitForAiRewriteSettlement(operation, signal) {
+    if (!signal) return Promise.resolve(operation);
+    return new Promise((resolve, reject) => {
+        let settled = false, grace;
+        const finish = (callback, value) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(grace);
+            signal.removeEventListener('abort', onAbort);
+            callback(value);
+        };
+        function onAbort() {
+            grace = setTimeout(() => finish(reject, new AiRewriteRequestUnsettledError(signal.reason)), 250);
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+        if (signal.aborted) onAbort();
+        // Always attach both handlers: an eventual abandoned response/rejection
+        // is consumed and cannot be applied or create an unhandled rejection.
+        Promise.resolve(operation).then(value => {
+            if (signal.aborted) {
+                const error = new Error('请求已取消');
+                error.name = 'AbortError';
+                finish(reject, error);
+            } else finish(resolve, value);
+        }, error => finish(reject, error));
+    });
+}
+
 export class AiRewriteRequestFormatError extends Error {
     constructor(message, cause = null) {
         super(message);
@@ -149,7 +191,9 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
     const stopGeneration = () => {
         if (isolated) return; // The proxy request uses this request's AbortSignal directly.
         try {
-            tavernHelper.stopGenerationById?.(helperGenerationId);
+            Promise.resolve(tavernHelper.stopGenerationById?.(helperGenerationId)).catch(error => {
+                logger.warn('停止酒馆助手自定义 API 改写请求失败', error);
+            });
         } catch (error) {
             logger.warn('停止酒馆助手自定义 API 改写请求失败', error);
         }
@@ -160,7 +204,13 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
         const communicationStartedAt = Date.now();
         let response;
         try {
-            response = await callTavernHelperGenerateRaw(requestConfig, signal, transport);
+            response = await waitForAiRewriteSettlement(
+                callTavernHelperGenerateRaw(requestConfig, signal, transport), signal);
+            if (signal?.aborted) {
+                const abortError = new Error('请求已取消');
+                abortError.name = 'AbortError';
+                throw abortError;
+            }
         } catch (error) {
             recordAiCommunicationFailure({
                 context: communicationContext,

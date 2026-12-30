@@ -147,6 +147,8 @@ export function getTaskFreshnessIssue(task) {
     // 普通任务仍禁止在撤回态写回，保留保护语义。
     if (isMessageDiffReverted(msg) && task.recleanse !== true) return 'message-reverted';
     if (getMessageDiffBranchKey(msg) !== task.branchKey) return 'branch-changed';
+    if (task.automatic !== true && typeof task.claimedReverted === 'boolean'
+        && isMessageDiffReverted(msg) !== task.claimedReverted) return 'message-revert-state-changed';
     if (typeof msg.mes !== 'string') return 'message-text-missing';
     if (task.automatic !== true
         && typeof task.claimedMessageText === 'string'

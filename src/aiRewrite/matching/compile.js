@@ -157,7 +157,7 @@ export function collectAiMatches(text, settings, aiSettings, options = {}) {
     if (segments.length === 0) return [];
     const codeRanges = collectCodeRanges(source);
     const placeholderRanges = collectMvuStatusPlaceholderRanges(source);
-    const { scanText: scopeScanText, commentRanges } = buildScopeScanText(source, aiSettings);
+    const { scanText: scopeScanText, excludedRanges } = buildScopeScanText(source, aiSettings);
     const scopeRanges = collectScopeRanges(scopeScanText, settings);
     const scopeTagMode = normalizeScopeTagMode(settings.scopeTagMode);
     const isAllowedByScope = (start, end) => {
@@ -191,7 +191,7 @@ export function collectAiMatches(text, settings, aiSettings, options = {}) {
                 if (isAllowedByScope(start, end)
                     && !rangeOverlapsAny(start, end, placeholderRanges)
                     && !rangeOverlapsAny(start, end, codeRanges)
-                    && !rangeOverlapsAny(start, end, commentRanges)) {
+                    && !rangeOverlapsAny(start, end, excludedRanges)) {
                     matches.push({
                         ...matcher,
                         matchedText,
@@ -262,7 +262,7 @@ export function collectEditableRanges(text, settings, aiSettings) {
     const xmlSegments = collectAiScopeSegments(source, aiSettings);
     if (xmlSegments.length === 0) return [];
 
-    const { scanText: scopeScanText, commentRanges } = buildScopeScanText(source, aiSettings);
+    const { scanText: scopeScanText, excludedRanges } = buildScopeScanText(source, aiSettings);
     const scopeRanges = collectScopeRanges(scopeScanText, settings);
     const scopeTagMode = normalizeScopeTagMode(settings?.scopeTagMode);
     const xmlBodies = xmlSegments.map((segment) => ({ start: segment.start, end: segment.end }));
@@ -272,7 +272,7 @@ export function collectEditableRanges(text, settings, aiSettings) {
     const editable = subtractRanges(scopeEditable, [
         ...collectMvuStatusPlaceholderRanges(source),
         ...collectCodeRanges(source),
-        ...commentRanges,
+        ...excludedRanges,
     ]);
 
     return editable;

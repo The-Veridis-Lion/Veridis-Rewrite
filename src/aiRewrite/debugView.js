@@ -26,6 +26,15 @@ const debugDisplayLabels = {
     reason: '原因',
     status: '状态',
     attempt: '尝试次数',
+    maxAttempts: '最多请求次数（含首次）',
+    nextAttempt: '下次请求序号',
+    group: '批次',
+    groupItemCount: '本批目标总数',
+    groupItemIds: '本批目标 ID（预览）',
+    elapsedMs: '实际耗时',
+    transport: '传输方式',
+    responseLength: '返回字符数',
+    ok: '响应成功',
     task: '任务',
     itemCount: '项目数',
     matchedAiRuleCount: '匹配 AI 规则',
@@ -196,6 +205,7 @@ const debugReasonDisplayLabels = {
     'no-text-change': '正文没有变化',
     'other-message-deleted': '删的是别的楼层',
     'already-completed': '已经处理过了',
+    '请求超时': '请求超时',
     'already-pending': '已经在等待处理',
     'content-identity-missing': '缺少内容标识',
     'item-locate-failed': '找不到要改的句子',
@@ -302,6 +312,10 @@ function localizeValue(value, field) {
 function formatDebugDisplayValue(value, field = '') {
     if (value === null || value === undefined || value === '') return '—';
     if (typeof value === 'boolean') return value ? '是' : '否';
+    if (typeof value === 'number' && (field === 'timeoutMs' || field === 'elapsedMs')) {
+        return `${Number((value / 1000).toFixed(3))} 秒（${value} ms）`;
+    }
+    if (field === 'groupItemIds' && Array.isArray(value)) return value.map(String).join('、');
     if (typeof value === 'string') {
         const localized = localizedValueFields.has(field) ? localizeValue(value, field) : value;
         return String(localized).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
@@ -328,7 +342,11 @@ function formatDebugDisplayFields(details, fields) {
         .filter(field => hasDisplayValue(details, field))
         .map((field) => {
             const label = debugDisplayLabels[field] || `未登记字段（${field}）`;
-            return `${label}：${formatDebugDisplayValue(details[field], field)}`;
+            const value = details[field];
+            const preview = field === 'groupItemIds' && Array.isArray(value)
+                && Number(details.groupItemCount) > value.length
+                ? `（仅显示前 ${value.length} 项，共 ${details.groupItemCount} 项）` : '';
+            return `${label}：${formatDebugDisplayValue(value, field)}${preview}`;
         });
 }
 
@@ -346,7 +364,10 @@ const shownDebugFields = {
     'internal-message-mutation-acknowledged': ['source', 'previousLength', 'messageLength'],
     'generation-ended-observed': ['postOperationChatLength'],
     'fetch-start': ['model', 'promptLength', 'timeoutMs', 'index'],
-    'fetch-response': ['index'],
+    'request-group': ['attempt', 'maxAttempts', 'group', 'groupItemCount', 'groupItemIds', 'timeoutMs'],
+    'request-error': ['attempt', 'group', 'groupItemCount', 'timeoutMs', 'elapsedMs', 'failureCode', 'reason'],
+    'retry': ['nextAttempt', 'maxAttempts', 'reason'],
+    'fetch-response': ['elapsedMs', 'responseLength', 'ok'],
     'fetch-failure': ['reason'],
     'run-skip': ['reason'],
     'run-error': ['reason'],

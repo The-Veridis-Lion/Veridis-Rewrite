@@ -10,6 +10,7 @@ import { getMessageDiffMeta, writeMessageDiffAiStage, writeMessageDiffProgram } 
 import { recordRuleHitTrace } from '../diff/ruleHitTrace.js';
 import { markHostChatDirtyFromIndex } from '../integrations/tauriTavern.js';
 import { collectXmlCommentRanges } from './commentProtection.js';
+import { collectVariableUpdateRanges } from '../text/variableUpdates.js';
 import { getOccurrenceProgramFallbackText, resolveRewriteTrackedRanges } from './matching.js';
 import { trimCopiedBoundaryDialogue } from './boundaryDialogue.js';
 import { trimAddedNarrationCopies } from './narrationCopies.js';
@@ -199,9 +200,11 @@ function applyRewritePlan(task, selectedReplacements, mode) {
         task.programProcessors,
         task.settings,
         {
-            protectedRanges: task.aiSettings?.protectXmlComments === true
-                ? collectXmlCommentRanges(composition.text)
-                : [],
+            protectedRanges: [
+                ...collectVariableUpdateRanges(composition.text),
+                ...(task.aiSettings?.protectXmlComments === true
+                    ? collectXmlCommentRanges(composition.text) : []),
+            ],
             onRuleHit: (hit) => programHits.push(hit),
         },
     );

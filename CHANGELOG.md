@@ -1,8 +1,14 @@
 # 变更记录
 
-按用户可感知结果记录；当前版本 `3.7.0`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+按用户可感知结果记录；当前版本 `3.7.1`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ---
+
+## 3.7.1
+
+- 修复重复净化、旧痕迹与撤回时的坐标错位。
+- 修复 think 与 UpdateVariable 区块的保护范围识别。
+- 修复 AI 请求超时、重试与调试日志显示。
 
 ## 3.7.0
 

@@ -5,7 +5,7 @@
     "css": "style.css",
     "author": "Veridis",
     "homePage": "https://github.com/The-Veridis-Lion/Veridis-Rewrite",
-    "version": "3.7.0",
+    "version": "3.7.1",
     "description": "按规则净化文本，支持多供应商局部 AI 改写、净化对比和深度清理。",
-    "update_note": "3.7.0 支持从首页「更多」按需导入推荐规则。AI 页可新建供应商连接，按需开启独立 API 预设。旧连接和密钥不会自动迁移。新增分组批量启停，改进搜索、模型列表、净化对比和深度清理复核。移除匿名反馈，保留本地日志和原更新路径。"
+    "update_note": "3.7.1 修复重复净化后的撤回坐标、think 与 UpdateVariable 区块识别、AI 超时与重试，以及请求日志显示。"
 }

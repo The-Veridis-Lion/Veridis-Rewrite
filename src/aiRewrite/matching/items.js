@@ -1,4 +1,6 @@
 /** matching 的分块：items。实现按依赖拓扑拆分，对外接口从同名 barrel 导出。 */
+import { collectVariableUpdateRanges } from '../../text/variableUpdates.js';
+import { rangeOverlapsAny } from '../../text/ranges.js';
 import { splitTextRangeIntoSentences as splitEditableRangeIntoSentences } from '../../text/sentences.js';
 import { collectSentenceWrappers, getAiProgramFallbackReplacement, collectAiScopeSegments, collectEditableRanges, getAiScopeRequestText } from './compile.js';
 
@@ -151,6 +153,7 @@ function isValidTrackedRange(range, sourceLength) {
 export function resolveRewriteTrackedRanges(sourceText, items, aiSettings) {
     const source = String(sourceText || '');
     const segments = collectAiScopeSegments(source, aiSettings);
+    const variableRanges = collectVariableUpdateRanges(source);
     const ranges = [];
 
     for (const item of Array.isArray(items) ? items : []) {
@@ -163,7 +166,8 @@ export function resolveRewriteTrackedRanges(sourceText, items, aiSettings) {
         if (!segment
             || start < segment.start
             || end > segment.end
-            || source.slice(start, end) !== itemText) {
+            || source.slice(start, end) !== itemText
+            || rangeOverlapsAny(start, end, variableRanges)) {
             return { valid: false, ranges: [], failedItemId: itemId };
         }
 

@@ -214,8 +214,13 @@ export function buildAiRewriteCandidate(payload, options = {}) {
     const frozenSnapshot = isAutomatic && payload && typeof payload === 'object' && typeof payload.snapshotText === 'string'
         ? payload.snapshotText
         : '';
-    const rebaseFromCurrentText = !isAutomatic && !effectiveRecleanse && previous !== null
-        && resolveManualProgramTail(currentText, previous) === null;
+    // A manual recleanse starts from the actual reverted body, including any
+    // intervening host settlement or user edit. Normal repeat requests still
+    // keep the retained original when a compatible live suffix can be proved.
+    const rebaseFromCurrentText = !isAutomatic && previous !== null
+        && (effectiveRecleanse
+            ? currentText !== previous.originalMes
+            : resolveManualProgramTail(currentText, previous) === null);
     const sourceText = isAutomatic
         ? (frozenSnapshot || currentText)
         : (rebaseFromCurrentText ? currentText : (previous?.originalMes ?? currentText));
@@ -290,7 +295,8 @@ export function buildAiRewriteCandidate(payload, options = {}) {
             matchedAiRuleCount: countMatchedAiRules(matches),
             rebaseFromCurrentText,
             claimedMessageText: currentText,
-            claimedMeta: previous,
+            claimedMeta: previous === null ? null : structuredClone(previous),
+            claimedReverted: isMessageDiffReverted(msg),
             automatic: isAutomatic,
             recleanse: effectiveRecleanse === true,
             generationId: isAutomatic ? String(payload.generationId || '') : '',

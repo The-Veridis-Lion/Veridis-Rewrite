@@ -1,7 +1,7 @@
 /** runtime 的分块：task。实现按依赖拓扑拆分，对外接口从同名 barrel 导出。 */
 import { normalizeAiNumericSetting } from '../../settings/defaults.js';
 import { logger } from '../../log.js';
-import { AiRewriteRequestFormatError, isBadRequestError, getAiRewriteTransport, requestAiRewrite } from '../generation.js';
+import { AiRewriteRequestFormatError, isBadRequestError, isAiRewriteRequestUnsettledError, getAiRewriteTransport, requestAiRewrite } from '../generation.js';
 import { recordAiRewriteDebug } from '../debug.js';
 import { getTaskFreshnessIssue, getAiRewriteMessageId, isSameAiRewriteTask, isTaskStillFresh, validateAutomaticAiRewriteContent } from '../task.js';
 import { groupRewriteItemsByPrompt, normalizeLimit, renderPrompt } from '../planning.js';
@@ -36,6 +36,7 @@ export async function requestAcceptedRewritesOnce(task, rewriteState, attempt, m
         }
 
         const controller = new AbortController();
+        const groupStartedAt = Date.now();
         const timeoutId = setTimeout(() => controller.abort('timeout'), timeoutMs);
         rewriteState.activeController = controller;
         rewriteState.activeTask = task;
@@ -73,15 +74,21 @@ export async function requestAcceptedRewritesOnce(task, rewriteState, attempt, m
                 }, 'warn');
                 return { cancelled: true, cancelReason: abortReason, accepted };
             }
-            const reason = abortReason === 'timeout' ? '请求超时' : (err?.message || '请求未完成');
+            const unsettled = isAiRewriteRequestUnsettledError(err);
+            const reason = unsettled ? err.message : abortReason === 'timeout' ? '请求超时' : (err?.message || '请求未完成');
+            const failureCode = unsettled ? 'timeout-unsettled' : abortReason === 'timeout' ? 'timeout'
+                : isAiRewriteResponseFormatError(err) ? 'response-format' : isBadRequestError(err) ? 'request-format' : 'request-failed';
             recordAiRewriteDebug('request-error', {
                 generationId: task.generationId || '',
                 attempt,
                 group: group.key,
                 groupItemCount: group.items.length,
+                timeoutMs,
+                elapsedMs: Date.now() - groupStartedAt,
+                failureCode,
                 reason,
             }, 'warn');
-            if (isAiRewriteResponseFormatError(err)) throw err;
+            if (unsettled || isAiRewriteResponseFormatError(err)) throw err;
             if (isBadRequestError(err)) throw new AiRewriteRequestFormatError(reason, err);
             const wrapped = new Error(reason);
             wrapped.cause = err;
@@ -205,7 +212,7 @@ export async function runAiRewriteForMessage(payload, options = {}) {
                 }
                 break;
             } catch (err) {
-                if (isNonRetryableAiRewriteError(err)) throw err;
+                if (isAiRewriteRequestUnsettledError(err) || isNonRetryableAiRewriteError(err)) throw err;
                 if (attempt >= maxAttempts || !isTaskStillFresh(task)) throw err;
                 recordAiRewriteDebug('retry', {
                     generationId: task.generationId || '',

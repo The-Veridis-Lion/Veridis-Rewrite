@@ -42,6 +42,12 @@
 
 <p align="center"><img src="images/rewrite-presets.svg" width="960" alt="规则预设与 AI 连接管理示意"></p>
 
+## 3.7.1 更新
+
+- 修复重复净化、旧痕迹与撤回时的坐标错位。
+- 修复 think 与 UpdateVariable 区块的保护范围识别。
+- 修复 AI 请求超时、重试与调试日志显示。
+
 ## 3.7.0 更新
 
 - 首页可按需导入 23 组、303 条推荐规则，导入后不会自动启用。
