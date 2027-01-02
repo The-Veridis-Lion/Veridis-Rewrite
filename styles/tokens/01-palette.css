@@ -135,6 +135,11 @@
     --re-pair-underline: #1D4ED8;
     /* 匹配测试区命中高亮：柔和琥珀，日间压低浓度，避免盖住文字 */
     --blai-test-match-bg: rgba(214, 158, 46, 0.32);
+    /* 匹配测试「替换后」预览的红删 / 绿增：全主题统一使用同一组低饱和砖红与灰绿，
+       不跟随 --status-danger / --status-success 在各主题漂移出鲜红亮绿；
+       浅底档在此，深底档在 02-themes.css 覆盖，五套主题下对各底色均 ≥4.5:1。 */
+    --blai-regex-replace-del-ink: #A05252;
+    --blai-regex-replace-ins-ink: #487655;
     /* 强调色拆三个角色，不可混用：
        --accent-color    实心块底色（按钮/开关/选中条）
        --accent-ink      浅底上的强调文字与图标

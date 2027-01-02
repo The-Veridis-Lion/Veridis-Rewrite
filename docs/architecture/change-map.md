@@ -9,7 +9,7 @@
 | --- | --- |
 | 加一个页面 | 模板 `section.page-panel` → `.rail` 与 `.bottom-nav` 各加按钮 → `ui/shell.js` 元数据 → 新建 `src/<page>/` |
 | 加一条设置项 | `settings/defaults.js` + `migration.js` 的 `ensureSettingsShape` + 对应页 view/events |
-| 改匹配或替换行为 | `rules/regex.js`（编译）与 `rules/engine.js`（替换）；替换文本的 `{{random::}}` 宏在 `rules/engine/randomMacro.js` 展开、`patterns.js` 的 `resolveProcessorReplacement` 三模式统一套用并透传 `streamingChoices`，匹配测试的确定性随机在 `rules/events/testPreview.js` 注入 |
+| 改匹配或替换行为 | `rules/regex.js`（编译）与 `rules/engine.js`（替换）；替换文本的 `{{random::}}` 宏在 `rules/engine/randomMacro.js` 展开、`patterns.js` 的 `resolveProcessorReplacement` 三模式统一套用并透传 `streamingChoices`，匹配测试三态渲染与确定性随机在 `rules/events/testPreviewText.js`（纯函数，可单测）计算、`rules/events/testPreview.js` 应用视图 |
 | 改匹配测试输入框高度 / resize handle | 模板 `#blai-regex-test-resize-handle` 在 `purifier-forms.html`，样式 `pages/home/home-regex-highlight.css`，拖拽 / 键盘绑定 `rules/events/testPreview.js` 的 `bindTestResizeHandle()`；命中 / 替换后两视图共用这一块。所有带拖动手柄的多行文本框由 `components/02-controls.css` 的 `.blai-textarea { min-height: var(--blai-size-88) }` 统一保底，弹窗内再由 `components/03-toasts.css` 把通用单行档拉回多行档，拖到最小仍看得见手柄 |
 | 改正则报错文案 | `rules/regex.js` 的 `translateRegexError` |
 | 改 AI 改写调度 | `aiRewrite/runtime.js`；写回范围在 `matching.js`；终稿合并与 `chat/cleanse.js` 一起看 |

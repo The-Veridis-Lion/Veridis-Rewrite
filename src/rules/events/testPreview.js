@@ -6,8 +6,8 @@
  * 随机项按「命中序号 + seed」对替换项数取模固定，避免每次输入乱跳；
  * 点「换一组」只改 seed 再重绘。多命中时只渲染不重叠的匹配（与命中视图的合并口径一致）。
  */
-import { resolveProcessorReplacement } from '../engine/patterns.js';
 import { getSingleRuleReplacementValues } from '../view.js';
+import { buildReplacementText } from './testPreviewText.js';
 
 let regexTestView = 'match';
 let replacementSeed = 0;
@@ -58,59 +58,6 @@ function bindTestResizeHandle() {
     });
 }
 
-function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-}
-
-function buildReplacementText(sample, matches, mode, replacements) {
-    if (!matches.length) return { html: '', replacedCount: 0, hasNoReplacement: false };
-    if (!replacements.length) return { html: '', replacedCount: 0, hasNoReplacement: true };
-
-    const drawable = matches.filter((m) => m.end > m.start).sort((a, b) => a.start - b.start || b.end - a.end);
-    const merged = [];
-    for (const match of drawable) {
-        const last = merged[merged.length - 1];
-        if (last && match.start <= last.end) last.end = Math.max(last.end, match.end);
-        else merged.push({ ...match });
-    }
-
-    const kind = mode === 'regex' ? 'regex' : 'simple';
-    let html = '';
-    let cursor = 0;
-    let replacedCount = 0;
-    for (const match of merged) {
-        html += escapeHtml(sample.slice(cursor, match.start));
-        const original = sample.slice(match.start, match.end);
-        const chosen = replacements[(replacedCount + replacementSeed) % replacements.length];
-        // args 与 String.replace 回调参数同构（捕获组 + offset + input），由测试匹配处留存；
-        // 合并区间可能吞掉后续命中，保留首个命中的捕获组用于 $1 展开。
-        const args = Array.isArray(match.args) ? match.args : [];
-        // 随机宏与替换项共用「命中序号 + seed」的确定性随机，避免每敲一个字宏值就乱跳；
-        // 「换一组」改 seed 时宏值一起换，和替换项步调一致。
-        const macroRandom = (() => {
-            let call = 0;
-            return () => ((replacedCount + replacementSeed + call++) * 0.6180339887) % 1;
-        })();
-        const replacement = String(resolveProcessorReplacement(
-            { kind, replacements: [chosen] }, original, args, { random: macroRandom },
-        ) ?? '');
-        if (replacement === original) {
-            html += escapeHtml(original);
-        } else {
-            html += '<del class="blai-regex-replace-del">' + escapeHtml(original) + '</del>'
-                + '<ins class="blai-regex-replace-ins">' + escapeHtml(replacement) + '</ins>';
-        }
-        replacedCount += 1;
-        cursor = match.end;
-    }
-    html += escapeHtml(sample.slice(cursor));
-    if (html.endsWith('\n')) html += ' ';
-    return { html, replacedCount, hasNoReplacement: false };
-}
-
 /** 应用当前视图：命中与替换后共用同一个多行文本框，只切换容器内的覆盖层。
     两个视图标签只要测试面板展开就常驻，不按「有没有命中」临时显隐；
     无命中时切换过去显示明确的空态，而不是悄悄退回命中视图。 */
@@ -148,11 +95,14 @@ function render() {
     const $result = $('#blai-regex-test-result');
     if (!$result.length) return;
     const { sample, matches, mode } = lastState;
-    const built = buildReplacementText(sample, matches, mode, getSingleRuleReplacementValues(mode));
-    if (built.hasNoReplacement) {
+    const built = buildReplacementText(sample, matches, mode, getSingleRuleReplacementValues(mode), replacementSeed);
+    if (built.replacedCount) {
+        const note = built.isEmptyReplacement
+            ? '<div class="blai-regex-replace-note">未填写替换内容，按删除处理</div>'
+            : '';
+        $result.html(built.html + note);
+    } else if (built.isEmptyReplacement) {
         $result.html('<span class="blai-regex-replace-hint">有命中但未填写替换内容——实际改写会删除这些命中项</span>');
-    } else if (built.replacedCount) {
-        $result.html(built.html);
     } else if (!String(sample ?? '').trim()) {
         $result.html('<span class="blai-regex-replace-hint">输入样本后显示替换预览</span>');
     } else if (!matches.length) {

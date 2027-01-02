@@ -288,14 +288,24 @@
 }
 
 .blai-regex-replace-del {
-    color: var(--status-danger);
+    color: var(--blai-regex-replace-del-ink);
     text-decoration: line-through;
+    text-decoration-color: var(--blai-regex-replace-del-ink);
     text-decoration-thickness: var(--blai-border-1);
 }
 
 .blai-regex-replace-ins {
-    color: var(--status-success);
+    color: var(--blai-regex-replace-ins-ink);
     font-weight: var(--blai-weight-medium);
+    /* 与净化对比的 insert 一致：只靠绿色区分，不叠浏览器默认下划线。 */
+    text-decoration: none;
+}
+
+/* 空替换提示：附在可视化结果末尾的小字，不遮挡红删标记。 */
+.blai-regex-replace-note {
+    margin-top: var(--blai-space-8);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
 }
 
 .blai-regex-replace-hint {

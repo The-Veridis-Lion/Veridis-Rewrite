@@ -47,6 +47,8 @@
     --re-alt: #C69EE4;
     --re-error: #E196B9;
     --re-pair-underline: #B9CFF5;
+    --blai-regex-replace-del-ink: #D6A0A0;
+    --blai-regex-replace-ins-ink: #8FBC9A;
 }
 
 .blai-scope[data-theme="light"] {
@@ -125,6 +127,8 @@
     --re-pair-underline: #B9CFF5;
     /* 深底上适当提高浓度，柔和不刺眼 */
     --blai-test-match-bg: rgba(230, 170, 60, 0.38);
+    --blai-regex-replace-del-ink: #D6A0A0;
+    --blai-regex-replace-ins-ink: #8FBC9A;
 }
 
 /* 暖米：画布取低彩米灰 #EDEBE4（L*93.0 / C*3.7）。容器由近白 #FEFDF9 压到

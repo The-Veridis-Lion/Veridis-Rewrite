@@ -66,8 +66,9 @@
     padding-left: var(--blai-space-10);
 }
 
+/* 分组聚合卡内的条目头：语法标签贴左与下方查找词左边缘对齐，⋮ 固定在最右。 */
 .blai-rule-search-item-only-head {
-    justify-content: flex-end;
+    justify-content: space-between;
 }
 
 @media screen and (max-width: 600px) {
