@@ -23,12 +23,13 @@
     gap: var(--blai-space-6);
 }
 
+/* 与分组命中卡内图标同在 --blai-space-12 基线上，两种搜索结果左缩进一致。 */
 .blai-rule-search-section-head {
     display: flex;
     align-items: center;
     gap: var(--blai-space-6);
     min-width: 0;
-    padding: 0 var(--blai-space-2);
+    padding: 0 var(--blai-space-2) 0 var(--blai-space-12);
     color: var(--text-secondary);
     font-size: var(--blai-fs-body);
     font-weight: var(--blai-weight-medium);
@@ -59,11 +60,12 @@
     font-size: var(--blai-fs-note);
 }
 
+/* 条目卡外框与分组命中卡外框齐平，不再额外阶梯缩进。 */
 .blai-rule-search-section-items {
     display: flex;
     flex-direction: column;
     gap: var(--blai-space-6);
-    padding-left: var(--blai-space-10);
+    padding-left: 0;
 }
 
 /* 分组聚合卡内的条目头：语法标签贴左与下方查找词左边缘对齐，⋮ 固定在最右。 */
@@ -72,9 +74,6 @@
 }
 
 @media screen and (max-width: 600px) {
-.blai-rule-search-section-items {
-    padding-left: var(--blai-space-4);
-}
 .blai-rule-search-section-head {
     flex-wrap: wrap;
 }

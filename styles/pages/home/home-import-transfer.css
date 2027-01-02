@@ -308,8 +308,8 @@
 }
 }
 
-/* 查找 → 替换：两侧内容按自然宽度贴合、单行高度，箭头左右间距统一由 token 控制。
-   超长文本交给 KWIC 预算裁剪，不靠弹性空白把箭头推远。 */
+/* 查找 → 替换：阅读顺序左优先、按自然宽度贴合、单行高度，箭头左右间距统一由 token 控制。
+   放不下箭头与替换项时整段尾部省略，不硬把替换项留在右侧；仅关键词独中替换项时反向保命中。 */
 .blai-rule-search-result-preview {
     display: flex;
     align-items: center;
@@ -322,6 +322,9 @@
     flex: 0 0 auto;
     min-width: 0;
     max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .blai-rule-search-result-preview .blai-target {
@@ -331,6 +334,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.blai-rule-search-result-preview.blai-is-tail-omitted .blai-arrow,
+.blai-rule-search-result-preview.blai-is-tail-omitted .blai-target,
+.blai-rule-search-result-preview.blai-is-head-omitted .blai-arrow,
+.blai-rule-search-result-preview.blai-is-head-omitted .blai-source {
+    display: none;
 }
 
 @media screen and (max-width: 600px) {

@@ -82,19 +82,66 @@ function measureFullSnippet(node, measureText) {
     return measureSnippetHtml(highlightSearchSnippet(raw, keyword, raw.length), measureText);
 }
 
+// 一侧剩余不足约 3 个汉字宽时，宁可整段省略也不留「【…」这类无意义碎片。
+const MIN_SIDE_WIDTH = 48;
+
+function hasKeyword(raw, keyword) {
+    const needle = String(keyword ?? '').trim().toLowerCase();
+    return needle ? String(raw ?? '').toLowerCase().includes(needle) : false;
+}
+
 /**
- * 按行给查找词 / 替换词分配宽度：
- * 短项保留自然宽度，不被另一侧的超长文本按比例连带压扁；只有真正超长的一侧才进入 KWIC 裁剪。
- * 箭头左右间距仍由 CSS gap 控制，这里只约束两端最大宽度。
+ * 预览行按阅读顺序左优先分配宽度（纯计算，不依赖 DOM）。
+ * available 已扣除箭头与两侧 CSS gap；返回值是两端的像素预算上限。
+ * - 默认查找项优先，剩余空间放得下箭头与替换项才显示它们，否则整段尾部省略；
+ * - 仅当关键词独中替换项时反向保命中，避免高亮被裁掉。
+ */
+export function allocateRulePreviewLayout({ available, srcNatural, tgtNatural, srcHit = false, tgtHit = false }) {
+    const safe = 2 * FIT_SAFETY_PX;
+    if (srcNatural + tgtNatural <= available - safe) {
+        return { srcMax: srcNatural, tgtMax: tgtNatural, omitHead: false, omitTail: false };
+    }
+    if (tgtHit && !srcHit) {
+        const tgtMax = Math.min(tgtNatural, available);
+        const rest = available - tgtMax - safe;
+        if (rest >= MIN_SIDE_WIDTH) {
+            return { srcMax: rest, tgtMax, omitHead: false, omitTail: false };
+        }
+        return { srcMax: 0, tgtMax, omitHead: true, omitTail: false };
+    }
+    const srcMax = Math.min(srcNatural, available);
+    const rest = available - srcMax - safe;
+    if (rest >= MIN_SIDE_WIDTH) {
+        return { srcMax, tgtMax: Math.min(tgtNatural, rest), omitHead: false, omitTail: false };
+    }
+    return { srcMax: available, tgtMax: 0, omitHead: false, omitTail: true };
+}
+
+function renderBudgetedSnippet(node, raw, keyword, maxWidth, measureText, forcedEllipsis = '') {
+    const budget = computeSnippetBudget(raw, keyword, maxWidth, measureText);
+    let html = budget === Infinity
+        ? highlightSearchSnippet(raw, keyword, raw.length)
+        : highlightSearchSnippet(raw, keyword, budget);
+    if (forcedEllipsis === 'tail' && !html.endsWith('…')) html += '…';
+    if (forcedEllipsis === 'head' && !html.startsWith('…')) html = '…' + html;
+    node.innerHTML = html;
+}
+
+/**
+ * 按行给查找词 / 替换词分配宽度并直接渲染：
+ * 短项保留自然宽度，长查找词从左到右自然占满整行，不再为短替换项预留 45% 宽度。
+ * 箭头左右间距仍由 CSS gap 控制，这里只约束两端最大宽度与省略标记。
  */
 function fitRuleSearchPreviewRows(root) {
     const rows = root.querySelectorAll('.blai-rule-search-result-preview');
+    let fitted = 0;
     rows.forEach((row) => {
         const src = row.querySelector('.blai-source[data-blai-snippet-raw]');
         const tgt = row.querySelector('.blai-target[data-blai-snippet-raw]');
         if (!src || !tgt) return;
         src.style.maxWidth = '';
         tgt.style.maxWidth = '';
+        row.classList.remove('blai-is-tail-omitted', 'blai-is-head-omitted');
         const view = row.ownerDocument.defaultView;
         const gap = Number.parseFloat(view.getComputedStyle(row).columnGap) || 0;
         const arrow = row.querySelector('.blai-arrow');
@@ -103,20 +150,37 @@ function fitRuleSearchPreviewRows(root) {
         const srcMeasure = createFontMeasurer(src);
         const tgtMeasure = createFontMeasurer(tgt);
         if (!srcMeasure || !tgtMeasure || available <= 0) return;
-        const srcNatural = measureFullSnippet(src, srcMeasure);
-        const tgtNatural = measureFullSnippet(tgt, tgtMeasure);
-        if (srcNatural + tgtNatural <= available - 2 * FIT_SAFETY_PX) return;
-        const shortShare = available * 0.45;
-        const srcBudget = tgtNatural <= shortShare
-            ? Math.max(shortShare, available - tgtNatural - 2 * FIT_SAFETY_PX)
-            : srcNatural <= shortShare
-                ? srcNatural
-                : Math.floor(available * 0.55);
-        const clampedSrc = Math.min(srcNatural, Math.max(1, srcBudget));
-        const tgtBudget = Math.min(tgtNatural, Math.max(1, available - clampedSrc - 2 * FIT_SAFETY_PX));
-        src.style.maxWidth = `${Math.floor(clampedSrc)}px`;
-        tgt.style.maxWidth = `${Math.floor(tgtBudget)}px`;
+        const srcRaw = src.getAttribute('data-blai-snippet-raw') ?? '';
+        const tgtRaw = tgt.getAttribute('data-blai-snippet-raw') ?? '';
+        const keyword = src.getAttribute('data-blai-snippet-keyword') ?? '';
+        const layout = allocateRulePreviewLayout({
+            available,
+            srcNatural: measureFullSnippet(src, srcMeasure),
+            tgtNatural: measureFullSnippet(tgt, tgtMeasure),
+            srcHit: hasKeyword(srcRaw, keyword),
+            tgtHit: hasKeyword(tgtRaw, keyword),
+        });
+        if (layout.omitTail) {
+            row.classList.add('blai-is-tail-omitted');
+            src.style.maxWidth = `${Math.floor(layout.srcMax)}px`;
+            renderBudgetedSnippet(src, srcRaw, keyword, layout.srcMax - srcMeasure('…'), srcMeasure, 'tail');
+            fitted += 1;
+            return;
+        }
+        if (layout.omitHead) {
+            row.classList.add('blai-is-head-omitted');
+            tgt.style.maxWidth = `${Math.floor(layout.tgtMax)}px`;
+            renderBudgetedSnippet(tgt, tgtRaw, keyword, layout.tgtMax - tgtMeasure('…'), tgtMeasure, 'head');
+            fitted += 1;
+            return;
+        }
+        src.style.maxWidth = `${Math.floor(layout.srcMax)}px`;
+        tgt.style.maxWidth = `${Math.floor(layout.tgtMax)}px`;
+        renderBudgetedSnippet(src, srcRaw, keyword, layout.srcMax, srcMeasure);
+        renderBudgetedSnippet(tgt, tgtRaw, keyword, layout.tgtMax, tgtMeasure);
+        fitted += 2;
     });
+    return fitted;
 }
 
 /** 重算容器内所有搜索片段；返回实际重算的元素数。分组名不参与裁剪，只处理查找词 / 替换词。 */
@@ -129,9 +193,10 @@ export function fitRuleSearchSnippets(root) {
         const keyword = node.getAttribute('data-blai-snippet-keyword') ?? '';
         node.innerHTML = highlightSearchSnippet(raw, keyword, raw.length);
     });
-    fitRuleSearchPreviewRows(root);
-    let fitted = 0;
+    // 预览行由 allocateRulePreviewLayout 统一分配，避免通用循环二次覆盖强制省略标记。
+    let fitted = fitRuleSearchPreviewRows(root);
     nodes.forEach((node) => {
+        if (node.closest('.blai-rule-search-result-preview')) return;
         const raw = node.getAttribute('data-blai-snippet-raw') ?? '';
         const keyword = node.getAttribute('data-blai-snippet-keyword') ?? '';
         const width = node.clientWidth;

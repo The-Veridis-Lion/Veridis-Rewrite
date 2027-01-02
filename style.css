@@ -731,8 +731,9 @@ button:not(.blai-rule-menu-item):not(.blai-subrule-menu-item):not(.blai-subrule-
 .blai-rule-search-menu-item + .blai-rule-search-menu-item{border-top: 0}
 @media (hover: hover){.blai-rule-search-menu-item:hover{background: var(--blai-state-hover-bg) !important;color: var(--blai-state-hover-ink) !important}}
 .blai-rule-search-result-preview{display: flex;align-items: center;gap: var(--blai-rule-search-arrow-gap);min-width: 0;font-size: var(--blai-fs-sub)}
-.blai-rule-search-result-preview .blai-source{flex: 0 0 auto;min-width: 0;max-width: 100%}
+.blai-rule-search-result-preview .blai-source{flex: 0 0 auto;min-width: 0;max-width: 100%;white-space: nowrap;overflow: hidden;text-overflow: ellipsis}
 .blai-rule-search-result-preview .blai-target{flex: 0 0 auto;min-width: 0;max-width: 100%;white-space: nowrap;overflow: hidden;text-overflow: ellipsis}
+.blai-rule-search-result-preview.blai-is-tail-omitted .blai-arrow,.blai-rule-search-result-preview.blai-is-tail-omitted .blai-target,.blai-rule-search-result-preview.blai-is-head-omitted .blai-arrow,.blai-rule-search-result-preview.blai-is-head-omitted .blai-source{display: none}
 @media screen and (max-width: 600px){.blai-edit-modal-title{font-size: var(--blai-fs-title)}
 .blai-subrule-replacement-head{gap: var(--blai-space-6)}
 .blai-regex-replacement-actions{gap: var(--blai-space-4)}
@@ -769,14 +770,13 @@ button:not(.blai-rule-menu-item):not(.blai-subrule-menu-item):not(.blai-subrule-
 .blai-rule-search-group-previews{display: flex;flex-direction: column;gap: var(--blai-space-4);padding-top: var(--blai-space-4);border-top: var(--blai-border-1) solid var(--border-color)}
 .blai-rule-search-group-previews .blai-rule-search-result-preview{color: var(--text-secondary);font-size: var(--blai-fs-note)}
 .blai-rule-search-section{display: flex;flex-direction: column;gap: var(--blai-space-6)}
-.blai-rule-search-section-head{display: flex;align-items: center;gap: var(--blai-space-6);min-width: 0;padding: 0 var(--blai-space-2);color: var(--text-secondary);font-size: var(--blai-fs-body);font-weight: var(--blai-weight-medium)}
+.blai-rule-search-section-head{display: flex;align-items: center;gap: var(--blai-space-6);min-width: 0;padding: 0 var(--blai-space-2) 0 var(--blai-space-12);color: var(--text-secondary);font-size: var(--blai-fs-body);font-weight: var(--blai-weight-medium)}
 .blai-rule-search-section-name{min-width: 0;overflow-wrap: anywhere;white-space: normal}
 .blai-rule-search-section-count{flex: 0 0 auto;color: var(--text-secondary);font-size: var(--blai-fs-note);font-weight: var(--blai-weight-normal)}
 .blai-rule-search-expand-group{flex: 0 0 auto;margin-left: auto;padding: var(--blai-space-2) var(--blai-space-6);border: 0;border-radius: var(--blai-radius-sm);background: transparent;color: var(--accent-ink);font: inherit;font-size: var(--blai-fs-note)}
-.blai-rule-search-section-items{display: flex;flex-direction: column;gap: var(--blai-space-6);padding-left: var(--blai-space-10)}
+.blai-rule-search-section-items{display: flex;flex-direction: column;gap: var(--blai-space-6);padding-left: 0}
 .blai-rule-search-item-only-head{justify-content: space-between}
-@media screen and (max-width: 600px){.blai-rule-search-section-items{padding-left: var(--blai-space-4)}
-.blai-rule-search-section-head{flex-wrap: wrap}}
+@media screen and (max-width: 600px){.blai-rule-search-section-head{flex-wrap: wrap}}
 #blai-rule-edit-modal .blai-edit-modal-head{display: flex;align-items: center;justify-content: space-between;gap: var(--blai-space-10);margin: 0 0 var(--blai-space-6);padding: 0;border-bottom: 0;flex-shrink: 0}
 #blai-rule-edit-modal .blai-edit-head-actions .blai-edit-filter-trigger,#blai-rule-edit-modal .blai-edit-head-actions .blai-modal-close-x{height: var(--blai-size-28);min-height: var(--blai-size-28)}
 :is(#blai-rule-edit-modal .blai-edit-head-actions,#blai-subrule-edit-modal .blai-subrule-modal-header) .blai-modal-close-x{width: var(--blai-size-28) !important;min-width: var(--blai-size-28) !important;height: var(--blai-size-28) !important;min-height: var(--blai-size-28) !important}

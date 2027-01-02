@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { initAppContext } from '../src/host/appContext.js';
 import { extensionName } from '../src/settings/defaults.js';
 import { buildRuleSearchResults, highlightSearchSnippet } from '../src/rules/view/search.js';
-import { computeSnippetBudget } from '../src/rules/view/searchSnippetFit.js';
+import { computeSnippetBudget, allocateRulePreviewLayout } from '../src/rules/view/searchSnippetFit.js';
 
 const MARK = '<mark class="blai-search-mark">';
 
@@ -133,4 +133,48 @@ test('不过度省略：裁剪省不出空间时宁可完整显示，不把「�
     assert.equal(highlightSearchSnippet('颧骨', '骨', 24), '颧' + MARK + '骨' + '</mark>');
     assert.equal(computeSnippetBudget('颧骨脸颊', '骨', 42, uniformMeasure), 2, '确有空间收益时才裁右侧');
     assert.ok(highlightSearchSnippet('颧骨脸颊', '骨', 2).startsWith('颧' + MARK + '骨' + '</mark>'), '裁剪仍保留命中前的开头');
+});
+
+test('预览行左优先：长查找词 + 短替换项时整段尾部省略，不硬留替换项', () => {
+    const layout = allocateRulePreviewLayout({
+        available: 500, srcNatural: 700, tgtNatural: 66, srcHit: true, tgtHit: false,
+    });
+    assert.equal(layout.omitTail, true, '剩余空间不足时隐藏箭头与替换项');
+    assert.equal(layout.srcMax, 500, '查找项占满整行可用宽');
+    assert.equal(layout.tgtMax, 0);
+});
+
+test('预览行左优先：短查找词完整保留，长替换项在剩余宽度内自然省略', () => {
+    const layout = allocateRulePreviewLayout({
+        available: 200, srcNatural: 40, tgtNatural: 260, srcHit: true, tgtHit: false,
+    });
+    assert.equal(layout.omitTail, false);
+    assert.equal(layout.srcMax, 40, '查找词保持自然宽不被压扁');
+    assert.ok(layout.tgtMax > 100 && layout.tgtMax < 160, '替换项吃掉剩余宽并自然省略');
+});
+
+test('预览行左优先：剩余不足有意义宽度时不留「【…」碎片', () => {
+    const layout = allocateRulePreviewLayout({
+        available: 200, srcNatural: 160, tgtNatural: 66, srcHit: true, tgtHit: false,
+    });
+    assert.equal(layout.omitTail, true, '剩余 36px 不足以显示替换项，整段尾部省略');
+    assert.equal(layout.srcMax, 200, '查找项占满整行');
+});
+
+test('预览行命中例外：关键词只命中替换项时反向保住高亮', () => {
+    const layout = allocateRulePreviewLayout({
+        available: 200, srcNatural: 260, tgtNatural: 66, srcHit: false, tgtHit: true,
+    });
+    assert.equal(layout.omitHead, false);
+    assert.equal(layout.tgtMax, 66, '替换项完整保留，命中词不丢');
+    assert.ok(layout.srcMax < 200, '查找项让位并在末尾省略');
+});
+
+test('预览行命中例外：查找项完全放不下时隐藏查找项与箭头，仅保留替换项前省略', () => {
+    const layout = allocateRulePreviewLayout({
+        available: 60, srcNatural: 260, tgtNatural: 66, srcHit: false, tgtHit: true,
+    });
+    assert.equal(layout.omitHead, true);
+    assert.equal(layout.srcMax, 0);
+    assert.equal(layout.tgtMax, 60);
 });
