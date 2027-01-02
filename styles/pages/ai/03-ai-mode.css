@@ -1,9 +1,18 @@
 /* API 连接区层级布局：头部只留主开关，自动触发按启用状态渐进展开，
    预设模式双端统一单行（标题 + 问号在左、全局/独立分段在右）。 */
 
+/* 宽屏两项与「供应商 / Base URL」同列宽，避免拉成整行显得过长；
+   模式条底边对齐左侧预设控件底边，同一行不错位。 */
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-mode-row {
+    align-self: end;
+}
+
+/* 窄屏列宽不足以容纳模式条时，两项回退为整行。 */
+@media (max-width: 1024px) {
 #blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-api-preset-field,
 #blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-mode-row {
     grid-column: 1 / -1;
+}
 }
 
 #blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-bar {
