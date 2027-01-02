@@ -229,7 +229,7 @@
     gap: var(--blai-space-10);
 }
 
-/* 第一行：文件夹图标 + 分组名（省略）+ 语法标签，标签跟在分组名后面。 */
+/* 第一行：文件夹图标 + 分组名（完整显示）+ 语法标签，标签跟在分组名后面。 */
 .blai-rule-search-result-group {
     display: inline-flex;
     align-items: center;
@@ -243,9 +243,8 @@
 
 .blai-rule-search-result-group-name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .blai-rule-search-menu-wrap {
@@ -309,22 +308,26 @@
 }
 }
 
+/* 查找 → 替换：两侧内容按自然宽度贴合、单行高度，箭头左右间距统一由 token 控制。
+   超长文本交给 KWIC 预算裁剪，不靠弹性空白把箭头推远。 */
 .blai-rule-search-result-preview {
     display: flex;
     align-items: center;
-    gap: var(--blai-space-6);
+    gap: var(--blai-rule-search-arrow-gap);
     min-width: 0;
     font-size: var(--blai-fs-sub);
 }
 
 .blai-rule-search-result-preview .blai-source {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     min-width: 0;
+    max-width: 100%;
 }
 
 .blai-rule-search-result-preview .blai-target {
-    flex: 0 0 38%;
+    flex: 0 0 auto;
     min-width: 0;
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

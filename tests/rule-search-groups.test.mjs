@@ -59,6 +59,20 @@ test('组名命中与条目命中并存时，分组卡和其余条目互不重�
     assert.ok(mixed.itemHits.every((item) => item.ruleIndex === 1), '已命中分组名的组内条目不重复出现');
 });
 
+test('分组名完整显示：超长分组名不被 32 字预算截断', () => {
+    const longName = '非常冗长的规则分组名称用于验证搜索结果里的分组名完整显示而不被省略号裁掉的后缀部分';
+    setup([{ name: longName, subRules: [{ mode: 'text', targets: ['无'] , replacements: [''] }] }]);
+    const groupView = buildRuleSearchView('分组名');
+    assert.equal(groupView.groupCards.length, 1);
+    const plain = groupView.groupCards[0].groupName.replace(/<[^>]+>/g, '');
+    assert.equal(plain, longName, '分组卡名称应完整无省略');
+    assert.ok(!plain.includes('…'), '分组卡名称不应有省略号');
+    const itemView = buildRuleSearchView('无');
+    assert.equal(itemView.itemHits.length, 1);
+    const itemPlain = itemView.itemHits[0].groupName.replace(/<[^>]+>/g, '');
+    assert.equal(itemPlain, longName, '条目卡分组名也应完整无省略');
+});
+
 test('单条 AI 改写要求命中仍可检索', () => {
     setup([{
         name: '普通组',

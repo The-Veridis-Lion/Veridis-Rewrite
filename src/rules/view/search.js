@@ -227,7 +227,13 @@ export function formatReplacementPreview(replacements, mode = 'text') {
 
 export const RULE_SEARCH_SNIPPET_MAX = 32;
 
-/** 围绕关键词截取原始文本片段，左右超长用省略号标出，并在原文上定位后逐段转义高亮。 */
+/**
+ * 左锚定 + 命中优先截取原始文本片段：
+ * - 未命中时从开头保留，只在超出预算的右侧加省略号；
+ * - 命中靠前（前缀 + 命中词能放进预算）时从 0 起完整保留开头与命中词，只裁右侧，
+ *   绝不为了「居中窗口」把命中前的几个字砍掉；
+ * - 命中太靠后放不下前缀时，才围绕命中词取窗口，并在真正裁掉的一侧标省略号。
+ */
 export function highlightSearchSnippet(rawText, keyword, maxLength = RULE_SEARCH_SNIPPET_MAX) {
     const text = String(rawText ?? '');
     const raw = String(keyword ?? '').trim();
@@ -236,11 +242,13 @@ export function highlightSearchSnippet(rawText, keyword, maxLength = RULE_SEARCH
     const hit = needle ? text.toLowerCase().indexOf(needle) : -1;
     if (hit < 0) {
         const clipped = text.length > budget;
-        return (clipped ? '…' : '') + safeHtml(clipped ? text.slice(0, budget) : text) + (clipped ? '…' : '');
+        return safeHtml(clipped ? text.slice(0, budget) : text) + (clipped ? '…' : '');
     }
-    const leftBudget = Math.floor((budget - needle.length) / 2);
-    const start = Math.max(0, hit - leftBudget);
-    const end = Math.min(text.length, start + budget);
+    const anchorEnd = hit + needle.length;
+    const start = anchorEnd <= budget
+        ? 0
+        : Math.max(0, hit - Math.floor((budget - needle.length) / 2));
+    const end = Math.min(text.length, Math.max(start + budget, anchorEnd));
     const finalStart = Math.max(0, end - budget);
     const prefix = finalStart > 0 ? '…' : '';
     const suffix = end < text.length ? '…' : '';
@@ -314,7 +322,7 @@ export function buildRuleSearchResults(keyword) {
                 ruleIndex,
                 subRuleIndex,
                 groupRaw,
-                groupName: highlightSearchSnippet(groupRaw, rawKeyword),
+                groupName: highlightSearchSnippet(groupRaw, rawKeyword, groupRaw.length),
                 tagText: getRulePreviewTagText(mode),
                 sourceRaw,
                 sourcePreview: highlightSearchSnippet(sourceRaw, rawKeyword),
@@ -367,7 +375,7 @@ export function buildRuleSearchView(keyword) {
         groupCards.push({
             ruleIndex,
             groupRaw,
-            groupName: highlightSearchSnippet(groupRaw, rawKeyword),
+            groupName: highlightSearchSnippet(groupRaw, rawKeyword, groupRaw.length),
             count: subRules.length,
             previews: subRules.slice(0, RULE_SEARCH_GROUP_PREVIEW_LIMIT).map((sub) => makeGroupItemPreview(sub, rawKeyword)),
         });

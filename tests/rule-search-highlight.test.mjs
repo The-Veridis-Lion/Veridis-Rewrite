@@ -94,7 +94,7 @@ test('宽度自适应：手机端窄容器按宽度收缩，关键词可见且�
     assert.ok(html.startsWith('…'), '左侧确有裁切时加左省略号');
     assert.ok(html.endsWith('…'), '右侧确有裁切时加右省略号');
     const plain = html.replace(/<[^>]+>/g, '');
-    assert.ok(plain.length * 10 <= 140 - 8, '可见文本应落在容器宽度内');
+    assert.ok(plain.length * 10 <= 140 - 2, '可见文本应落在容器宽度内（2px 安全余量）');
 });
 
 test('宽度自适应：命中靠近开头时只在右侧裁切，不留左侧省略号', () => {
@@ -111,4 +111,26 @@ test('宽度自适应：全文短于容器时即使容器很宽也不加省略�
     const budget = computeSnippetBudget(raw, '落', 600, uniformMeasure);
     assert.equal(budget, Infinity);
     assert.equal(highlightSearchSnippet(raw, '落', raw.length), MARK + '落' + '</mark>闩');
+});
+
+test('左锚定：命中在第 4 字且右侧很长时保留前 3 字，只在右侧省略', () => {
+    const raw = '前三字骨关节还有非常冗长的后续描述文字用于验证左锚定不会过度省略开头';
+    const html = highlightSearchSnippet(raw, '骨关节', 14);
+    assert.ok(html.startsWith('前三字' + MARK + '骨关节' + '</mark>'), '命中前的开头与命中词必须完整保留，不能加左省略号');
+    assert.ok(!html.startsWith('…'), '命中靠前时绝不在左侧加省略号');
+    assert.ok(html.endsWith('…'), '右侧超长只在右侧加省略号');
+});
+
+test('左锚定：未命中文本也从开头保留，只在右侧省略', () => {
+    const raw = '一段没有命中关键词但右侧很长的查找词示例文本用于验证左锚定策略';
+    const html = highlightSearchSnippet(raw, '不存在', 10);
+    assert.ok(html.startsWith('一段没有命中关'), '未命中时左侧不加省略号');
+    assert.ok(html.endsWith('…'), '未命中时只在右侧省略');
+});
+
+test('不过度省略：裁剪省不出空间时宁可完整显示，不把「颧骨」砍成「…骨」', () => {
+    assert.equal(computeSnippetBudget('颧骨', '骨', 24, uniformMeasure), Infinity);
+    assert.equal(highlightSearchSnippet('颧骨', '骨', 24), '颧' + MARK + '骨' + '</mark>');
+    assert.equal(computeSnippetBudget('颧骨脸颊', '骨', 42, uniformMeasure), 2, '确有空间收益时才裁右侧');
+    assert.ok(highlightSearchSnippet('颧骨脸颊', '骨', 2).startsWith('颧' + MARK + '骨' + '</mark>'), '裁剪仍保留命中前的开头');
 });

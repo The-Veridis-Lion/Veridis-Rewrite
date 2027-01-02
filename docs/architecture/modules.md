@@ -34,7 +34,7 @@
 | `rules/engine/randomMacro.js` | 替换栏 `{{random::a::b::c}}` 宏的纯函数：`expandRandomMacros(text, options)` 按 `::` 切候选、多宏各自独立随机；有 `streamingChoices` 时以「替换串+宏序号」为 key 记住本次选择，跨帧与最终结果不重掷（候选/宏两类记忆以各自字段区分，混存同一 choices 不串）；无候选 / 单项 / 未闭合安全降级。`hasRandomMacro` 供快速判断 |
 | `rules/regex.js` | `compileRegexTarget`、`validateRegexTargetInput`、`translateRegexError`（英文错误 → 中文）、`buildSimpleWildcardPattern` |
 | `rules/regexHighlight.js` | `tokenizeRegexSource`、`renderRegexHighlightHtml` 行内高亮、`findBracketPairAt(source, caret)` 取光标侧括号与配对符号的两个下标；底纹只加在这两个符号字符上，不覆盖中间文本。配对高亮只由真实 `click/keyup/select` 触发（见下方「配对高亮触发时机」） |
-| `rules/view.js` 与 `view/` | 规则卡片与顶栏、编辑弹窗（`syncRuleEditFilterUi`）、规则搜索（`buildRuleSearchView(keyword)`：分组名命中出分组卡，条目命中 ≤5 平铺、>5 按组聚合渐进披露，含历史四件套；`localStorage blai-rule-search-history` 保留 10 条）。`view/` 下按职责拆为 `search.js`、`searchSnippetFit.js`（命中片段裁剪与高亮）、`modal.js`、`panels.js`、`mode-sheet.js`、`groupSortModal.js`、`subrule-transfer.js`（子规则跨分组、跨预设移动） |
+| `rules/view.js` 与 `view/` | 规则卡片与顶栏、编辑弹窗（`syncRuleEditFilterUi`）、规则搜索（`buildRuleSearchView(keyword)`：分组名命中出分组卡，条目命中 ≤5 平铺、>5 按组聚合渐进披露，含历史四件套；`localStorage blai-rule-search-history` 保留 10 条）。`view/` 下按职责拆为 `search.js`、`searchSnippetFit.js`（命中片段左锚定裁剪与高亮：先恢复完整原文再按行分配宽度，短项保自然宽，裁剪收益不足则不裁）、`modal.js`、`panels.js`、`mode-sheet.js`、`groupSortModal.js`、`subrule-transfer.js`（子规则跨分组、跨预设移动） |
 | `text/sentences.js`、`text/variableUpdates.js` | 句子切分；`collectVariableUpdateRanges` / `omitVariableUpdates` 剥离完整变量块 |
 
 ## AI 改写

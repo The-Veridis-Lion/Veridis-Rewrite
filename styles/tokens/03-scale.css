@@ -178,6 +178,8 @@
   --blai-info-popover-radius: var(--blai-radius-10);
   /* 说明气泡是长文本：双端各自限高，超出部分滚动，不挤占正文。 */
   --blai-info-popover-max-height: min(360px, 60vh);
+  /* 规则搜索预览行箭头左右间距：两侧统一走同一 token，不随文本长度拉出空白。 */
+  --blai-rule-search-arrow-gap: var(--blai-space-6);
   /* 纯 CSS 开关：轨道与滑块尺寸只在这里定义，组件文件不再写字面量。 */
   --blai-switch-track-width: var(--blai-size-32);
   --blai-switch-track-height: var(--blai-size-18);

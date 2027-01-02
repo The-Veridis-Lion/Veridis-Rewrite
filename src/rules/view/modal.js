@@ -36,7 +36,7 @@ function renderSearchItemCard(item, keyword, { showGroup = true } = {}) {
         <div class="blai-rule-search-result-head">
             <div class="blai-rule-search-result-group">
                 <i class="blai-ico blai-ico-folder-open"></i>
-                <span class="blai-rule-search-result-group-name" title="${safeHtml(item.groupRaw)}" data-blai-snippet-raw="${safeHtml(item.groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${item.groupName}</span>
+                <span class="blai-rule-search-result-group-name">${item.groupName}</span>
                 <span class="blai-tag">${item.tagText}</span>
             </div>
             <div class="blai-rule-search-menu-wrap">
@@ -72,7 +72,7 @@ function renderGroupHitCard(group, keyword) {
             <div class="blai-rule-search-result-head">
                 <div class="blai-rule-search-result-group">
                     <i class="blai-ico blai-ico-folder-open"></i>
-                    <span class="blai-rule-search-result-group-name" title="${safeHtml(group.groupRaw)}" data-blai-snippet-raw="${safeHtml(group.groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${group.groupName}</span>
+                    <span class="blai-rule-search-result-group-name">${group.groupName}</span>
                     <span class="blai-tag">分组 · ${group.count} 条</span>
                 </div>
                 <button type="button" class="blai-icon-btn blai-rule-search-open-group" data-action="group" data-rule-index="${group.ruleIndex}" data-subrule-index="-1" aria-label="打开分组详情" title="打开分组详情">
@@ -104,7 +104,7 @@ function renderItemSections(items, keyword) {
             <section class="blai-rule-search-section" data-rule-index="${ruleIndex}">
                 <div class="blai-rule-search-section-head">
                     <i class="blai-ico blai-ico-folder-open" aria-hidden="true"></i>
-                    <span class="blai-rule-search-section-name" title="${safeHtml(groupRaw)}" data-blai-snippet-raw="${safeHtml(groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${highlightSearchSnippet(groupRaw, keyword)}</span>
+                    <span class="blai-rule-search-section-name">${highlightSearchSnippet(groupRaw, keyword, groupRaw.length)}</span>
                     <span class="blai-rule-search-section-count">命中 ${groupItems.length} 条</span>
                     ${action}
                 </div>
