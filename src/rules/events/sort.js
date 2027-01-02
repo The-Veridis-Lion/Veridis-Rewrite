@@ -6,7 +6,7 @@ import { markRulesDataDirty, rulesUiState } from '.././state.js';
 import { closeMenuPopover, getPortalMenu, openMenuPopover } from '../../ui/popover.js';
 import { showToast, showRiskConfirmModal } from '../../ui/notifications.js';
 import { buildRuleActivationConfirmMessage, isRuleActivationWarningEnabled } from '.././model.js';
-import { renderTags } from '.././view.js';
+import { renderTags, openRuleSearchModal } from '.././view.js';
 import {
     closeGroupSortModal,
     isGroupSortModalOpen,
@@ -284,5 +284,6 @@ export function bindRuleSortEvents() {
             if (action === 'reverse') reverseRuleOrder();
             if (action === 'mode') openSortDialog();
             if (action === 'batch') $('#blai-batch-toggle').click();
+            if (action === 'search') openRuleSearchModal();
         });
 }

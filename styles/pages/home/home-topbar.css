@@ -196,18 +196,9 @@
         display: none;
     }
 
-    /* 行二收敛：批量编辑与排序收进「更多」，只留新建 / 搜索 / 筛选 / 更多四个入口；
-       动作少了，按钮就能从 30px 回到 36px，热区不再挤成一排。 */
-    #blai-purifier-popup .blai-home-topbar #blai-batch-toggle,
-    #blai-purifier-popup .blai-home-topbar .blai-home-sort-wrap {
-        display: none;
-    }
+    /* 行二动作由 ui/homeTopbarActions.js 按断点单一挂载，此处不再逐端隐藏/恢复。 */
 
-    #blai-purifier-popup .blai-home-topbar .blai-home-more-wrap {
-        display: inline-flex;
-    }
-
-    /* 行二：保留「规则分组」标题居左，隐藏浅字副标题；四个入口标签水平同排。 */
+    /* 行二：保留「规则分组」标题居左，隐藏浅字副标题；入口标签水平同排。 */
     #blai-purifier-popup .blai-home-topbar-row-secondary {
         flex-direction: row;
         align-items: center;

@@ -4,7 +4,7 @@ import { initAppContext } from '../src/host/appContext.js';
 import { extensionName } from '../src/settings/defaults.js';
 import { getLatestAssistantMessageIndices, getLatestTrackableDiffIndices, getRetainedDiffIndices, shouldShowDiffEntry } from '../src/diff/tracking.js';
 import { getMessageDiffMeta, pruneChatDiffMetadata, writeMessageDiffProgram } from '../src/diff/messageMeta.js';
-import { buildRuleSearchResults } from '../src/rules/view/search.js';
+import { buildRuleSearchResults, buildRuleSearchView } from '../src/rules/view/search.js';
 import { cancelDeepCleanReviewComparisons, resolveDeepCleanReviewedText, setDeepCleanReviewBlockText, setDeepCleanReviewEqualText, waitForDeepCleanReviewEdits } from '../src/deepClean/review.js';
 import { deriveDeepCleanCompletionSummary } from '../src/deepClean/lifecycle/selection.js';
 import { getTextDiffOperations } from '../src/diff/textDiff.js';
@@ -35,16 +35,19 @@ test('占位回复不挤掉上一条记录，其他 Swipe 保留，完成后恢�
     assert.equal(shouldShowDiffEntry(3), false);
 });
 
-test('规则搜索只返回一个分组入口，按原下标定位单条改写要求和原有字段', () => {
+test('命中分组名只投影一张分组卡，按原下标定位单条改写要求和原有字段', () => {
     const rules = [{ name: '<雨巷>', enabled: false, subRules: [
         { targets: ['光'], replacements: ['亮'], remark: '注释' },
         { targets: ['巷子'], rewriteMode: 'ai', aiPromptTemplate: 'KeepCase' },
     ] }];
     initAppContext({ extension_settings: { [extensionName]: { rules } } });
-    const group = buildRuleSearchResults('雨巷');
-    assert.equal(group.length, 1);
-    assert.equal(group[0].subRuleIndex, -1);
-    assert.equal(group[0].groupName, '&lt;雨巷&gt;');
+    const view = buildRuleSearchView('雨巷');
+    assert.equal(view.groupCards.length, 1);
+    assert.equal(view.groupCards[0].ruleIndex, 0);
+    assert.equal(view.groupCards[0].count, 2);
+    assert.equal(view.groupCards[0].previews.length, 2);
+    assert.equal(view.groupCards[0].groupName, '&lt;<mark class="blai-search-mark">雨巷</mark>&gt;');
+    assert.equal(view.itemHits.length, 0);
     assert.deepEqual(buildRuleSearchResults('keepcase').map(item => [item.key, item.isEnabled]), [['0:1', false]]);
     for (const query of ['光', '亮', '注释']) assert.equal(buildRuleSearchResults(query)[0].key, '0:0');
     assert.deepEqual(buildRuleSearchResults(' '), []);

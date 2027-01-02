@@ -32,6 +32,7 @@
   "pages/home/home-overview.css",
   "pages/home/home-regex-highlight.css",
   "pages/home/home-import-transfer.css",
+  "pages/home/home-rule-search-groups.css",
   "pages/home/home-rule-edit-modal.css",
   "pages/home/home-toolbar.css",
   "pages/home/home-preview-search.css",

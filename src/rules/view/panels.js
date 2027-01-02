@@ -2,6 +2,7 @@
 import { rulesUiState, captureEditGroupBaseline, captureSubruleFormBaseline } from '../state.js';
 import { getFadeDuration } from '../../ui/motion.js';
 import { safeHtml } from '../../ui/html.js';
+import { moveBoundaryAttr } from '../../ui/menuBoundary.js';
 import { extensionName } from '../../settings/defaults.js';
 import { getAppContext } from '../../host/appContext.js';
 import { formatReplacementPreview, getRewriteMode, getRuleSourcePreviewText, syncRuleEditFilterUi, clearRuleSearchEditFlow } from './search.js';
@@ -48,11 +49,12 @@ export function renderSubrulesToModal() {
         const remark = sub.remark ? sub.remark.trim() : '';
         const subEnabled = sub.enabled !== false;
         const checkedAttr = subEnabled ? 'checked' : '';
-        const moveUpDisabled = i === 0 ? 'disabled' : '';
-        const moveDownDisabled = i === rulesUiState.currentEditingSubrules.length - 1 ? 'disabled' : '';
+        const total = rulesUiState.currentEditingSubrules.length;
         // 下拉菜单里首项不显示上移、末项不显示下移；外显按钮仍保留灰显语义。
-        const moveUpMenuHidden = i === 0 ? ' hidden' : '';
-        const moveDownMenuHidden = i === rulesUiState.currentEditingSubrules.length - 1 ? ' hidden' : '';
+        const moveUpButtonAttr = moveBoundaryAttr(i, total, 'up', { mode: 'button' });
+        const moveDownButtonAttr = moveBoundaryAttr(i, total, 'down', { mode: 'button' });
+        const moveUpMenuAttr = moveBoundaryAttr(i, total, 'up');
+        const moveDownMenuAttr = moveBoundaryAttr(i, total, 'down');
         // 上移/下移只在「全部」筛选下可用：筛选后列表是子集，按原始下标移动会挪到看不见的位置。
         // 偏好选择「收进菜单」时只留在省略号里，否则在条目顶栏外显。
         const moveVisible = activeFilter === 'all';
@@ -90,14 +92,14 @@ export function renderSubrulesToModal() {
                         ${rewriteBadge}
                     </div>
                     <div class="blai-subrule-actions">
-                        <button class="blai-subrule-move-btn blai-subrule-action-btn" type="button" data-subrule-action="up" data-index="${i}" title="上移" aria-label="上移" ${moveUpDisabled}${moveInlineHidden}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i></button>
-                        <button class="blai-subrule-move-btn blai-subrule-action-btn" type="button" data-subrule-action="down" data-index="${i}" title="下移" aria-label="下移" ${moveDownDisabled}${moveInlineHidden}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i></button>
+                        <button class="blai-subrule-move-btn blai-subrule-action-btn" type="button" data-subrule-action="up" data-index="${i}" title="上移" aria-label="上移"${moveUpButtonAttr}${moveInlineHidden}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i></button>
+                        <button class="blai-subrule-move-btn blai-subrule-action-btn" type="button" data-subrule-action="down" data-index="${i}" title="下移" aria-label="下移"${moveDownButtonAttr}${moveInlineHidden}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i></button>
                         <button class="blai-edit-subrule-btn blai-subrule-action-btn" type="button" data-index="${i}" title="编辑规则" aria-label="编辑规则"><i class="blai-ico blai-ico-pencil" aria-hidden="true"></i></button>
                         <div class="blai-subrule-menu-wrap">
                             <button class="blai-subrule-menu-toggle blai-subrule-action-btn" type="button" data-index="${i}" title="更多操作" aria-label="更多操作" aria-haspopup="true" aria-expanded="false"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
                             <div class="blai-subrule-menu" data-index="${i}" hidden>
-                                <button type="button" class="blai-subrule-menu-item" data-subrule-action="up" data-index="${i}" ${moveUpMenuHidden}${moveMenuHidden}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i>上移</button>
-                                <button type="button" class="blai-subrule-menu-item" data-subrule-action="down" data-index="${i}" ${moveDownMenuHidden}${moveMenuHidden}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i>下移</button>
+                                <button type="button" class="blai-subrule-menu-item" data-subrule-action="up" data-index="${i}"${moveUpMenuAttr}${moveMenuHidden}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i>上移</button>
+                                <button type="button" class="blai-subrule-menu-item" data-subrule-action="down" data-index="${i}"${moveDownMenuAttr}${moveMenuHidden}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i>下移</button>
                                 <button type="button" class="blai-subrule-menu-item" data-subrule-action="copy" data-index="${i}"><i class="blai-ico blai-ico-copy" aria-hidden="true"></i>复制</button>
                                 <button type="button" class="blai-subrule-menu-item" data-subrule-action="transfer" data-index="${i}"><i class="blai-ico blai-ico-corner-up-right" aria-hidden="true"></i><span aria-hidden="true">移动</span><span class="blai-visually-hidden">移至其他规则分组</span></button>
                                 <button type="button" class="blai-subrule-menu-item" data-subrule-action="remark" data-index="${i}"><i class="blai-ico blai-ico-message-circle-more" aria-hidden="true"></i>备注</button>
@@ -210,3 +212,4 @@ export function openEditModal(index = -1, options = {}) {
     const body = modal.find('.blai-edit-modal-body').get(0);
     if (body) body.scrollTop = 0;
 }
+

@@ -108,6 +108,19 @@ export function bindRuleSearchEvents() {
         renderSubrulesToModal();
     });
 
+    // 命中条目过多时，按分组聚合后默认只列前 N 条；点击展开/收起仅改会话态，不重查规则。
+    $(document).off('click', '.blai-rule-search-expand-group').on('click', '.blai-rule-search-expand-group', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const ruleIndex = Number($(this).attr('data-rule-index'));
+        if (!Number.isInteger(ruleIndex) || ruleIndex < 0) return;
+        const expanded = rulesUiState.ruleSearchExpandedGroups;
+        const at = expanded.indexOf(ruleIndex);
+        if (at >= 0) expanded.splice(at, 1);
+        else expanded.push(ruleIndex);
+        renderRuleSearchModal();
+    });
+
     $(document).off('click', '.blai-rule-search-menu-toggle').on('click', '.blai-rule-search-menu-toggle', function(e) {
         e.preventDefault();
         e.stopPropagation();

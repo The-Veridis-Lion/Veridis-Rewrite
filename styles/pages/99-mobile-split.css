@@ -1,5 +1,6 @@
 /* css-frame-guard: allow .blai-clean-mobile-header */
 /* css-frame-guard: allow .blai-feedback-header-row */
+/* css-frame-guard: allow .blai-feedback-rail-toggle */
 /* css-frame-guard: allow .blai-clean-mobile-tab */
 /* css-frame-guard: allow .blai-home-dataset-actions */
 /* css-frame-guard: allow .blai-home-toolbar-actions */
@@ -10,20 +11,20 @@
    mobile-layout-guard.mjs 会机械守住这条边界。 */
 
 @media (max-width: 600px) {
-    /* ---------------- 日志页：整页容器色 + 三项标签整行等分 ---------------- */
+    /* ---------------- 日志页：整页容器色 + 四项标签整行等分 ---------------- */
     /* 工作区由画布底改容器底：顶栏、正文同色，正文不再外套一张卡。 */
     #blai-purifier-popup.blai-app-shell .blai-feedback-page .blai-feedback-workspace {
         background: var(--bg-surface);
     }
 
-    /* 三个标签（运行日志 / 模型返回 / 清理诊断）整行等分。 */
+    /* 四个标签（运行日志 / 模型返回 / 清理诊断 / 提交反馈）整行等分。 */
     #blai-feedback-workspace .blai-feedback-header-row {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         /* 分隔线只由 .blai-feedback-workspace-header 提供；这里再画一条会叠成双线。 */
     }
 
-    /* nav 退成透明容器，让三个按钮直接占据网格的三列。 */
+    /* nav 退成透明容器，让三个按钮直接成为四等分网格的前三格。 */
     #blai-feedback-workspace .blai-feedback-workspace-nav {
         display: contents;
     }
@@ -46,6 +47,88 @@
     /* workspace.css 的 .is-active 另有 font-weight:500，同选择器在此盖回常规字重。 */
     #blai-feedback-workspace .blai-feedback-workspace-nav button.is-active {
         font-weight: var(--blai-weight-normal);
+    }
+
+    /* 提交反馈是第 4 个标签：外观、颜色、垂直对齐全部照搬左侧三项标签。
+       align-items:flex-end 让它和左侧一样贴着底边/指示条，不再悬在中间偏上。 */
+    /* 顶栏通用 button 规则比普通标签选择器更具体，会把第 4 个标签染成正文色；
+       用同一层级的完整选择器压回去，未选中与左侧三项同为次级文字色。 */
+    #blai-feedback-workspace .blai-feedback-workspace-header .blai-feedback-rail-toggle {
+        color: var(--text-secondary);
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle {
+        flex: 1 1 0;
+        width: 100%;
+        min-width: 0;
+        min-height: var(--blai-size-34);
+        justify-content: center;
+        align-items: flex-end;
+        padding: 0 var(--blai-space-2);
+        border: 0;
+        /* 宿主的 .text-btn 圆角在移动端仍会抢到这枚按钮；伪标签必须直角。 */
+        border-radius: 0 !important;
+        background: transparent;
+        /* 未选中与左侧一致用次级文字色；不再跟 aria-expanded 变色。 */
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: var(--blai-fs-body);
+        font-weight: var(--blai-weight-normal);
+        letter-spacing: normal;
+        line-height: inherit;
+        box-shadow: none;
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle > i {
+        display: none;
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle > span {
+        display: inline-block;
+        position: relative;
+        /* 与左侧四项标签同一档留白（--blai-head-inner-gap），
+           指示条才能贴住同一条底边，不再比左侧高 3px。 */
+        padding-bottom: var(--blai-head-inner-gap);
+        font-size: inherit;
+        font-weight: inherit;
+        color: inherit;
+        letter-spacing: normal;
+        line-height: inherit;
+    }
+
+    /* 高亮只由第 4 标签选中态驱动，和左侧三项同一套强调色/指示条。 */
+    #blai-feedback-workspace .blai-feedback-workspace-header .blai-feedback-rail-toggle.is-active {
+        color: var(--accent-ink);
+        font-weight: var(--blai-weight-normal);
+    }
+
+    #blai-feedback-workspace .blai-feedback-rail-toggle.is-active > span::after {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        right: 0;
+        bottom: calc(-1 * var(--blai-border-1));
+        height: var(--blai-border-1);
+        background: var(--accent-color);
+    }
+
+    /* 第 4 标签正文：rail 占满整行作为单栏正文，日志 content 让位。
+       表单 DOM 常驻，仅切换显隐，已填内容不丢。 */
+    #blai-feedback-workspace[data-feedback-view="feedback"] .blai-feedback-workspace-content {
+        display: none;
+    }
+
+    #blai-feedback-workspace[data-feedback-view="feedback"] .blai-feedback-rail {
+        display: block;
+        position: static;
+        inset: auto;
+        z-index: auto;
+        width: 100%;
+    }
+
+    #blai-feedback-workspace:not([data-feedback-view="feedback"]) .blai-feedback-rail {
+        display: none;
     }
 
     /* ---------------- 净化页：恢复桌面同构的画布底 + 容器色模块 ---------------- */
@@ -161,11 +244,11 @@
         max-width: none;
     }
 
-    /* 明面只留三个动作：新建预设 / 重命名预设 / 搜索 / 排序收进「更多」；分区标题不显示。 */
+    /* 手机端顶栏只挂新建分组 / 批量 / 更多；新建预设 / 重命名 / 搜索 / 排序由
+       ui/homeTopbarActions.js 按断点直接收进「更多」菜单，不在 DOM 里留隐藏副本。
+       分区标题不显示。 */
     #blai-purifier-popup .blai-home-topbar .blai-home-dataset-actions,
-    #blai-purifier-popup .blai-home-topbar .blai-home-topbar-title,
-    #blai-purifier-popup .blai-home-topbar #blai-preset-search,
-    #blai-purifier-popup .blai-home-topbar .blai-home-sort-wrap {
+    #blai-purifier-popup .blai-home-topbar .blai-home-topbar-title {
         display: none;
     }
 
@@ -175,12 +258,6 @@
         margin-left: 0;
         justify-content: flex-end;
         /* 图标间距与其他页面同走 --blai-topbar-icon-gap（基础层已设），不再单独压小。 */
-    }
-
-    /* 新建分组 / 批量 / 更多常驻；排序由「更多」菜单承接。 */
-    #blai-purifier-popup .blai-home-topbar #blai-batch-toggle,
-    #blai-purifier-popup .blai-home-topbar .blai-home-more-wrap {
-        display: inline-flex;
     }
 
     /* 图标按钮：视觉盒 = 高亮底 = 28px（与第一行全局图标同一基线），文字 span 隐藏，
@@ -225,18 +302,6 @@
     #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > button > span,
     #blai-purifier-popup .blai-home-topbar .blai-home-toolbar-actions > div > button > span {
         display: none;
-    }
-
-    /* 「更多」收纳被顶栏移出的动作：预设＝新建/重命名/导入/导出/删除，
-       分组＝搜索规则/分组排序/分组反序，两组之间用一条分隔线断开。
-       桌面版 home-toolbar.css 用 blai-more-mobile-only 隐藏这些项；手机端在此恢复。
-       菜单 portal 到 body，选择器不能带面板前缀；批量编辑已上移到明面，菜单里不重复。 */
-    #blai-home-more-menu .blai-more-mobile-only.blai-home-more-item {
-        display: flex;
-    }
-
-    #blai-home-more-menu .blai-more-mobile-only.blai-home-more-separator {
-        display: block;
     }
 
     /* 旧版提示若出现，仍独占一行，不挤进上下文条。 */

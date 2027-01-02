@@ -359,6 +359,7 @@
   /* 模块与模块之间、上下堆叠卡片之间 */
   --blai-panel-gap: var(--blai-canvas-pad);
   /* 反馈页版本提示与表单之间的唯一间距：桌面/手机同值 */
+  --blai-feedback-update-gap: var(--blai-panel-gap);
   /* 左右分栏之间 */
   --blai-column-gap: var(--blai-canvas-pad);
   /* 模块标题块与正文之间（标题+副标题视为整体，收紧留白） */

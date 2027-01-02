@@ -4,6 +4,7 @@ import { getAppContext } from '../host/appContext.js';
 import { showResponsivePage } from '../ui/shell.js';
 import { renderWithFlip } from '../ui/motion.js';
 import { safeHtml } from '../ui/html.js';
+import { moveBoundaryAttr } from '../ui/menuBoundary.js';
 import { COT_SCOPE_TAG_DISPLAY_TEXT, DEFAULT_SCOPE_TAG_GROUP_ID, DEFAULT_SCOPE_TAG_GROUP_NAME, SCOPE_TAG_MODES, isCotScopeTagEntry, mergeScopeTagsWithBuiltins, normalizeCollapsedGroupList, normalizeScopeTagGroupList, normalizeScopeTagMode } from './model.js';
 function getScopeTagGroupsForSettings(settings = {}) {
     return normalizeScopeTagGroupList(settings?.scopeTagGroups);
@@ -31,10 +32,10 @@ function buildScopeTagChipHtml(scopeTag, editId, index = 0, total = 1) {
     const chipTitle = `${primaryText} · ${rangeText}`;
     // COT 思维链是多个内置标签合并成的展示项，不适合按单项移动。
     const movable = !isCotScopeTagEntry(scopeTag);
-    const moveDisabled = (disabled) => (!movable || disabled ? 'disabled' : '');
+    const moveDisabled = (disabled) => (!movable || disabled ? ' disabled' : '');
     // 下拉菜单首项不显示上移、末项不显示下移；仍不可移动的标签保留灰显。
-    const moveUpAttr = index === 0 ? ' hidden' : moveDisabled(false);
-    const moveDownAttr = index === total - 1 ? ' hidden' : moveDisabled(false);
+    const moveUpAttr = `${moveBoundaryAttr(index, total, 'up')}${moveDisabled(false)}`;
+    const moveDownAttr = `${moveBoundaryAttr(index, total, 'down')}${moveDisabled(false)}`;
     return `
         <div class="blai-clean-tag-item ${activeClass} ${disabledClass}" data-id="${safeHtml(scopeTag.id)}">
             <button type="button" class="blai-clean-tag-copy" data-id="${safeHtml(scopeTag.id)}" title="${safeHtml(chipTitle)}">
@@ -149,8 +150,8 @@ export function renderScopeTagsModal({ animate = false } = {}) {
                     <div class="blai-clean-group-menu-wrap">
                         <button type="button" class="blai-clean-tag-action blai-clean-group-menu-open" data-group-id="${safeHtml(group.id)}" title="分组操作" aria-label="分组操作" aria-haspopup="true" aria-expanded="false"><i class="blai-ico blai-ico-ellipsis-vertical" aria-hidden="true"></i></button>
                         <div class="blai-clean-group-menu" hidden>
-                            <button type="button" class="blai-clean-group-menu-item blai-clean-group-move-up" data-group-id="${safeHtml(group.id)}" ${groupIndex === 0 ? ' hidden' : ''}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i>上移</button>
-                            <button type="button" class="blai-clean-group-menu-item blai-clean-group-move-down" data-group-id="${safeHtml(group.id)}" ${groupIndex === grouped.length - 1 ? ' hidden' : ''}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i>下移</button>
+                            <button type="button" class="blai-clean-group-menu-item blai-clean-group-move-up" data-group-id="${safeHtml(group.id)}"${moveBoundaryAttr(groupIndex, grouped.length, 'up')}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i>上移</button>
+                            <button type="button" class="blai-clean-group-menu-item blai-clean-group-move-down" data-group-id="${safeHtml(group.id)}"${moveBoundaryAttr(groupIndex, grouped.length, 'down')}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i>下移</button>
                             <button type="button" class="blai-clean-group-menu-item blai-clean-group-menu-item--danger blai-clean-group-delete" data-group-id="${safeHtml(group.id)}" ${groupMenuDisabledAttr(isDefaultGroup)}><i class="blai-ico blai-ico-trash-2" aria-hidden="true"></i>删除</button>
                         </div>
                     </div>

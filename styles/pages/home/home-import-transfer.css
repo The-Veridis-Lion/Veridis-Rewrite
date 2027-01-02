@@ -318,12 +318,12 @@
 }
 
 .blai-rule-search-result-preview .blai-source {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
 }
 
 .blai-rule-search-result-preview .blai-target {
-    flex: 0 1 38%;
+    flex: 0 0 38%;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;

@@ -10,6 +10,7 @@
     .blai-clean-group-menu,
     .blai-clean-add-menu,
     .blai-edit-filter-menu,
+    .blai-feedback-area-options,
     .blai-rule-search-menu,
     .blai-preset-menu,
     .blai-home-card-menu,
@@ -17,4 +18,11 @@
     .blai-subrule-pref-menu
 )[class] > :is([class], [role]) {
     border-radius: var(--blai-dropdown-item-radius);
+}
+
+/* 排序菜单首尾不可用项统一隐藏；菜单项自带 display:flex，用「元素 + 双属性」
+   特异性压回而不新增 !important。token 由 src/ui/menuBoundary.js 统一写入，
+   新增排序菜单无需再单独补 [hidden] 规则。 */
+button[data-blai-move-boundary][hidden] {
+    display: none;
 }

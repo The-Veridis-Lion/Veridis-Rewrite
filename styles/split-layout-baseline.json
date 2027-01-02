@@ -10,8 +10,8 @@
     {
       "file": "pages/feedback/feedback-workspace.css",
       "selector": ".blai-feedback-workspace-body",
-      "decls": "grid-template-columns: minmax(0, 1fr)",
-      "why": "日志页桌面正文单栏"
+      "decls": "grid-template-columns: minmax(0, 1fr) var(--blai-size-360)",
+      "why": "日志页桌面正文+右栏两列"
     },
     {
       "file": "pages/clean/clean-main.css",

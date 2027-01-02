@@ -1,5 +1,6 @@
 /** 分组排序弹窗视图：单列清单行渲染与开合；草稿数组由事件层持有，保存才落盘。 */
 import { safeHtml } from '../../ui/html.js';
+import { moveBoundaryAttr } from '../../ui/menuBoundary.js';
 import { extensionName } from '../../settings/defaults.js';
 import { getAppContext } from '../../host/appContext.js';
 import { rulesUiState } from '../state.js';
@@ -22,13 +23,10 @@ export function renderGroupSortModal() {
 
     const { extension_settings } = getAppContext();
     const rules = extension_settings[extensionName]?.rules || [];
-    const last = draft.length - 1;
     const rows = draft.map((entry, row) => {
         const rule = rules[entry.index];
         const name = safeHtml(String(rule?.name || '')) || `未命名分组 ${entry.index + 1}`;
         const checked = entry.enabled ? 'checked' : '';
-        const upDisabled = row === 0 ? 'disabled' : '';
-        const downDisabled = row === last ? 'disabled' : '';
         return `
             <div class="blai-group-sort-row" role="listitem" data-row="${row}">
                 <span class="blai-group-sort-handle" data-sort-handle title="按住拖动排序" aria-label="拖动 ${name} 调整顺序"><i class="blai-ico blai-ico-grip-vertical" aria-hidden="true"></i></span>
@@ -39,8 +37,8 @@ export function renderGroupSortModal() {
                     <span class="blai-visually-hidden">${entry.enabled ? '停用' : '启用'} ${name}</span>
                 </label>
                 <span class="blai-group-sort-moves">
-                    <button type="button" class="blai-group-sort-move" data-sort-move="up" data-row="${row}" title="上移" aria-label="上移 ${name}" ${upDisabled}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i></button>
-                    <button type="button" class="blai-group-sort-move" data-sort-move="down" data-row="${row}" title="下移" aria-label="下移 ${name}" ${downDisabled}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i></button>
+                    <button type="button" class="blai-group-sort-move" data-sort-move="up" data-row="${row}" title="上移" aria-label="上移 ${name}"${moveBoundaryAttr(row, draft.length, 'up', { mode: 'button' })}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i></button>
+                    <button type="button" class="blai-group-sort-move" data-sort-move="down" data-row="${row}" title="下移" aria-label="下移 ${name}"${moveBoundaryAttr(row, draft.length, 'down', { mode: 'button' })}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i></button>
                 </span>
             </div>`;
     }).join('');

@@ -1,0 +1,81 @@
+/* 规则搜索：命中分组名的分组卡，以及条目命中过多时的分组聚合头。 */
+
+.blai-rule-search-group-card {
+    background: color-mix(in srgb, var(--accent-color) 4%, var(--bg-surface));
+}
+
+.blai-rule-search-group-previews {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-4);
+    padding-top: var(--blai-space-4);
+    border-top: var(--blai-border-1) solid var(--border-color);
+}
+
+.blai-rule-search-group-previews .blai-rule-search-result-preview {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+}
+
+.blai-rule-search-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-6);
+}
+
+.blai-rule-search-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+    padding: 0 var(--blai-space-2);
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-body);
+    font-weight: var(--blai-weight-medium);
+}
+
+.blai-rule-search-section-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blai-rule-search-section-count {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-normal);
+}
+
+.blai-rule-search-expand-group {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: var(--blai-space-2) var(--blai-space-6);
+    border: 0;
+    border-radius: var(--blai-radius-sm);
+    background: transparent;
+    color: var(--accent-ink);
+    font: inherit;
+    font-size: var(--blai-fs-note);
+}
+
+.blai-rule-search-section-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blai-space-6);
+    padding-left: var(--blai-space-10);
+}
+
+.blai-rule-search-item-only-head {
+    justify-content: flex-end;
+}
+
+@media screen and (max-width: 600px) {
+.blai-rule-search-section-items {
+    padding-left: var(--blai-space-4);
+}
+.blai-rule-search-section-head {
+    flex-wrap: wrap;
+}
+}

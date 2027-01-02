@@ -16,6 +16,32 @@
             </div>
         </div>
 
+        <div id="blai-feedback-area-modal" class="blai-modal-shell blai-scope" role="presentation" aria-hidden="true">
+            <div class="blai-modal-card blai-feedback-area-card" role="dialog" aria-modal="true" aria-labelledby="blai-feedback-area-modal-title">
+                <div class="blai-feedback-area-dialog-head">
+                    <div>
+                        <h3 id="blai-feedback-area-modal-title">涉及区域</h3>
+                        <p>可多选。跨区域问题可同时勾选相关区域。</p>
+                    </div>
+                    <button id="blai-feedback-area-dialog-close" type="button" class="blai-icon-btn" title="关闭" aria-label="关闭涉及区域"><i class="blai-ico blai-ico-x" aria-hidden="true"></i></button>
+                </div>
+                <div id="blai-feedback-area-options" class="blai-feedback-area-options">
+                    <div class="blai-feedback-area-head">
+                        <span class="blai-feedback-area-head-title">已选区域</span>
+                        <span class="blai-feedback-area-head-count">已选 0 / 11</span>
+                    </div>
+                    <div id="blai-feedback-area-grid" class="blai-feedback-area-grid"></div>
+                    <div class="blai-feedback-area-foot">
+                        <button type="button" class="blai-feedback-area-clear">清空</button>
+                    </div>
+                </div>
+                <div class="blai-modal-actions blai-feedback-area-dialog-actions">
+                    <button id="blai-feedback-area-cancel" type="button" class="blai-secondary-btn">取消</button>
+                    <button id="blai-feedback-area-done" type="button" class="blai-primary-btn">完成</button>
+                </div>
+            </div>
+        </div>
+
         <div id="blai-ai-generation-modal" class="blai-modal-shell blai-scope" aria-hidden="true">
             <div class="blai-modal-card blai-ai-generation-modal-card" role="dialog" aria-modal="true" aria-labelledby="blai-ai-generation-modal-title">
                 <div class="blai-ai-generation-modal-head">

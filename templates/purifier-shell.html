@@ -39,10 +39,17 @@
                                         <button type="button" role="tab" data-feedback-view="ai-context" aria-pressed="false" aria-selected="false" aria-label="模型返回" title="模型返回"><span>模型返回</span></button>
                                         <button type="button" role="tab" data-feedback-view="diagnostics" aria-pressed="false" aria-selected="false" aria-label="深度清理诊断" title="深度清理诊断"><span>清理诊断</span></button>
                                     </nav>
+                                    <button id="blai-feedback-rail-toggle" type="button" class="blai-feedback-rail-toggle" role="tab" data-feedback-mobile-view="feedback" aria-controls="blai-feedback-rail" aria-expanded="true" aria-selected="false" title="收起提交反馈">
+                                        <i class="blai-ico blai-ico-message-circle-more" aria-hidden="true"></i><span>提交反馈</span><i class="blai-ico blai-ico-chevron-right" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </header>
                             <div class="blai-feedback-workspace-body">
                                 <div id="blai-feedback-workspace-content" class="blai-feedback-workspace-content" aria-live="polite"></div>
+                                <aside id="blai-feedback-rail" class="blai-feedback-rail" aria-label="提交反馈">
+                                    <h2 id="blai-feedback-rail-title" class="blai-feedback-rail-title">提交反馈</h2>
+                                    <div id="blai-feedback-rail-content" class="blai-feedback-rail-content"></div>
+                                </aside>
                             </div>
                         </section>
                     </section>

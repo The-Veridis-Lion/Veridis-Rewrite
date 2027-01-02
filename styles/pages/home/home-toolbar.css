@@ -107,11 +107,7 @@
     background: var(--blai-border-soft);
 }
 
-/* 菜单不重复顶栏已有的入口：手机端顶栏隐藏的预设新建/重命名与批量/排序，
-   只在该端菜单出现；桌面顶栏已有这些按钮，菜单只保留导入 / 导出 / 删除。 */
-.blai-home-more-menu .blai-more-mobile-only {
-    display: none;
-}
+/* 菜单项由 ui/homeTopbarActions.js 单一清单按端位生成，不重复顶栏已有入口。 */
 
 /* 菜单里的删除项走 components/16-menu-danger-map.css 的 --blai-menu-item-ink 映射：
    文字与图标同色、底仍透明；红色实心底只留给底部那种独立删除按钮。 */

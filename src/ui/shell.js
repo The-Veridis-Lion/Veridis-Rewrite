@@ -8,6 +8,7 @@ import { logger } from '../log.js';
 import { fadeOutThen } from './motion.js';
 import { startNativeSelectEnhancer } from './nativeSelectMenu.js';
 import { initModalScrimSync } from './modalScrim.js';
+import { initHomeTopbarActions } from './homeTopbarActions.js';
 
 function applyTauriMobileSurface(selector, surface) {
     $(selector).attr('data-tt-mobile-surface', surface);
@@ -63,7 +64,7 @@ const responsivePageMetadata = {
     },
     feedback: {
         title: '日志',
-        description: '在本地查看、复制或导出运行日志、模型返回和清理诊断。',
+        description: '查看运行日志、模型返回和清理诊断，并提交匿名反馈。',
     },
 };
 
@@ -224,6 +225,7 @@ export async function setupUI(renderTemplate, templateDirectory) {
     const $shell = $(rendered[0]);
     $shell.find('.pages').prepend(rendered.slice(1, 5).join(''));
     $('body').append($shell).append(rendered.slice(5).join(''));
+    initHomeTopbarActions();
     updateLegacyPurifierWarning();
     window.setTimeout(updateLegacyPurifierWarning, 800);
     markRulesUiDirty(true);

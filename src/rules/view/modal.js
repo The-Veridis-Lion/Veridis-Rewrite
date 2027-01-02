@@ -6,11 +6,118 @@ import { parseInputToWords, isRuleActivationWarningEnabled } from '../model.js';
 import { extensionName } from '../../settings/defaults.js';
 import { getAppContext } from '../../host/appContext.js';
 import { safeHtml } from '../../ui/html.js';
-import { buildRuleSearchResults, syncRuleSearchInputUi, renderRuleSearchHistoryHtml, closeRuleSearchPopover, mountRuleSearchMenu, hydrateRuleSearchHistory, resetRuleSearchState, getRegexReplacementEditIndex, syncRegexReplacementInputState, getRegexReplacementChipValues, formatReplacementCandidatePreview, appendRegexReplacementInputs, normalizeReplacementList, formatReplacementPreview, getRewriteMode, getRulePreviewTagText, getRuleSourcePreviewText, highlightSearchPreview } from './search.js';
+import { moveBoundaryAttr } from '../../ui/menuBoundary.js';
+import { buildRuleSearchView, RULE_SEARCH_GROUP_ITEM_LIMIT, highlightSearchSnippet, syncRuleSearchInputUi, renderRuleSearchHistoryHtml, closeRuleSearchPopover, mountRuleSearchMenu, hydrateRuleSearchHistory, resetRuleSearchState, getRegexReplacementEditIndex, syncRegexReplacementInputState, getRegexReplacementChipValues, formatReplacementCandidatePreview, appendRegexReplacementInputs, normalizeReplacementList, formatReplacementPreview, getRewriteMode, getRulePreviewTagText, getRuleSourcePreviewText } from './search.js';
+import { fitRuleSearchSnippets, observeRuleSearchSnippetFits, disconnectRuleSearchSnippetObserver } from './searchSnippetFit.js';
+
+function renderSearchPreview(sourceRaw, sourcePreview, replacementRaw, replacementPreview, keyword) {
+    return `
+        <div class="blai-rule-search-result-preview">
+            <span class="blai-source" title="${safeHtml(sourceRaw)}" data-blai-snippet-raw="${safeHtml(sourceRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${sourcePreview}</span>
+            <i class="blai-ico blai-ico-arrow-right blai-arrow"></i>
+            <span class="blai-target" title="${safeHtml(replacementRaw)}" data-blai-snippet-raw="${safeHtml(replacementRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${replacementPreview}</span>
+        </div>`;
+}
+
+function renderSearchItemCard(item, keyword, { showGroup = true } = {}) {
+    const menuHtml = rulesUiState.ruleSearchExpandedMenuKey === item.key
+        ? `
+            <div class="blai-rule-search-menu">
+                <button type="button" class="blai-rule-search-menu-item" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
+                    分组详情
+                </button>
+                <button type="button" class="blai-rule-search-menu-item" data-action="subrule" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
+                    编辑条目
+                </button>
+            </div>
+        `
+        : '';
+    const head = showGroup ? `
+        <div class="blai-rule-search-result-head">
+            <div class="blai-rule-search-result-group">
+                <i class="blai-ico blai-ico-folder-open"></i>
+                <span class="blai-rule-search-result-group-name" title="${safeHtml(item.groupRaw)}" data-blai-snippet-raw="${safeHtml(item.groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${item.groupName}</span>
+                <span class="blai-tag">${item.tagText}</span>
+            </div>
+            <div class="blai-rule-search-menu-wrap">
+                <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
+                    <i class="blai-ico blai-ico-ellipsis-vertical"></i>
+                </button>
+                ${menuHtml}
+            </div>
+        </div>` : `
+        <div class="blai-rule-search-result-head blai-rule-search-item-only-head">
+            <span class="blai-tag">${item.tagText}</span>
+            <div class="blai-rule-search-menu-wrap">
+                <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
+                    <i class="blai-ico blai-ico-ellipsis-vertical"></i>
+                </button>
+                ${menuHtml}
+            </div>
+        </div>`;
+    return `
+        <div class="blai-rule-search-result-card ${item.isEnabled ? '' : 'blai-is-disabled'}" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
+            ${head}
+            ${renderSearchPreview(item.sourceRaw, item.sourcePreview, item.replacementRaw, item.replacementPreview, keyword)}
+        </div>`;
+}
+
+function renderGroupHitCard(group, keyword) {
+    const previewRows = group.previews.length
+        ? `<div class="blai-rule-search-group-previews">${group.previews.map((preview) => renderSearchPreview(
+            preview.sourceRaw, preview.sourcePreview, preview.replacementRaw, preview.replacementPreview, keyword)).join('')}</div>`
+        : '';
+    return `
+        <div class="blai-rule-search-result-card blai-rule-search-group-card" data-rule-index="${group.ruleIndex}">
+            <div class="blai-rule-search-result-head">
+                <div class="blai-rule-search-result-group">
+                    <i class="blai-ico blai-ico-folder-open"></i>
+                    <span class="blai-rule-search-result-group-name" title="${safeHtml(group.groupRaw)}" data-blai-snippet-raw="${safeHtml(group.groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${group.groupName}</span>
+                    <span class="blai-tag">分组 · ${group.count} 条</span>
+                </div>
+                <button type="button" class="blai-icon-btn blai-rule-search-open-group" data-action="group" data-rule-index="${group.ruleIndex}" data-subrule-index="-1" aria-label="打开分组详情" title="打开分组详情">
+                    <i class="blai-ico blai-ico-chevron-right"></i>
+                </button>
+            </div>
+            ${previewRows}
+        </div>`;
+}
+
+function renderItemSections(items, keyword) {
+    const sections = [];
+    const byGroup = new Map();
+    items.forEach((item) => {
+        if (!byGroup.has(item.ruleIndex)) byGroup.set(item.ruleIndex, []);
+        byGroup.get(item.ruleIndex).push(item);
+    });
+    byGroup.forEach((groupItems, ruleIndex) => {
+        const groupRaw = groupItems[0].groupRaw;
+        const expanded = rulesUiState.ruleSearchExpandedGroups.includes(ruleIndex);
+        const visible = expanded ? groupItems : groupItems.slice(0, RULE_SEARCH_GROUP_ITEM_LIMIT);
+        const rest = groupItems.length - visible.length;
+        const action = rest > 0
+            ? `<button type="button" class="blai-rule-search-expand-group" data-rule-index="${ruleIndex}" aria-expanded="false">展开剩余 ${rest} 条</button>`
+            : expanded && groupItems.length > RULE_SEARCH_GROUP_ITEM_LIMIT
+                ? `<button type="button" class="blai-rule-search-expand-group" data-rule-index="${ruleIndex}" aria-expanded="true">收起</button>`
+                : '';
+        sections.push(`
+            <section class="blai-rule-search-section" data-rule-index="${ruleIndex}">
+                <div class="blai-rule-search-section-head">
+                    <i class="blai-ico blai-ico-folder-open" aria-hidden="true"></i>
+                    <span class="blai-rule-search-section-name" title="${safeHtml(groupRaw)}" data-blai-snippet-raw="${safeHtml(groupRaw)}" data-blai-snippet-keyword="${safeHtml(keyword)}">${highlightSearchSnippet(groupRaw, keyword)}</span>
+                    <span class="blai-rule-search-section-count">命中 ${groupItems.length} 条</span>
+                    ${action}
+                </div>
+                <div class="blai-rule-search-section-items">${visible.map((item) => renderSearchItemCard(item, keyword, { showGroup: false })).join('')}</div>
+            </section>`);
+    });
+    return sections.join('');
+}
 
 export function renderRuleSearchModal() {
     const $body = $('#blai-rule-search-body');
     if (!$body.length) return;
+    disconnectRuleSearchSnippetObserver();
     closeRuleSearchPopover();
 
     const keyword = String(rulesUiState.ruleSearchKeyword || '').trim();
@@ -27,8 +134,8 @@ export function renderRuleSearchModal() {
         return;
     }
 
-    const results = buildRuleSearchResults(keyword);
-    if (results.length === 0) {
+    const view = buildRuleSearchView(keyword);
+    if (view.groupCards.length === 0 && view.itemHits.length === 0) {
         $body.html(`
             <div class="blai-rule-search-empty">
                 <div class="blai-rule-search-empty-icon"><i class="blai-ico blai-ico-info"></i></div>
@@ -39,58 +146,14 @@ export function renderRuleSearchModal() {
         return;
     }
 
-    const html = results.map((item) => {
-        const groupHtml = `
-            <div class="blai-rule-search-result-group">
-                <i class="blai-ico blai-ico-folder-open"></i>
-                <span class="blai-rule-search-result-group-name">${highlightSearchPreview(item.groupName, keyword)}</span>
-                <span class="blai-tag">${item.tagText}</span>
-            </div>`;
-        if (item.subRuleIndex === -1) {
-            return `
-                <div class="blai-rule-search-result-card ${item.isEnabled ? '' : 'blai-is-disabled'}" data-rule-index="${item.ruleIndex}">
-                    <div class="blai-rule-search-result-head">
-                        ${groupHtml}
-                        <button type="button" class="blai-icon-btn blai-rule-search-open-group" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="-1" aria-label="打开分组详情" title="打开分组详情">
-                            <i class="blai-ico blai-ico-chevron-right"></i>
-                        </button>
-                    </div>
-                </div>`;
-        }
-        const menuHtml = rulesUiState.ruleSearchExpandedMenuKey === item.key
-            ? `
-                <div class="blai-rule-search-menu">
-                    <button type="button" class="blai-rule-search-menu-item" data-action="group" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                        分组详情
-                    </button>
-                    <button type="button" class="blai-rule-search-menu-item" data-action="subrule" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                        编辑条目
-                    </button>
-                </div>
-            `
-            : '';
+    const groupCardsHtml = view.groupCards.map((group) => renderGroupHitCard(group, keyword)).join('');
+    const itemsHtml = view.flat
+        ? view.itemHits.map((item) => renderSearchItemCard(item, keyword)).join('')
+        : renderItemSections(view.itemHits, keyword);
 
-        return `
-            <div class="blai-rule-search-result-card ${item.isEnabled ? '' : 'blai-is-disabled'}" data-rule-index="${item.ruleIndex}" data-subrule-index="${item.subRuleIndex}">
-                <div class="blai-rule-search-result-head">
-                    ${groupHtml}
-                    <div class="blai-rule-search-menu-wrap">
-                        <button type="button" class="blai-icon-btn blai-rule-search-menu-toggle" data-key="${item.key}" title="更多操作">
-                            <i class="blai-ico blai-ico-ellipsis-vertical"></i>
-                        </button>
-                        ${menuHtml}
-                    </div>
-                </div>
-                <div class="blai-rule-search-result-preview">
-                    <span class="blai-source" title="${item.sourcePreview}">${highlightSearchPreview(item.sourcePreview, keyword)}</span>
-                    <i class="blai-ico blai-ico-arrow-right blai-arrow"></i>
-                    <span class="blai-target" title="${item.replacementPreview}">${highlightSearchPreview(item.replacementPreview, keyword)}</span>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    $body.html(`<div class="blai-rule-search-results">${html}</div>`);
+    $body.html(`<div class="blai-rule-search-results">${groupCardsHtml}${itemsHtml}</div>`);
+    fitRuleSearchSnippets($body[0]);
+    observeRuleSearchSnippetFits($body[0]);
     mountRuleSearchMenu();
 }
 
@@ -108,12 +171,15 @@ export function openRuleSearchModal() {
     syncRuleSearchInputUi({ syncValue: true });
     renderRuleSearchModal();
     $('#blai-rule-search-modal').css('display', 'flex').hide().fadeIn(getFadeDuration('in'));
+    fitRuleSearchSnippets(document.getElementById('blai-rule-search-body'));
     window.setTimeout(() => {
+        fitRuleSearchSnippets(document.getElementById('blai-rule-search-body'));
         focusOnFinePointer($('#blai-rule-search-input'));
     }, 20);
 }
 
 export function closeRuleSearchModal(options = {}) {
+    disconnectRuleSearchSnippetObserver();
     closeRuleSearchPopover();
     const { reset = false } = options;
     if (reset) {
@@ -281,10 +347,10 @@ export function renderTags({ preserveBatchSelection = false } = {}) {
         const checkedAttr = isEnabled ? 'checked' : '';
         // 首页分组更多菜单专用：单列「上移/下移」、双列「前移/后移」只切文案。
         // 语义 ID 固定为 up/down，两端都按数组（从左到右、从上到下）提前/延后一位。
-        const moveUpDisabled = i === 0 ? 'disabled' : '';
-        const moveDownDisabled = i === rules.length - 1 ? 'disabled' : '';
-        const menuItems = `<button type="button" class="blai-rule-menu-item blai-rule-move-item" data-rule-action="up" data-index="${i}" ${moveUpDisabled}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i><span class="blai-rule-move-label blai-rule-move-label--single">上移</span><span class="blai-rule-move-label blai-rule-move-label--double">前移</span></button>
-                                <button type="button" class="blai-rule-menu-item blai-rule-move-item" data-rule-action="down" data-index="${i}" ${moveDownDisabled}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i><span class="blai-rule-move-label blai-rule-move-label--single">下移</span><span class="blai-rule-move-label blai-rule-move-label--double">后移</span></button>
+        const moveUpAttr = moveBoundaryAttr(i, rules.length, 'up');
+        const moveDownAttr = moveBoundaryAttr(i, rules.length, 'down');
+        const menuItems = `<button type="button" class="blai-rule-menu-item blai-rule-move-item" data-rule-action="up" data-index="${i}"${moveUpAttr}><i class="blai-ico blai-ico-arrow-up" aria-hidden="true"></i><span class="blai-rule-move-label blai-rule-move-label--single">上移</span><span class="blai-rule-move-label blai-rule-move-label--double">前移</span></button>
+                                <button type="button" class="blai-rule-menu-item blai-rule-move-item" data-rule-action="down" data-index="${i}"${moveDownAttr}><i class="blai-ico blai-ico-arrow-down" aria-hidden="true"></i><span class="blai-rule-move-label blai-rule-move-label--single">下移</span><span class="blai-rule-move-label blai-rule-move-label--double">后移</span></button>
                                 <button type="button" class="blai-rule-menu-item" data-rule-action="transfer" data-transfer-mode="copy" data-index="${i}"><i class="blai-ico blai-ico-copy" aria-hidden="true"></i>复制</button>
                                 <button type="button" class="blai-rule-menu-item" data-rule-action="transfer" data-transfer-mode="move" data-index="${i}"><i class="blai-ico blai-ico-corner-up-right" aria-hidden="true"></i>移动</button>
                                 <button type="button" class="blai-rule-menu-item blai-rule-menu-item--danger" data-rule-action="delete" data-index="${i}"><i class="blai-ico blai-ico-trash-2" aria-hidden="true"></i>删除</button>`;
