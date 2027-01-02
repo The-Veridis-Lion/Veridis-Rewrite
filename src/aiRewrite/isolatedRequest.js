@@ -1,6 +1,7 @@
 import { getSillyTavernContextSnapshot } from '../host/context.js';
 import { getAppContext } from '../host/appContext.js';
 import { requireProvider } from './providers.js';
+import { AiRewriteResponseFormatError } from './response.js';
 
 export const aiRewriteProxyEndpoint = '/api/backends/chat-completions/generate';
 
@@ -26,6 +27,9 @@ export function buildAiRewriteProxyBody(requestConfig) {
     const body = {
         type: 'quiet',
         chat_completion_source: 'custom',
+        // Fetch observers see the host envelope before custom_include_body is merged.
+        ...(api.custom_include_body?.response_format?.type === 'json_object'
+            ? { response_format: { type: 'json_object' } } : {}),
         custom_url: String(api.apiurl || '').trim().replace(/\/+$/, ''),
         custom_include_headers: JSON.stringify({ ...api.custom_include_headers, Authorization: `Bearer ${api.key || ''}` }),
         custom_include_body: JSON.stringify(api.custom_include_body || {}),
@@ -144,7 +148,7 @@ async function readStreamedRewrite(response, signal, provider) {
             if (choice?.finish_reason != null) completed = true;
         }
         if (!completed) throw new Error('AI 改写流式响应中断，未应用改写');
-        if (!content.trim()) throw new Error('AI 改写代理返回空响应或不支持的响应格式');
+        if (!content.trim()) throw new AiRewriteResponseFormatError('AI 改写代理返回空响应或不支持的响应格式');
         return content;
     } finally {
         signal?.removeEventListener('abort', cancel);
@@ -163,6 +167,7 @@ export async function requestAiRewriteViaProxy(requestConfig, signal) {
     } catch (error) {
         signal?.throwIfAborted();
         if (error?.name === 'AbortError') throw new DOMException('请求已取消', 'AbortError');
+        if (error instanceof AiRewriteResponseFormatError) throw error;
         const status = Number(error?.status);
         const message = Number.isInteger(status) ? `请求失败（HTTP ${status}）` : '供应商请求失败或返回不完整，请检查连接和模型。';
         throw Object.assign(new Error(message), { status: status || undefined });
@@ -205,7 +210,7 @@ async function sendProxyRequest(requestConfig, signal) {
         ? data.content.filter(block => block?.type === 'text').map(block => block.text).join('') : '';
     const content = claudeText || data?.choices?.[0]?.message?.content;
     if (typeof content !== 'string' || !content.trim()) {
-        throw new Error('AI 改写代理返回空响应或不支持的响应格式');
+        throw new AiRewriteResponseFormatError('AI 改写代理返回空响应或不支持的响应格式');
     }
     return content;
 }

@@ -1,8 +1,13 @@
 # 变更记录
 
-按用户可感知结果记录；当前版本 `3.7.1`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+按用户可感知结果记录；当前版本 `3.7.2`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ---
+
+## 3.7.2
+
+- 修复与双马尾同时使用时，AI 改写可能收不到正文的问题。
+- 支持酒馆助手返回的分段正文。没有可用正文时保留原文，避免重复发送同一批请求。
 
 ## 3.7.1
 

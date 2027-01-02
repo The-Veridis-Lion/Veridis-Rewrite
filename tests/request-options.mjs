@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { EventEmitter } from 'node:events';
 import { normalizeApiProfile } from '../src/aiRewrite/apiProfiles.js';
 import { parseAiRequestOptions } from '../src/aiRewrite/requestOptions.js';
 import { buildAiRewriteGenerateRawConfig, callTavernHelperGenerateRaw } from '../src/aiRewrite/generation.js';
@@ -75,6 +76,56 @@ test('helper transport receives native include/exclude fields', async () => {
         assert.equal(received.custom_api.custom_include_body.reasoning_effort, 'none');
     } finally { globalThis.TavernHelper = previous; }
 });
+test('proxy mirrors effective JSON mode without imposing a schema or restoring excluded fields', () => {
+    for (const options of [{}, { excludedParameters: 'response_format' },
+        { additionalParameters: '{"response_format":{"type":"text"}}' }]) {
+        const config = buildAiRewriteGenerateRawConfig('prompt', { ...connection, ...options });
+        const body = buildAiRewriteProxyBody(config);
+        const nested = JSON.parse(body.custom_include_body).response_format;
+        assert.deepEqual(body.response_format, nested?.type === 'json_object' ? nested : undefined);
+        assert.equal(body.json_schema, undefined);
+    }
+});
+
+test('helper JSON marker is scoped to this request and removed on completion or abort', async () => {
+    const eventSource = new EventEmitter();
+    const event = 'ready';
+    const previous = globalThis.TavernHelper;
+    initAppContext({ eventSource, event_types: { CHAT_COMPLETION_SETTINGS_READY: event } });
+    const pending = [];
+    globalThis.TavernHelper = { generateRaw: () => new Promise(resolve => pending.push(resolve)) };
+    const start = (prompt, signal) => callTavernHelperGenerateRaw(
+        buildAiRewriteGenerateRawConfig(prompt, connection), signal, 'tavern-helper-custom-api');
+    const emit = (content, extra = {}) => {
+        const body = { chat_completion_source: 'custom', model: connection.model,
+            messages: [{ role: 'user', content }], custom_include_body: 'response_format:\n  type: json_object', ...extra };
+        eventSource.emit(event, body);
+        return body.response_format;
+    };
+    try {
+        const controller = new AbortController();
+        const first = start('first', controller.signal);
+        const second = start('second');
+        assert.equal(emit('unrelated'), undefined);
+        assert.equal(emit('first', { model: 'other' }), undefined);
+        assert.equal(emit('first', { custom_include_body: '{}' }), undefined);
+        assert.equal(emit('first', { json_schema: { name: 'other' } }), undefined);
+        assert.deepEqual(emit('first', { response_format: { type: 'text' } }), { type: 'text' });
+        assert.deepEqual(emit('first'), { type: 'json_object' });
+        controller.abort();
+        assert.equal(emit('first'), undefined);
+        assert.deepEqual(emit('second'), { type: 'json_object' });
+        pending[1]('{}');
+        await second;
+        assert.equal(eventSource.listenerCount(event), 0);
+        pending[0]('{}');
+        await first;
+    } finally {
+        initAppContext({ eventSource: null, event_types: null });
+        globalThis.TavernHelper = previous;
+    }
+});
+
 test('Deep Clean forwards its frozen connection options to the isolated transport', async () => {
     const previous = { fetch: globalThis.fetch, router: globalThis.CultivationRuleRouter };
     globalThis.CultivationRuleRouter = {};

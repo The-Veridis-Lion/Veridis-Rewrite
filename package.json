@@ -1,6 +1,6 @@
 {
   "name": "veridis-rewrite",
-  "version": "3.7.1",
+  "version": "3.7.2",
   "description": "SillyTavern 的文本净化与局部 AI 改写扩展。用规则直接替换或删除不想保留的词句；需要时只让 AI 改写被规则命中的句子。附带规则预设、范围保护、净化对比、深度清理、本地日志与更新检查。",
   "main": "index.js",
   "directories": {

@@ -7,6 +7,8 @@ import { aiRewriteProxyEndpoint, buildAiRewriteProxyBody, hasRuleRouter, request
 import { buildAdditionalApiParams } from './additionalParameters.js';
 import { isTauriTavernHost } from '../integrations/tauriTavern.js';
 import { adaptProviderRequest } from './providers.js';
+import { AiRewriteResponseFormatError } from './response.js';
+import { getAppContext } from '../host/appContext.js';
 
 export function getAiRewriteTransport({ provider } = {}) {
     const named = provider && provider !== 'custom';
@@ -47,6 +49,7 @@ export function buildAiRewriteGenerateRawConfig(prompt, aiSettings = {}, generat
 
     return {
         ...(named ? { provider: aiSettings.provider } : {}),
+        ...(getAiRewriteTransport(aiSettings) === 'tavern-helper-custom-api' ? { should_return_reasoning: true } : {}),
         generation_id: String(generationId || ''),
         ordered_prompts: [{ role: 'user', content: String(prompt ?? '') }],
         should_stream: aiSettings.streamingEnabled === true,
@@ -73,7 +76,63 @@ export async function callTavernHelperGenerateRaw(requestConfig, signal, transpo
     }
     const tavernHelper = getTavernHelperGenerationApi();
     if (!tavernHelper) throw new Error('TavernHelper.generateRaw 不可用');
-    return tavernHelper.generateRaw(requestConfig);
+    const detach = exposeHelperJsonMode(requestConfig, signal);
+    try {
+        return readHelperText(await tavernHelper.generateRaw(requestConfig));
+    } finally {
+        detach?.();
+    }
+}
+
+// The helper puts response_format inside YAML. Mirror JSON mode for request
+// observers before fetch, without imposing json_schema on the provider.
+function exposeHelperJsonMode(config, signal) {
+    const { eventSource, event_types } = getAppContext();
+    const event = event_types?.CHAT_COMPLETION_SETTINGS_READY;
+    const prompt = config.ordered_prompts?.[0]?.content;
+    if (!event || !eventSource?.on || !eventSource?.removeListener || !prompt
+        || config.custom_api?.custom_include_body?.response_format?.type !== 'json_object') return;
+    const mark = body => {
+        if (body?.chat_completion_source !== 'custom' || body.model !== config.custom_api.model
+            || body.response_format || body.json_schema || body.messages?.length !== 1
+            || typeof body.custom_include_body !== 'string' || !body.custom_include_body.includes('json_object')) return;
+        const message = body.messages[0];
+        if (message?.role === 'user' && message.content === prompt) {
+            body.response_format = { type: 'json_object' };
+        }
+    };
+    const detach = () => {
+        eventSource.removeListener(event, mark);
+        signal?.removeEventListener('abort', detach);
+    };
+    eventSource.on(event, mark);
+    signal?.addEventListener('abort', detach, { once: true });
+    return detach;
+}
+
+// Only the final assistant text belongs in the parser and communication log.
+// Older helpers return a string. Newer helpers can return GenerateDetailedResult.
+function readHelperText(reply) {
+    if (reply?.error || reply?.refusal) {
+        throw new AiRewriteResponseFormatError('酒馆助手返回错误或拒绝了请求，未应用改写。');
+    }
+    if (reply?.tool_calls?.length) {
+        throw new AiRewriteResponseFormatError('酒馆助手返回了未完成的工具调用，未取得最终改写。');
+    }
+    let content = typeof reply === 'string' || Array.isArray(reply) ? reply : reply?.content ?? reply?.output_text;
+    if (Array.isArray(content)) {
+        content = content.map(block => {
+            if (block?.type === 'reasoning' || block?.type === 'thinking') return '';
+            if ((block?.type === 'text' || block?.type === 'output_text') && typeof block.text === 'string') return block.text;
+            throw new AiRewriteResponseFormatError('酒馆助手返回了不支持的正文片段，未应用改写。');
+        }).join('');
+    }
+    if (typeof content !== 'string' || !content.trim()) {
+        throw new AiRewriteResponseFormatError(reply?.reasoning
+            ? '酒馆助手仅返回了思考内容，缺少改写正文。请检查模型输出和令牌上限。'
+            : '酒馆助手未返回改写正文。请检查接口是否返回了包含改写结果的 JSON 正文。');
+    }
+    return content;
 }
 
 export function stopTavernHelperGeneration(generationId) {
@@ -202,9 +261,9 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
     try {
         const requestJson = snapshotAiCommunicationRequest(isolated ? buildAiRewriteProxyBody(requestConfig) : requestConfig);
         const communicationStartedAt = Date.now();
-        let response;
+        let content;
         try {
-            response = await waitForAiRewriteSettlement(
+            content = await waitForAiRewriteSettlement(
                 callTavernHelperGenerateRaw(requestConfig, signal, transport), signal);
             if (signal?.aborted) {
                 const abortError = new Error('请求已取消');
@@ -228,15 +287,13 @@ export async function requestAiRewrite(prompt, aiSettings, signal, task = null) 
             endedAt: Date.now(),
             requestJson,
             endpoint,
-            response,
+            response: content,
         });
         if (signal?.aborted) {
             const abortError = new Error('请求已取消');
             abortError.name = 'AbortError';
             throw abortError;
         }
-        const content = typeof response === 'string' ? response : String(response ?? '');
-        if (!content) throw new Error('酒馆助手自定义 API 返回空响应');
         recordAiRewriteDebug('fetch-response', {
             endpoint,
             transport,

@@ -5,7 +5,7 @@
     "css": "style.css",
     "author": "Veridis",
     "homePage": "https://github.com/The-Veridis-Lion/Veridis-Rewrite",
-    "version": "3.7.1",
+    "version": "3.7.2",
     "description": "按规则净化文本，支持多供应商局部 AI 改写、净化对比和深度清理。",
-    "update_note": "3.7.1 修复重复净化后的撤回坐标、think 与 UpdateVariable 区块识别、AI 超时与重试，以及请求日志显示。"
+    "update_note": "修复与双马尾同时使用时 AI 改写可能收不到正文的问题；支持酒馆助手返回的分段正文，空响应时保留原文并避免重复请求。"
 }
