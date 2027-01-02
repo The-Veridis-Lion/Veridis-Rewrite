@@ -87,6 +87,6 @@
 
 - `presets/`：`bindings.js`（`getPresetBindingResolution` 三层解析、`getPresetBindingHistory` 含失效项、`cleanupInvalidPresetBindings`）、`application.js`（`applyPresetByName`、`applyCharacterPresetBinding`）、`view.js`（`updateToolbarUI`、`refreshCharacterBindingUI`、`renderBindingHistory`）。
 - `scope/`：`model.js` 标签/分组规范化与内置标签（CoT 跳过、MVU 占位符范围），`view.js` `renderScopeTagsModal`。
-- `feedback/`：`view.js` / `events.js` 管运行日志、模型返回、清理诊断与提交反馈四项标签；`client.js` / `payload.js` / `config.js` / `diagnosticsFormat.js` 管匿名反馈表单、附件、预览与诊断文案；本地展示、复制、导出与清除沿用原模块路径。
+- `feedback/`：`view.js` / `events.js` 管运行日志、模型返回、清理诊断与提交反馈四项标签；`swipeGesture.js` / `swipeBindings.js` 管手机端左右滑动的纯判定与 passive DOM 绑定（方向锁后跟手平移，松手按位移 / 速度切页或回弹）；`client.js` / `payload.js` / `config.js` / `diagnosticsFormat.js` 管匿名反馈表单、附件、预览与诊断文案；本地展示、复制、导出与清除沿用原模块路径。
 - `update/status.js`：横向紧凑版本区（移除「更新来源」行），raw manifest + commit sha 检测；`APP_READY` 启动或刷新网页自动检测一次（`autoCheckForUpdates`，每会话一次、失败静默）、工具页手动兜底检查、更新对话框；安装来源更新仍走 `updateAndReload()` 的 git 分支切换。
 - `zh/`：简繁词典包安装与变体匹配，`conversion.js` 变体函数被 `engine.js` 直接消费。

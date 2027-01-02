@@ -28,6 +28,7 @@ import { clearAiCommunicationRecords } from '../aiRewrite/communicationMonitor.j
 import { showConfirmModal } from '../ui/notifications.js';
 import { showToast } from '../ui/notifications.js';
 import { withModalFocus } from '../ui/modalFocus.js';
+import { bindFeedbackSwipe } from './swipeBindings.js';
 import { scrollIntoContainer } from '../ui/scrollContainer.js';
 
 let previewPayloadJson = '';
@@ -230,61 +231,6 @@ function feedbackPreviewInputsStillMatch(form, capturedForm, capturedDiagnostics
         && currentDiagnostics.deepCleanLastSuccess === capturedDiagnostics.deepCleanLastSuccess;
 }
 
-// 手机端日志页左右滑动切换标签：只在 touchend 判定一次位移，动画走合成层，不在
-// touchmove 逐帧计算，避免重排/重绘耗性能。passive 监听不阻塞内容区正常滚动。
-const FEEDBACK_SWIPE_VIEWS = ['runtime-log', 'ai-context', 'diagnostics', 'feedback'];
-// 表单控件与可横向滚动区（诊断表格 / JSON）不接管滑动，避免抢占原生编辑与横向滚动。
-const FEEDBACK_SWIPE_EXCLUDE = 'input, textarea, select, pre, table, [contenteditable="true"], .blai-feedback-workspace-nav';
-let feedbackSwipeStart = null;
-
-function onFeedbackSwipeStart(event) {
-    if (!window.matchMedia('(max-width: 600px)').matches) return;
-    const target = event.target;
-    if (!(target instanceof Element) || !target.closest('#blai-feedback-workspace')) return;
-    if (event.touches.length !== 1) { feedbackSwipeStart = null; return; }
-    if (target.closest(FEEDBACK_SWIPE_EXCLUDE)) {
-        feedbackSwipeStart = null;
-        return;
-    }
-    const touch = event.touches[0];
-    feedbackSwipeStart = { x: touch.clientX, y: touch.clientY };
-}
-
-function onFeedbackSwipeEnd(event) {
-    const start = feedbackSwipeStart;
-    feedbackSwipeStart = null;
-    if (!start || !window.matchMedia('(max-width: 600px)').matches) return;
-    if (event.changedTouches.length !== 1) return;
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    // 水平位移足够大、且明显大于垂直位移才算切页，避免滚动时误触。
-    if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
-    const workspace = document.getElementById('blai-feedback-workspace');
-    if (!workspace) return;
-    const current = workspace.dataset.feedbackView || 'runtime-log';
-    const index = FEEDBACK_SWIPE_VIEWS.indexOf(current);
-    if (index < 0) return;
-    const next = index + (dx < 0 ? 1 : -1);
-    if (next < 0 || next >= FEEDBACK_SWIPE_VIEWS.length) return;
-    showWorkspaceView(FEEDBACK_SWIPE_VIEWS[next]);
-    // 一次性过渡：只动 transform / opacity，合成层完成、结束即释放，不常驻样式。
-    const body = workspace.querySelector('.blai-feedback-workspace-body');
-    if (body && typeof body.animate === 'function') {
-        body.animate(
-            [
-                { opacity: 0.35, transform: `translateX(${dx < 0 ? 14 : -14}px)` },
-                { opacity: 1, transform: 'translateX(0)' },
-            ],
-            { duration: 170, easing: 'ease-out' },
-        );
-    }
-}
-
-function onFeedbackSwipeCancel() {
-    feedbackSwipeStart = null;
-}
-
 function showWorkspaceView(view) {
     // 反馈表单常驻右栏，切换顶部标签不再重置草稿或预览。
     // 'feedback' 是手机端第 4 个标签：只切视图状态，不重渲染任何日志正文，
@@ -375,12 +321,7 @@ export function bindFeedbackEvents() {
     });
 
     // 手机端左右滑动切换标签：document 级 passive touch，先解绑再绑定避免重复。
-    document.removeEventListener('touchstart', onFeedbackSwipeStart, { passive: true });
-    document.removeEventListener('touchend', onFeedbackSwipeEnd);
-    document.removeEventListener('touchcancel', onFeedbackSwipeCancel);
-    document.addEventListener('touchstart', onFeedbackSwipeStart, { passive: true });
-    document.addEventListener('touchend', onFeedbackSwipeEnd);
-    document.addEventListener('touchcancel', onFeedbackSwipeCancel);
+    bindFeedbackSwipe(showWorkspaceView);
 
     const feedbackDirtySelector = '#blai-feedback-form input, #blai-feedback-form textarea, #blai-feedback-form select, #blai-feedback-area-options input[name="feedbackArea"]';
     $(document).off('input change', feedbackDirtySelector).on('input change', feedbackDirtySelector, function() {
