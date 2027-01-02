@@ -47,7 +47,7 @@
 1. `@property --blai-pulse-color` 注册为 `<color>` 自定义属性；
 2. `@keyframes blai-press-pulse` 同步插值 `--blai-pulse-color` 与 `background-color`（从 `--blai-pulse-from` 到 `--blai-pulse-to`）；
 3. 原有带 `!important` 的按压背景统一读 `var(--blai-active-bg, 原值)`——桌面端未定义，回退原值，行为完全不变；手机端由脉冲入口把 `--blai-active-bg` 指向 `--blai-pulse-color`；
-4. 有常态底色或持续态的控件（实心主按钮、危险按钮、选中项、字段内图标等）各自覆盖 `--blai-pulse-from` / `--blai-pulse-to`，淡回自身底色而不是透明，避免中途闪一下。
+4. 有常态底色或持续态的控件（实心主按钮、危险按钮、选中项、字段内图标等）各自覆盖 `--blai-pulse-from` / `--blai-pulse-to`，淡回自身底色而不是透明，避免中途闪一下。通用入口必须包在 `:where()` 里保持零特异性，否则超长排除清单会压死第 4 步的具体覆盖，让反色文字在按钮淡到透明时看不见；`tests/press-pulse-cascade.test.mjs` 锁定该约束。
 
 全部改动集中在样式层，不改任何事件逻辑与模板结构。
 
