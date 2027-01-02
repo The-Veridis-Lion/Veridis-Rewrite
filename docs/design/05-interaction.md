@@ -14,7 +14,7 @@
 
 - 状态令牌入口是 `styles/tokens/01-palette.css` 的 `--blai-state-*`：组件层只引用语义令牌，不在组件里写 `color-mix()`。
 - 悬停（仅桌面 `@media (hover: hover)`）：轻按钮统一 `--blai-state-hover-bg` + `--blai-state-hover-ink`（中性微底 / 正文色）；不缩放、不换强调色。同排危险项也走中性 hover，只保留红字红图标、不铺红底（形态三分法见插件 `AGENTS.md`）。
-- 按下（双端）：瞬时只用中性色，选中 / 当前页等持续态才用强调色；无缩放、无位移、无新增边框。桌面端按住持续高亮，100ms 淡入 / 160ms 淡出；手机端 200ms 一次性脉冲（按下瞬间最深中性色，随后淡回，按住不持续亮），由 `pages/99-press-pulse.css` 的 `@property` 与 `--blai-active-bg` 逃生口接管，零新增 `!important`。选中项用 `--blai-state-selected-active-bg`；主按钮用 `--blai-state-primary-active-bg`，确认框危险主按钮用 `--blai-state-danger-solid-active-bg`，同排危险按钮 active 也走中性反馈。active 规则不放在 hover 查询里。完整规范与不设按压反馈的清单见 [decisions-interaction-states.md](../decisions-interaction-states.md) 与 `qa/press-feedback.md`。
+- 按下（双端）：瞬时只用中性色，选中 / 当前页等持续态才用强调色；无缩放、无位移、无新增边框。桌面端按住持续高亮，100ms 淡入 / 160ms 淡出；手机端 320ms 一次性脉冲（按下瞬间最深中性色，随后淡回，按住不持续亮），由 `pages/99-press-pulse.css` 的 `@property` 与 `--blai-active-bg` 逃生口接管，零新增 `!important`。选中项用 `--blai-state-selected-active-bg`；主按钮用 `--blai-state-primary-active-bg`，确认框危险主按钮用 `--blai-state-danger-solid-active-bg`，同排危险按钮 active 也走中性反馈。active 规则不放在 hover 查询里。完整规范与不设按压反馈的清单见 [decisions-interaction-states.md](../decisions-interaction-states.md) 与 `styles/components/11-feedback-states.css`。
 - 选中 / 展开（持续态）：用 `--blai-state-selected-bg` / `--blai-state-selected-ink`（底层仍读 `--blai-focus-fill` / `--blai-focus-ink`）。选中规则写在 hover 之后，鼠标停在激活项上也不会被中性 hover 抹掉。
 - 键盘焦点：独立按钮用 `--blai-ring-focus` 外描边，不放在 hover 查询里；连接配置右侧外置图标按钮改用 `--blai-state-selected-bg`，但 hover 不得再借这个强调色块。
 - 禁用：降透明度 + `pointer-events:none` + `aria-disabled`；手机端没有 hover，只保留一次性脉冲 / 选中 / 焦点 / 禁用。
@@ -36,11 +36,11 @@
 
 ## 标签行与分端
 
-- 页内标签行高亮背景一律直角：手机点击态、桌面悬停 / 点击态都不圆角；选中指示条压住顶栏最下沿，不停在上方。指示条只在标签整行等分时使用，标签中心按 2 项 25/75%、4 项 12.5/37.5/62.5/87.5% 分布。日志页三个视图标签例外：留在吸顶顶栏内，hover / 按压都不铺高亮底，选中只用强调色文字与 1px 指示条。
+- 页内标签行高亮背景一律直角：手机点击态、桌面悬停 / 点击态都不圆角；选中指示条压住顶栏最下沿，不停在上方。指示条只在标签整行等分时使用，标签中心按 2 项 25/75%、4 项 12.5/37.5/62.5/87.5% 分布。日志页四个视图标签例外：留在吸顶顶栏内，hover / 按压都不铺高亮底，选中只用强调色文字与 1px 指示条。
 - 首页顶栏文字按钮、AI 生成 / 附加参数整行入口、工具页绑定行的高亮底共用一组几何 token：`--blai-highlight-radius`（8px 圆角）、`--blai-hit-pad-x`（左右 10px）、`--blai-hit-pad-y`（上下 4px），`--blai-highlight-inset-x` 是横向的别名；底色四边都不贴文案，不再逐控件写 padding / 圆角补丁。顶栏「图标 + 文字」筛选触发器的高亮内边距读 `--blai-topbar-trigger-pad`。
-- 整行入口桌面按下 100ms 淡入、松手 160ms 淡出，不用瞬时抽走；手机端为 200ms 一次性脉冲。
+- 整行入口桌面按下 100ms 淡入、松手 160ms 淡出，不用瞬时抽走；手机端为 320ms 一次性脉冲。
 - 绑定行不是三选一，不做常驻选中，只有悬停 / 按下 / 键盘焦点；底栏是五页互斥，但当前项与桌面一致只用强调色文字与图标，不铺常驻背景胶囊、不设点击态高亮底。全局导航（桌面左栏 / 手机底栏）五个入口统一「图标在上、文案在下」：图标桌面 20px / 手机 18px，文案双端固定 11px 常规字重，选中只提亮强调色。手机首页顶栏共两行：第一行是全局标题栏（标题 + 三个图标，不显示统计徽章），第二行左侧预设下拉、右侧新建分组 / 批量编辑 / 更多三个图标，两行图标视觉盒与字号一致（28px / `--blai-fs-title`）、逐列对齐；搜索、预设新建 / 重命名与排序收进「更多」菜单；菜单不设「预设 / 分组」小标题，动作自带后缀，两组之间只用一条分隔线。图标高亮底只画在紧凑视觉盒上（桌面 32px / 手机 28px），44px 触摸热区由透明 `::after` 外扩，与视觉底分离——不放大按钮本体、不靠透明边框裁切高亮。
-- 手机净化页每次回到「标签范围」。手机日志页可点击或左右滑动切换运行日志、模型返回、清理诊断。
+- 手机净化页每次回到「标签范围」。手机日志页可点击或左右滑动切换运行日志、模型返回、清理诊断、提交反馈。
 
 ## 页面 / 弹窗切换
 

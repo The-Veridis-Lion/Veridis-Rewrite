@@ -34,7 +34,7 @@
 
 每个 Swipe 分支独立一套 `__blai_diff_branch_meta`，键为 `getMessageDiffBranchKey` 结果。历史窗口只裁剪插件自己的元数据；旧记录退出保留范围后不再提供阶段对比，但撤回保护与「切回 Swipe 不重复净化」仍有效。文本比较走可取消后台任务，切换复核条目或应用前等待当前比较完成。
 
-`diff/renderCache.js` 按消息对象弱引用缓存 worker 产出的 HTML 片段，变体键为「分支 + 显示档位 + 来源筛选」，输入签名覆盖全部 pair；命中时不进 worker、不显示「正在比较文本…」。`diff/messageMeta.js` 在裁剪楼层数、清除分支记录或删除 swipe 时同步 `clearDiffRenderCache()`，所以超出「净化结果楼层数」窗口的消息不会命中旧渲染结果。缓存只存派生 HTML，不写聊天记录或设置；跨刷新可复用的是消息里的阶段记录本身。详见 [render-cache-notes.md](../../qa/render-cache-notes.md)。
+`diff/renderCache.js` 按消息对象弱引用缓存 worker 产出的 HTML 片段，变体键为「分支 + 显示档位 + 来源筛选」，输入签名覆盖全部 pair；命中时不进 worker、不显示「正在比较文本…」。`diff/messageMeta.js` 在裁剪楼层数、清除分支记录或删除 swipe 时同步 `clearDiffRenderCache()`，所以超出「净化结果楼层数」窗口的消息不会命中旧渲染结果。缓存只存派生 HTML，不写聊天记录或设置；跨刷新可复用的是消息里的阶段记录本身。
 
 ## 页面与导航
 
