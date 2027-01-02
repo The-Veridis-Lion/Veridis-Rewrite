@@ -17,6 +17,7 @@ import {
     writeMessageDiffAiStage,
     writeMessageDiffProgram,
 } from '../messageMeta.js';
+import { pruneRuleHitTraceForRevertedText } from '../ruleHitTrace.js';
 import { collectDiffStats } from '../diffStats.js';
 import { computeRevertedText } from '../revertMerge.js';
 import { collectPickedDiffItems, computePickedRevert } from '../pickRevert.js';
@@ -371,6 +372,9 @@ export function createDiffInteractions({
         } else {
             writeMessageDiffAiStage(msg, branchKey, reverted.original, reverted.aiText, reverted.programText);
         }
+        // 规则命中痕迹锚定在净化输入上，必须同步剔除已撤回的命中，
+        // 否则整词渲染会把旧命中套回还原的正文，生成幻影反向替换。
+        pruneRuleHitTraceForRevertedText(msg, meta.aiMes ?? meta.originalMes, reverted.programText, branchKey);
         markHostChatDirtyFromIndex(index);
         setDiffPickMode(false, msg);
         refreshMessageAfterRevertToggle(index, msg);

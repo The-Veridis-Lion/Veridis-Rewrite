@@ -189,6 +189,12 @@ export function buildOperationsFromHits(originalText, proposedText, hits, sectio
         // 未对齐的尾巴交给 pushGap 的字符级 diff，两侧重建与撤回坐标仍严格自洽。
         const mappedOldEnd = anchor.pureDelete ? mappedOldStart : mapOldToNew(anchor.end);
         const replacement = anchor.pureDelete ? '' : newText.slice(mappedOldStart, mappedOldEnd);
+        // 陈旧命中防护：纯删除命中的原文在 newText 对应位置仍完整存在，
+        // 说明这处已被撤回；跳过锚点，避免造出「删除 X + 右侧新增 X」的幻影替换。
+        if (anchor.pureDelete
+            && newText.slice(mappedOldStart, mappedOldStart + anchor.matchedText.length) === anchor.matchedText) {
+            continue;
+        }
 
         // 该锚点必须严格单调落在当前光标之后；否则只把这一段退回字符级，
         // 后面的锚点仍按整词显示，不再出现「一处失效、整段退回」。

@@ -6,6 +6,7 @@
 import { getMessageDiffBranchKey } from '../chat/messageBranch.js';
 import { collectRuleHits } from '../rules/engine.js';
 import { escapeHtml } from './compare.js';
+import { buildOffsetMap } from './revertMerge.js';
 import { isRecord as isObject } from '../utils/lite.js';
 
 const traceKey = '__blai_diff_rule_trace';
@@ -65,6 +66,38 @@ export function getRuleHitTrace(msg, branchKey = getMessageDiffBranchKey(msg)) {
     if (!branchKey) return [];
     const hits = msg?.[traceKey]?.[branchKey];
     return Array.isArray(hits) ? hits : [];
+}
+
+/**
+ * 部分撤回后清理已失效的规则命中痕迹。
+ * 逐条把命中原文坐标映射到撤回后的 Program 文本：若该处原文已还原
+ * （当前文本等于命中查找词，不再等于替换结果），说明这条改写被撤回，
+ * 必须从痕迹里移除。否则整词显示会把陈旧命中重新套回已撤回区间，
+ * 造出「删除 X + 右侧新增 X」的幻影反向替换，并让该处再次撤回失效。
+ */
+export function pruneRuleHitTraceForRevertedText(msg, oldText, revertedProgramText, branchKey = getMessageDiffBranchKey(msg)) {
+    if (!isObject(msg) || !branchKey) return false;
+    const container = msg[traceKey];
+    const trace = container?.[branchKey];
+    if (!Array.isArray(trace) || trace.length === 0) return false;
+    const base = String(oldText ?? '');
+    const nextProgram = String(revertedProgramText ?? '');
+    const mapOldToProgram = buildOffsetMap(base, nextProgram);
+    const kept = trace.filter((hit) => {
+        const start = Number(hit.scopeStart) + Number(hit.start);
+        const end = Number(hit.scopeStart) + Number(hit.originalEnd);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > base.length) return true;
+        const matchedText = base.slice(start, end);
+        const currentText = nextProgram.slice(mapOldToProgram(start), mapOldToProgram(end));
+        const replacement = String(hit.replacement ?? '');
+        if (replacement ? currentText === replacement : !currentText) return true;
+        return currentText !== matchedText;
+    });
+    if (kept.length === trace.length) return false;
+    if (kept.length === 0) delete container[branchKey];
+    else container[branchKey] = kept;
+    if (Object.keys(container).length === 0) delete msg[traceKey];
+    return true;
 }
 
 /** 删除消息的全部痕迹（窗口外消息清理时调用）。 */
