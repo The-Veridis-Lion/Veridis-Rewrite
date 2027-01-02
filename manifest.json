@@ -5,7 +5,7 @@
     "css": "style.css",
     "author": "Veridis",
     "homePage": "https://github.com/The-Veridis-Lion/Veridis-Rewrite",
-    "version": "3.7.2",
+    "version": "3.7.4",
     "description": "按规则净化文本，支持多供应商局部 AI 改写、净化对比和深度清理。",
-    "update_note": "修复与双马尾同时使用时 AI 改写可能收不到正文的问题；支持酒馆助手返回的分段正文，空响应时保留原文并避免重复请求。"
+    "update_note": "恢复日志「提交反馈」与版本检测横排；规则搜索支持分组名查找、统一缩进与自然省略；匹配测试红删绿增；手机端日志页滑动与按压反馈优化。"
 }

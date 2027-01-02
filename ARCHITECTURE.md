@@ -24,7 +24,7 @@ SillyTavern 扩展，无打包器、无 npm 依赖。`manifest.json` 只声明�
 
 ```
 Veridis-Rewrite/
-├── manifest.json           display_name「词汇映射」/ js index.js / css style.css / version 3.7.2 / loading_order 110
+├── manifest.json           display_name「词汇映射」/ js index.js / css style.css / version 3.7.4 / loading_order 110
 ├── index.js                入口：读宿主模块 → 注入 appContext → 依次初始化
 ├── style.css               构建产物，勿手改
 ├── src/                    业务模块

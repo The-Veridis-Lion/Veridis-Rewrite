@@ -1,6 +1,6 @@
 # 变更记录
 
-按用户可感知结果记录；当前版本 `3.7.2`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+按用户可感知结果记录；当前版本 `3.7.4`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ---
 
