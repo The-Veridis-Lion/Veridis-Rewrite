@@ -15,7 +15,7 @@
                                                         <span>规则在列表中的上下顺序就是执行顺序。</span>
                                                     </span>
                                                 </div>
-                                                <p>选供应商新建连接，选 API 预设切换连接。开启独立模式后，提示词跟随规则预设，生成参数跟随 API 预设，深度清理也使用当前连接的参数。</p>
+                                                <p>选供应商与 API 预设，配置 AI 改写连接。</p>
                                             </div>
                                             <div class="blai-ai-rewrite-switches" role="group" aria-label="AI 改写开关">
                                                 <label class="blai-ai-switch">
@@ -23,13 +23,16 @@
                                                     <span>启用 AI 改写</span>
                                                     <span class="blai-ai-switch-track" aria-hidden="true"></span>
                                                 </label>
-                                                <label class="blai-ai-switch">
-                                                    <input type="checkbox" id="blai-ai-auto-trigger-enabled">
-                                                    <span>自动触发 AI 改写</span>
-                                                    <span class="blai-ai-switch-track" aria-hidden="true"></span>
-                                                </label>
                                             </div>
                                         </header>
+                                        <div class="blai-ai-auto-trigger-bar">
+                                            <label class="blai-ai-switch">
+                                                <input type="checkbox" id="blai-ai-auto-trigger-enabled">
+                                                <span>自动触发 AI 改写</span>
+                                                <span class="blai-ai-switch-track" aria-hidden="true"></span>
+                                            </label>
+                                            <span class="blai-ai-auto-trigger-hint">命中规则时自动改写新消息</span>
+                                        </div>
                                         <div class="blai-ai-field-group-heading">
                                             <i class="blai-ico blai-ico-plug" aria-hidden="true"></i>
                                             <span>连接配置</span>
@@ -55,11 +58,22 @@
                                                     </span>
                                                 </span>
                                             </label>
-                                            <label class="blai-ai-switch">
-                                                <input type="checkbox" id="blai-ai-independent">
-                                                <span>独立 API 预设</span>
-                                                <span class="blai-ai-switch-track" aria-hidden="true"></span>
-                                            </label>
+                                            <div class="blai-ai-mode-row">
+                                                <div class="blai-ai-mode-label">
+                                                    <span>API 预设模式</span>
+                                                    <button type="button" id="blai-ai-independent-info" class="blai-info-trigger" data-blai-info-trigger="blai-ai-independent-info-panel" aria-label="查看 API 预设模式说明" aria-controls="blai-ai-independent-info-panel" aria-expanded="false" title="查看 API 预设模式说明"><i class="blai-ico blai-ico-circle-help" aria-hidden="true"></i></button>
+                                                    <span id="blai-ai-independent-info-panel" class="blai-info-popover" role="tooltip" hidden>
+                                                        <strong class="blai-info-popover-title">API 预设模式</strong>
+                                                        <span><strong>全局</strong>：提示词与生成参数都跟随全局设置。</span>
+                                                        <span><strong>独立</strong>：提示词跟随规则预设，生成参数跟随 API 预设，深度清理也使用当前连接的参数。</span>
+                                                    </span>
+                                                </div>
+                                                <div class="blai-ai-mode-segmented" role="group" aria-label="API 预设模式">
+                                                    <input type="checkbox" id="blai-ai-independent" class="blai-ai-mode-checkbox" aria-label="独立 API 预设">
+                                                    <button type="button" class="blai-ai-mode-seg" data-blai-ai-independent-mode="global" aria-pressed="true">全局</button>
+                                                    <button type="button" class="blai-ai-mode-seg" data-blai-ai-independent-mode="independent" aria-pressed="false">独立</button>
+                                                </div>
+                                            </div>
                                             <label class="blai-ai-control">
                                                 <span class="blai-ai-control-label">供应商</span>
                                                 <select id="blai-ai-provider" class="blai-select-box" aria-label="供应商"></select>

@@ -26,6 +26,10 @@ export function syncProviderControls(ai) {
     }
     const separate = ai.independentApiPreset === true;
     $('#blai-ai-independent').prop('checked', separate);
+    document.querySelectorAll('[data-blai-ai-independent-mode]').forEach((button) => {
+        const pressed = (button.dataset.blaiAiIndependentMode === 'independent') === separate;
+        button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    });
     const title = separate ? '预设提示词' : '全局提示词';
     $('#blai-ai-prompt-title, #blai-ai-modal-prompt-title').text(title);
     $('#blai-ai-prompt-help, #blai-ai-modal-prompt-help').text(separate ? '随当前规则预设保存和切换，与每条规则的提示词合并。' : '对所有规则生效，与规则提示词合并。');
@@ -35,6 +39,17 @@ export function syncProviderControls(ai) {
 
 export function initProviderControls({ settings, ensureAiRewriteSettings, saveSettingsDebounced, syncAiRewriteSettingsUI, applyAiApiPreset, updateAiRewriteSetting }) {
     const bind = (selector, handler) => $(document).off('change', selector).on('change', selector, handler);
+    // 分段按钮只负责驱动既有复选框，校验与保存逻辑仍集中在 #blai-ai-independent 的 change 处理器。
+    $(document)
+        .off('click.blaiAiPresetMode', '[data-blai-ai-independent-mode]')
+        .on('click.blaiAiPresetMode', '[data-blai-ai-independent-mode]', function() {
+            const checkbox = document.getElementById('blai-ai-independent');
+            if (!checkbox) return;
+            const next = this.dataset.blaiAiIndependentMode === 'independent';
+            if (checkbox.checked === next) return;
+            checkbox.checked = next;
+            checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+        });
     bind('#blai-ai-provider', async function() {
         const ai = ensureAiRewriteSettings();
         const requested = this.value;

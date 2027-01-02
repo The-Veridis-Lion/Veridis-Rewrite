@@ -2403,6 +2403,20 @@ body.blai-group-sort-dragging{touch-action: none;user-select: none}
 #blai-ai-prompt-guide-modal .blai-ai-prompt-modal-actions{width: 100%;max-width: none;justify-self: end;justify-content: flex-end}
 @media screen and (max-width: 600px){.blai-ai-guide-formats{grid-template-columns: 1fr}
 #blai-purifier-popup.blai-app-shell .blai-ai-prompt-header-actions .blai-ai-icon-button,#blai-ai-prompt-modal .blai-ai-prompt-modal-head-actions .blai-icon-btn{width: var(--blai-size-28);min-width: var(--blai-size-28);height: var(--blai-size-28);min-height: var(--blai-size-28)}}
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-api-preset-field,#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-mode-row{grid-column: 1 / -1}
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-bar{display: flex;align-items: center;justify-content: space-between;gap: var(--blai-space-12);margin-bottom: var(--blai-head-gap);padding: var(--blai-space-8) var(--blai-space-12);border-radius: var(--blai-radius-sm);background: var(--blai-state-selected-bg)}
+#blai-purifier-popup.blai-app-shell #blai-ai-connection-section:has(#blai-ai-enabled:not(:checked)) .blai-ai-auto-trigger-bar{display: none}
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-hint{color: var(--text-secondary);font-size: var(--blai-fs-note);white-space: nowrap}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-row{display: flex;align-items: center;justify-content: space-between;gap: var(--blai-space-12);min-height: var(--blai-size-44);padding: var(--blai-space-4) var(--blai-space-10);border-radius: var(--blai-radius-sm);background: var(--blai-control-bg)}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-label{display: inline-flex;align-items: center;gap: var(--blai-space-6);min-width: 0;color: var(--text-main);font-size: var(--blai-fs-note);font-weight: var(--blai-weight-medium);line-height: 1;white-space: nowrap}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-checkbox{position: absolute;width: var(--blai-space-2);height: var(--blai-space-2);opacity: 0;pointer-events: none}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented{flex: 0 0 auto;display: inline-flex;align-items: center;gap: var(--blai-space-2);padding: var(--blai-space-2);border-radius: var(--blai-radius-sm);background: var(--bg-surface)}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-seg{flex: 0 0 auto;min-height: var(--blai-size-24);padding: 0 var(--blai-space-10);border: 0;border-radius: var(--blai-radius-4);background: transparent;color: var(--text-secondary);font: inherit;font-size: var(--blai-fs-note);line-height: 1;white-space: nowrap;cursor: pointer;transition: background-color var(--blai-duration-fast) var(--blai-ease-out),color var(--blai-duration-fast) var(--blai-ease-out)}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented:has(#blai-ai-independent:not(:checked)) .blai-ai-mode-seg[data-blai-ai-independent-mode="global"],#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented:has(#blai-ai-independent:checked) .blai-ai-mode-seg[data-blai-ai-independent-mode="independent"]{background: var(--blai-state-selected-bg);color: var(--blai-state-selected-ink);font-weight: var(--blai-weight-medium)}
+@media (max-width: 600px){#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-bar{padding: var(--blai-space-8) var(--blai-space-10)}
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-hint{display: none}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-row{padding: var(--blai-space-4) var(--blai-space-8)}
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-seg{padding: 0 var(--blai-space-8)}}
 @media (max-width: 600px){.blai-scope{--blai-dropdown-gap: var(--blai-space-2);--blai-dropdown-item-radius: var(--blai-radius-sm)}
 #blai-purifier-popup.blai-app-shell{--blai-mobile-canvas-inset: var(--blai-space-12)}
 :is(#blai-purifier-popup.blai-app-shell .blai-ai-settings,#blai-purifier-popup.blai-app-shell .blai-clean-page,#blai-purifier-popup.blai-app-shell .blai-tools-page){padding: var(--blai-mobile-canvas-inset);box-sizing: border-box}

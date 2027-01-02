@@ -1,0 +1,111 @@
+/* API 连接区层级布局：头部只留主开关，自动触发按启用状态渐进展开，
+   预设模式双端统一单行（标题 + 问号在左、全局/独立分段在右）。 */
+
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-api-preset-field,
+#blai-purifier-popup.blai-app-shell .blai-ai-connection-grid .blai-ai-mode-row {
+    grid-column: 1 / -1;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-12);
+    margin-bottom: var(--blai-head-gap);
+    padding: var(--blai-space-8) var(--blai-space-12);
+    border-radius: var(--blai-radius-sm);
+    background: var(--blai-state-selected-bg);
+}
+
+#blai-purifier-popup.blai-app-shell #blai-ai-connection-section:has(#blai-ai-enabled:not(:checked)) .blai-ai-auto-trigger-bar {
+    display: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-hint {
+    color: var(--text-secondary);
+    font-size: var(--blai-fs-note);
+    white-space: nowrap;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blai-space-12);
+    min-height: var(--blai-size-44);
+    padding: var(--blai-space-4) var(--blai-space-10);
+    border-radius: var(--blai-radius-sm);
+    background: var(--blai-control-bg);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-6);
+    min-width: 0;
+    color: var(--text-main);
+    font-size: var(--blai-fs-note);
+    font-weight: var(--blai-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-checkbox {
+    position: absolute;
+    width: var(--blai-space-2);
+    height: var(--blai-space-2);
+    opacity: 0;
+    pointer-events: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blai-space-2);
+    padding: var(--blai-space-2);
+    border-radius: var(--blai-radius-sm);
+    background: var(--bg-surface);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-seg {
+    flex: 0 0 auto;
+    min-height: var(--blai-size-24);
+    padding: 0 var(--blai-space-10);
+    border: 0;
+    border-radius: var(--blai-radius-4);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--blai-fs-note);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--blai-duration-fast) var(--blai-ease-out),
+        color var(--blai-duration-fast) var(--blai-ease-out);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented:has(#blai-ai-independent:not(:checked)) .blai-ai-mode-seg[data-blai-ai-independent-mode="global"],
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-segmented:has(#blai-ai-independent:checked) .blai-ai-mode-seg[data-blai-ai-independent-mode="independent"] {
+    background: var(--blai-state-selected-bg);
+    color: var(--blai-state-selected-ink);
+    font-weight: var(--blai-weight-medium);
+}
+
+@media (max-width: 600px) {
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-bar {
+    padding: var(--blai-space-8) var(--blai-space-10);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-auto-trigger-hint {
+    display: none;
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-row {
+    padding: var(--blai-space-4) var(--blai-space-8);
+}
+
+#blai-purifier-popup.blai-app-shell .blai-ai-mode-seg {
+    padding: 0 var(--blai-space-8);
+}
+}

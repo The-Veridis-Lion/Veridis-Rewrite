@@ -65,6 +65,7 @@
   "pages/ai/00-ai.css",
   "pages/ai/01-ai.css",
   "pages/ai/02-prompt-guide.css",
+  "pages/ai/03-ai-mode.css",
   "pages/99-mobile.css",
   "pages/99-mobile-split.css",
   "pages/99-field-focus.css",
