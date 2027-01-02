@@ -90,6 +90,8 @@ function escapeHtml(value = '') {
 
 /** 把改写块渲染成与预览页未撤回态同一套 del/ins 样式：删除线原文 + 替换文本。 */
 function rewriteHtml(original, preview, section) {
+    // 替换与原文本相同（如「紧紧→紧紧」）不是改写，不画删除线 + 右侧再生。
+    if (original === preview) return escapeHtml(original);
     const deleted = original ? renderDiffChangeTag('delete', escapeHtml(original), section) : '';
     const inserted = preview ? renderDiffChangeTag('insert', escapeHtml(preview), section) : '';
     return `${deleted}${inserted}`;

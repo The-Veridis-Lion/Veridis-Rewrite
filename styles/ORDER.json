@@ -4,6 +4,7 @@
   "tokens/01-palette.css",
   "tokens/02-themes.css",
   "tokens/03-scale.css",
+  "tokens/05-diff-head.css",
   "tokens/04-icons-1.css",
   "tokens/04-icons-2.css",
   "tokens/04-icons-3.css",

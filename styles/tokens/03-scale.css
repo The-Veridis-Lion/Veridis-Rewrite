@@ -117,8 +117,8 @@
   --blai-duration-press-in: 100ms;
   --blai-duration-press-out: 160ms;
   /* 手机端一次性按压脉冲：按下瞬间给最深中性色，随后整段淡回常态底色。
-     要独自完成「出现 + 淡出」，比单纯的 hover 稍宽，取 200ms 与主流一致。 */
-  --blai-duration-pulse: 200ms;
+     要独自完成「出现 + 淡出」，取 320ms；200ms 体感偏急促，放慢后淡出更从容。 */
+  --blai-duration-pulse: 320ms;
   /* 可点控件高亮底的统一几何：顶栏文字按钮、底栏导航项、整行入口共用同一组留白，
      底色上下左右都不贴文案。改一处全局生效，不再逐控件写 padding 补丁。 */
   --blai-highlight-radius: var(--blai-radius-8);
@@ -434,11 +434,6 @@
   --blai-modal-pad-y: var(--blai-space-16);
 }
 
-/* 差异弹窗顶栏控件尺寸单独管理；行距与同行间距改读上面的通用弹窗顶栏 token。 */
-#blai-diff-modal {
-  --blai-diff-head-control: var(--blai-size-32);
-}
-
 /* 开关选中态只改滑块位置；滑块底色沿用语义层默认，不再重复声明。
    offset 从 0 变成「轨道行程」= 轨道宽 − 滑块宽 − 左右内边距，供 transform: translateX 使用。
    transform 的 100% 是滑块自身宽，不能沿用旧 margin 的 calc(100% - knob)，故用绝对行程。 */
@@ -510,14 +505,6 @@
   --blai-head-bottom-gap: var(--blai-space-10);
   --blai-modal-head-control-gap: var(--blai-space-2);
   --blai-modal-head-toolbar-gap: var(--blai-space-2);
-}
-}
-
-/* 差异弹窗控件尺寸定义在 #blai-diff-modal 自身上，手机端覆盖也必须落在同一元素；
-   行距与同行间距已收口到 :root 的弹窗顶栏 token，两端断点各自覆盖。 */
-@media (max-width: 600px) {
-#blai-diff-modal {
-  --blai-diff-head-control: var(--blai-size-28);
 }
 }
 

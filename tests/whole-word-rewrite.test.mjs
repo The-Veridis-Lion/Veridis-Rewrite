@@ -6,50 +6,11 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOperationsFromHits } from '../src/diff/hitOperations.js';
-import { renderDiffDocument } from '../src/diff/compare.js';
 import { applyCompiledReplacementsWithTrackedRanges } from '../src/rules/engine/replace.js';
 import { compileAiMatchers } from '../src/aiRewrite/matching.js';
 import { getProgramRewriteOperations } from '../src/deepClean/review.js';
-
-const hit = (matchedText, start, replacement, originalEnd = start + matchedText.length, scopeStart = 0) => ({
-    matchedText, start, replacement, originalEnd, scopeStart,
-});
-
-function build(oldText, newText, hits) {
-    return buildOperationsFromHits(oldText, newText, hits, 'program');
-}
-
-/** 不变量：重建两侧文本必须与真实 pair 完全一致，且 del/ins 成对紧邻。 */
-function assertInvariants(operations, oldText, newText, label) {
-    assert.ok(Array.isArray(operations), `${label}: 应返回 operations`);
-    const rebuiltOld = operations.filter(op => op.type !== 'insert').map(op => op.text).join('');
-    const rebuiltNew = operations.filter(op => op.type !== 'delete').map(op => op.text).join('');
-    assert.equal(rebuiltOld, oldText, `${label}: 重建原文不一致`);
-    assert.equal(rebuiltNew, newText, `${label}: 重建新文不一致`);
-    let lastOld = 0;
-    let lastNew = 0;
-    for (const op of operations) {
-        assert.equal(op.oldStart, lastOld, `${label}: 原文坐标必须连续`);
-        assert.equal(op.newStart, lastNew, `${label}: 新文坐标必须连续`);
-        if (op.type !== 'insert') lastOld += op.text.length;
-        if (op.type !== 'delete') lastNew += op.text.length;
-    }
-    assert.equal(lastOld, oldText.length, `${label}: 原文游标必须走完`);
-    assert.equal(lastNew, newText.length, `${label}: 新文游标必须走完`);
-}
-
-function assertWholePair(operations, deleted, inserted, label) {
-    const index = operations.findIndex(op => op.type === 'delete' && op.text === deleted);
-    assert.ok(index >= 0, `${label}: 缺少整段删除 ${deleted}`);
-    const next = operations[index + 1];
-    if (!inserted) {
-        assert.ok(!next || next.type !== 'insert' || !next.text, `${label}: ${deleted} 应为纯删除`);
-        return;
-    }
-    assert.equal(next?.type, 'insert', `${label}: ${deleted} 后缺少插入`);
-    assert.equal(next.text, inserted, `${label}: ${deleted} 的替换词应为 ${inserted}`);
-}
+import { listRevertedBlocks } from '../src/deepClean/preview.js';
+import { assertOpsInvariants, assertWholePair, buildOps, diffHtml, hit } from './helpers/fixtures.mjs';
 
 const cases = [
     {
@@ -124,8 +85,8 @@ const cases = [
 
 for (const c of cases) {
     test(c.name, () => {
-        const ops = build(c.oldText, c.newText, c.hits);
-        assertInvariants(ops, c.oldText, c.newText, c.name);
+        const ops = buildOps(c.oldText, c.newText, c.hits);
+        assertOpsInvariants(ops, c.oldText, c.newText, c.name);
         for (const [deleted, inserted] of c.expect) {
             assertWholePair(ops, deleted, inserted, c.name);
         }
@@ -136,8 +97,8 @@ test('极端大量删除：不变量成立，命中处不出现公共字 equal',
     const oldText = 'AAAAA背脊BBBBB胯骨CCCCC';
     const newText = '后背BBBBB胯部';
     const hits = [hit('背脊', 5, '后背'), hit('胯骨', 12, '胯部')];
-    const ops = build(oldText, newText, hits);
-    assertInvariants(ops, oldText, newText, '大量删除');
+    const ops = buildOps(oldText, newText, hits);
+    assertOpsInvariants(ops, oldText, newText, '大量删除');
     // 极端对齐下替换词归属可能被 Myers 拆开，但查找词必须整段删除线，
     // 且两侧文本与撤回坐标始终严格自洽。
     assert.ok(ops.some(op => op.type === 'delete' && op.text === '背脊'), '大量删除: 背脊 应整段删除');
@@ -146,9 +107,9 @@ test('极端大量删除：不变量成立，命中处不出现公共字 equal',
 
 test('全文 / 片段 / 逐句三档渲染均为整段 del + ins', () => {
     const c = cases[0];
-    const pairs = [{ section: 'program', oldText: c.oldText, newText: c.newText, ruleHits: c.hits }];
+    const pair = { oldText: c.oldText, newText: c.newText, ruleHits: c.hits };
     for (const mode of ['full', 'snippet', 'sentence']) {
-        const html = renderDiffDocument(pairs, mode).join('');
+        const html = diffHtml(pair, mode);
         assert.match(html, /<del[^>]*>背脊<\/del><ins[^>]*>后背<\/ins>/, `${mode}: 脊背→后背 必须整词`);
         assert.match(html, /<del[^>]*>胯骨<\/del><ins[^>]*>胯部<\/ins>/, `${mode}: 胯骨→胯部 必须整词`);
     }
@@ -175,8 +136,8 @@ test('随机组合不变量：永不产生错位或破损的撤回坐标', () =>
                 oldPos += matched.length; newPos += replacement.length;
             }
         }
-        const ops = build(oldText, newText, hits);
-        if (ops) assertInvariants(ops, oldText, newText, `fuzz#${seed}`);
+        const ops = buildOps(oldText, newText, hits);
+        if (ops) assertOpsInvariants(ops, oldText, newText, `fuzz#${seed}`);
         checked++;
     }
     assert.equal(checked, 120);
@@ -203,8 +164,8 @@ test('链式删除命中：多处理器坐标锚定原文，不误删「耸动�
     assert.equal(oldText.slice(mapped[0].start, mapped[0].originalEnd), '微微');
     assert.equal(oldText.slice(mapped[1].start, mapped[1].originalEnd), '一抹');
     assert.equal(oldText.slice(mapped[2].start, mapped[2].originalEnd), '，嘴角勾起一抹饶有兴致的弧度');
-    const ops = build(oldText, result.text, mapped);
-    assertInvariants(ops, oldText, result.text, '链式删除');
+    const ops = buildOps(oldText, result.text, mapped);
+    assertOpsInvariants(ops, oldText, result.text, '链式删除');
     assert.ok(ops.some(op => op.type === 'equal' && op.text === '耸动了一下'), '「耸动了一下」必须保留为 equal');
     assertWholePair(ops, '，嘴角勾起一抹饶有兴致的弧度', null, '链式删除');
 });
@@ -221,8 +182,8 @@ test('旧痕迹合并命中坐标漂移：相邻「一下」不落删除段', ()
         hit('一抹', at('一抹') - 2, '', at('一抹'), 10),
         hit('，嘴角勾起饶有兴致的弧度', at('，嘴角勾起') - 2, '', at('，嘴角勾起') + 10, 10),
     ];
-    const ops = build(oldText, newText, hits);
-    assertInvariants(ops, oldText, newText, '旧痕迹漂移');
+    const ops = buildOps(oldText, newText, hits);
+    assertOpsInvariants(ops, oldText, newText, '旧痕迹漂移');
     assert.ok(ops.some(op => op.type === 'equal' && op.text === '耸动了一下'), '「耸动了一下」必须保留为 equal');
     assert.ok(!ops.some(op => op.type === 'delete' && op.text.includes('一下')), '「一下」不能落在删除段');
     assertWholePair(ops, '，嘴角勾起一抹饶有兴致的弧度', null, '旧痕迹漂移');
@@ -250,7 +211,7 @@ test('深度清理 program + AI 回退：回退与程序命中都整词，不共
         scanResult: { compiledSemantics: { programProcessors, aiMatchers } },
     };
     const ops = getProgramRewriteOperations(run, 0, oldText, finalText);
-    assertInvariants(ops, oldText, finalText, '深度清理 AI 回退');
+    assertOpsInvariants(ops, oldText, finalText, '深度清理 AI 回退');
     assertWholePair(ops, '背脊', '后背', '深度清理 AI 回退');
     assertWholePair(ops, '胯骨', '胯部', '深度清理 AI 回退');
 });
@@ -269,7 +230,7 @@ test('深度清理 program-ai：AI 写回后程序命中整词，AI 改写段保
         aiProposedResults: [{ itemIndex: 0, aiCandidate }],
     };
     const ops = getProgramRewriteOperations(run, 0, oldText, finalText);
-    assertInvariants(ops, oldText, finalText, '深度清理 program-ai');
+    assertOpsInvariants(ops, oldText, finalText, '深度清理 program-ai');
     assertWholePair(ops, '背脊', '后背', '深度清理 program-ai');
 });
 
@@ -287,4 +248,51 @@ test('深度清理 program-ai：程序命中落在 AI 改写区间内时安全�
         aiProposedResults: [{ itemIndex: 0, aiCandidate }],
     };
     assert.equal(getProgramRewriteOperations(run, 0, oldText, finalText), null);
+});
+
+test('纯删除命中边界同字符：不凭空插入替换词、不留幻影删除', () => {
+    // 正则用断言保留后面的「，“」，删除类规则 replacement 为空串；
+    // 字符级 diff 会把命中首逗号与命中外逗号对齐成「留一个、删一个」，
+    // 命中映射必须严格零宽，不能把对齐错位写成 <ins>，</ins> 与右侧 <del>。
+    const oldText = '<content>1 ，声音啦啦啦，“</content>';
+    const matched = '，声音啦啦啦';
+    const start = oldText.indexOf(matched);
+    const newText = oldText.slice(0, start) + oldText.slice(start + matched.length);
+    const hits = [hit(matched, start, '', start + matched.length)];
+    const ops = buildOps(oldText, newText, hits);
+    assertOpsInvariants(ops, oldText, newText, '纯删除边界同字符');
+    assertWholePair(ops, matched, null, '纯删除边界同字符');
+    assert.ok(!ops.some(op => op.type === 'insert'), '纯删除不得产生插入');
+    assert.ok(ops.some(op => op.type === 'equal' && op.text === '，“</content>'), '断言保留的原文必须整体 equal');
+    const html = diffHtml({ oldText, newText, ruleHits: hits });
+    assert.doesNotMatch(html, /<ins[^>]*>/, '净化对比不得出现替换痕迹');
+});
+
+test('替换词与原文本相同：净化对比与已撤回项均不出现冗余 del/ins', () => {
+    const oldText = '<content>他紧紧握住我的手</content>';
+    const start = oldText.indexOf('紧紧');
+    const hits = [hit('紧紧', start, '紧紧', start + 2)];
+    const ops = buildOps(oldText, oldText, hits);
+    assertOpsInvariants(ops, oldText, oldText, '同文本替换');
+    assert.ok(!ops.some(op => op.type === 'delete' || op.type === 'insert'), '同文本替换不得产生 del/ins');
+    const html = diffHtml({ oldText, newText: oldText, ruleHits: hits });
+    assert.doesNotMatch(html, /<del[^>]*>|<ins[^>]*>/, '净化对比不得出现冗余改写痕迹');
+    const preview = {
+        mode: 'program',
+        revertedBlocks: new Map([[0, new Set([0])]]),
+        diffCache: new Map([['program:0', {
+            session: {
+                reviewItems: [{
+                    blocks: [{
+                        type: 'diff',
+                        oldRuns: [{ source: 'baseline', text: '紧紧' }],
+                        newRuns: [{ source: 'baseline', text: '紧紧' }],
+                    }],
+                }],
+            },
+        }]]),
+    };
+    const [entry] = listRevertedBlocks(preview);
+    assert.equal(entry.rewriteHtml, '紧紧', '已撤回项不得给「紧紧」标删除线再右侧再生');
+    assert.equal(entry.snippetHtml, '紧紧', '已撤回项展开片段同样不得出现冗余重写');
 });

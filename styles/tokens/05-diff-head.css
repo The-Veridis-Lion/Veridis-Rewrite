@@ -1,0 +1,17 @@
+/* 净化对比弹窗顶栏的尺寸与间距 token：桌面与手机分档管理，组件只消费语义令牌。
+   控件尺寸单独落在 #blai-diff-modal 自身；行距与同行间距也覆盖在同一元素上，
+   优先级高于手机端 .blai-scope 的全局收紧，避免右侧两行 UI 挤在一起。 */
+
+#blai-diff-modal {
+  --blai-diff-head-control: var(--blai-size-32);
+}
+
+@media (max-width: 600px) {
+#blai-diff-modal {
+  --blai-diff-head-control: var(--blai-size-28);
+  /* 顶栏两行之间、右侧控件之间、工具栏槽之间均恢复桌面同档。 */
+  --blai-head-row-gap: var(--blai-space-8);
+  --blai-modal-head-control-gap: var(--blai-space-4);
+  --blai-modal-head-toolbar-gap: var(--blai-space-8);
+}
+}

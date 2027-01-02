@@ -201,7 +201,7 @@ function collectAiFallbackHits(text, matches) {
         const replacement = getAiProgramFallbackReplacement(match, text);
         output = output.slice(0, start) + replacement + output.slice(end);
         appliedRanges.push({ start, end });
-        hits.push({ start, end, matchedText: text.slice(start, end) });
+        hits.push({ start, end, matchedText: text.slice(start, end), replacement });
     }
     return { text: output, hits };
 }

@@ -119,7 +119,13 @@ export function buildOperationsFromHits(originalText, proposedText, hits, sectio
         const end = hit.originalEnd === undefined || hit.originalEnd === null
             ? fallbackEnd
             : scopeStart + num(hit.originalEnd);
-        return { start, end: Math.max(start, end), matchedText: String(hit.matchedText ?? '') };
+        return {
+            start,
+            end: Math.max(start, end),
+            matchedText: String(hit.matchedText ?? ''),
+            // 删除类规则的 replacement 为空串；undefined 视为旧痕迹未记录，走原映射口径。
+            replacement: hit.replacement === undefined ? undefined : String(hit.replacement ?? ''),
+        };
     }).filter(range => range.start >= 0 && range.end > range.start && range.end <= oldText.length)
         .sort((a, b) => a.start - b.start || b.end - a.end);
     if (ranges.length === 0) return null;
@@ -159,7 +165,12 @@ export function buildOperationsFromHits(originalText, proposedText, hits, sectio
         } else if (!range.members.every((item) => matchedText.includes(item.matchedText))) {
             continue;
         }
-        anchors.push({ start, end, matchedText });
+        anchors.push({
+            start,
+            end,
+            matchedText,
+            pureDelete: range.members.every(item => item.replacement === ''),
+        });
         cursor = end;
     }
     if (anchors.length === 0) return null;
@@ -172,8 +183,12 @@ export function buildOperationsFromHits(originalText, proposedText, hits, sectio
         const oldStart = getOldCursor();
         const newStart = getNewCursor();
         const mappedOldStart = mapOldToNew(anchor.start);
-        const mappedOldEnd = mapOldToNew(anchor.end);
-        const replacement = newText.slice(mappedOldStart, mappedOldEnd);
+        // 纯删除命中不借字符级 diff 反推替换词：diff 会把命中边界上的同字符
+        // （如「，声音啦啦啦，“」的两个逗号）对齐成「一处保留、一处删除」，
+        // 凭空给删除造出 <ins>，并把残留逗号划掉。删除锚点严格零宽，
+        // 未对齐的尾巴交给 pushGap 的字符级 diff，两侧重建与撤回坐标仍严格自洽。
+        const mappedOldEnd = anchor.pureDelete ? mappedOldStart : mapOldToNew(anchor.end);
+        const replacement = anchor.pureDelete ? '' : newText.slice(mappedOldStart, mappedOldEnd);
 
         // 该锚点必须严格单调落在当前光标之后；否则只把这一段退回字符级，
         // 后面的锚点仍按整词显示，不再出现「一处失效、整段退回」。
@@ -197,20 +212,30 @@ export function buildOperationsFromHits(originalText, proposedText, hits, sectio
                     n += len;
                 }
             }
-            // del 的 new 侧零宽，ins 的 old 侧零宽；配对键 ins.oldStart === del.oldEnd 成立。
-            trial.push({
-                type: 'delete', section,
-                text: anchor.matchedText,
-                oldStart: anchor.start, oldEnd: anchor.end,
-                newStart: n, newEnd: n,
-            });
-            if (replacement) {
+            // 替换与原文本相同（如「紧紧→紧紧」）不画 del/ins，避免撤回项里出现冗余重写痕迹。
+            if (replacement === anchor.matchedText) {
                 trial.push({
-                    type: 'insert', section,
-                    text: replacement,
-                    oldStart: anchor.end, oldEnd: anchor.end,
+                    type: 'equal',
+                    text: anchor.matchedText,
+                    oldStart: anchor.start, oldEnd: anchor.end,
                     newStart: n, newEnd: n + replacement.length,
                 });
+            } else {
+                // del 的 new 侧零宽，ins 的 old 侧零宽；配对键 ins.oldStart === del.oldEnd 成立。
+                trial.push({
+                    type: 'delete', section,
+                    text: anchor.matchedText,
+                    oldStart: anchor.start, oldEnd: anchor.end,
+                    newStart: n, newEnd: n,
+                });
+                if (replacement) {
+                    trial.push({
+                        type: 'insert', section,
+                        text: replacement,
+                        oldStart: anchor.end, oldEnd: anchor.end,
+                        newStart: n, newEnd: n + replacement.length,
+                    });
+                }
             }
             const trialSides = rebuildBothSides(trial);
             if (trialSides.old === oldText.slice(oldStart, anchor.end)

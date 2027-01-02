@@ -56,9 +56,9 @@
        避免像 #F8FAFC（h255.6°）那样在纯白容器旁显青。 */
     --bg-base: #F2F3F7;
     --bg-surface: #FFFFFF;
-    /* 日间强调蓝降饱和：原 #2F6FED 饱和度 84% 压在白色卡片上刺眼，
-       改成 62% 的柔和蓝，与灰白画布的冷暖一致。 */
-    --accent-color: #4D79CB;
+    /* 日间强调蓝降饱和并压深：原 #2F6FED 饱和度 84% 压在白色卡片上刺眼；
+       压到 #4570BE 后白字常态对比 4.87:1，hover/按压同向加深，不再贴着 4.5 边缘。 */
+    --accent-color: #4570BE;
     --accent-ink: #2F5AA6;
     --accent-contrast: #FFFFFF;
     --text-main: #33383D;

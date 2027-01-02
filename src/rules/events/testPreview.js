@@ -97,8 +97,12 @@ function buildReplacementText(sample, matches, mode, replacements) {
         const replacement = String(resolveProcessorReplacement(
             { kind, replacements: [chosen] }, original, args, { random: macroRandom },
         ) ?? '');
-        html += '<del class="blai-regex-replace-del">' + escapeHtml(original) + '</del>'
-            + '<ins class="blai-regex-replace-ins">' + escapeHtml(replacement) + '</ins>';
+        if (replacement === original) {
+            html += escapeHtml(original);
+        } else {
+            html += '<del class="blai-regex-replace-del">' + escapeHtml(original) + '</del>'
+                + '<ins class="blai-regex-replace-ins">' + escapeHtml(replacement) + '</ins>';
+        }
         replacedCount += 1;
         cursor = match.end;
     }

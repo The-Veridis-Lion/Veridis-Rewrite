@@ -26,7 +26,7 @@ export function normalizeRuleHits(hits, sourceText = '') {
         if (start < 0 || end <= start || end > text.length) continue;
         const matchedText = text.slice(start, end);
         if (matchedText !== String(hit?.matchedText ?? matchedText)) continue;
-        result.push({ start, end, matchedText });
+        result.push({ start, end, matchedText, replacement: hit?.replacement });
     }
     return result;
 }
@@ -78,7 +78,7 @@ export function mapHitsToBaseText(hits, baseOperations, baseText = '') {
         }
         if (baseStart === null || baseEnd - baseStart !== end - start) continue;
         if (baseStart < 0 || baseEnd > text.length) continue;
-        mapped.push({ start: baseStart, end: baseEnd, matchedText: text.slice(baseStart, baseEnd) });
+        mapped.push({ start: baseStart, end: baseEnd, matchedText: text.slice(baseStart, baseEnd), replacement: hit.replacement });
     }
     return mapped;
 }
@@ -109,5 +109,6 @@ function toOperationsFromHits(oldText, newText, hits) {
         start: hit.start,
         originalEnd: hit.end,
         matchedText: hit.matchedText,
+        replacement: hit.replacement,
     })), 'program');
 }

@@ -82,10 +82,13 @@
     --blai-border-highlight: var(--accent-color);
     /* 交互状态唯一出口：组件层只引用下面这组语义令牌，不再自己调 color-mix。
        hover 中性且只在 @media (hover:hover) 生效；active 双端通用、同色再深一档；
-       selected / focus 是持续态，用强调色填充；primary / danger 各自保留色相。 */
+       selected / focus 是持续态，用强调色填充；primary / danger 各自保留色相。
+       状态层方向不写死掺黑：--text-main 在浅底是深字、深底是浅字（auto 跟随酒馆正文色），
+       用它当叠加色即「浅底压暗、深底提亮」，双端与五套主题共用同一组出口。 */
     /* 无反馈底色：用于「展开选择 / 标题入口 / 分组折叠」这类控件——它们靠菜单展开或
        本身已是文字标签表达状态，不铺悬停/按压底。与四处下拉选择器共用同一语义。 */
     --blai-state-none: transparent;
+    --blai-state-layer: var(--text-main);
     --blai-state-hover-bg: var(--blai-control-bg-hover);
     --blai-state-hover-ink: var(--text-main);
     --blai-state-hover-border: color-mix(in srgb, var(--blai-border-highlight) 32%, var(--border-color) 68%);
@@ -93,16 +96,19 @@
     --blai-state-active-bg: var(--blai-control-bg-pressed);
     --blai-state-selected-bg: var(--blai-focus-fill);
     --blai-state-selected-ink: var(--blai-focus-ink);
-    --blai-state-selected-active-bg: color-mix(in srgb, var(--blai-focus-fill) 82%, #000);
-    --blai-state-primary-hover-bg: color-mix(in srgb, var(--accent-color) 94%, #000);
+    /* 选中态例外：文字是强调字色（浅底深蓝、深底浅蓝），叠加 --text-main 会逼近文字色。
+       改为向容器底色移动，浅底往白、深底往深灰，对比度单调上升而不倒退。 */
+    --blai-state-selected-active-bg: color-mix(in srgb, var(--blai-focus-fill) 65%, var(--bg-surface));
+    --blai-state-primary-hover-bg: color-mix(in srgb, var(--accent-color) 94%, var(--blai-state-layer));
     --blai-state-primary-hover-border: color-mix(in srgb, var(--blai-border-highlight) 88%, var(--text-main) 12%);
-    --blai-state-primary-active-bg: color-mix(in srgb, var(--accent-color) 84%, #000);
+    --blai-state-primary-active-bg: color-mix(in srgb, var(--accent-color) 84%, var(--blai-state-layer));
     /* 省略号 / 下拉菜单里破坏性操作项（删除 / 移除 / 清空）的文字与图标统一取这个语义色。
        破坏性类只负责把 --blai-menu-item-ink 映射到它，菜单基础规则读变量，避免逐处写 color 被层叠盖回正文色。 */
     --blai-menu-danger-ink: var(--status-danger);
     /* 删除/确认这类危险主按钮的实心底：掺固定中性灰压低饱和，红得稳重不刺眼。
        不掺 --bg-surface——浅色主题它是白色，会把红冲成浅粉、白字读不清；固定灰让双端配色一致。 */
     --blai-state-danger-solid-bg: color-mix(in srgb, var(--status-danger) 78%, #555555);
+    /* 危险实心块文字固定白字，按压只能往深走，不随 --blai-state-layer 反向提亮。 */
     --blai-state-danger-solid-active-bg: color-mix(in srgb, var(--status-danger) 82%, #000);
     --blai-state-row-hover-bg: color-mix(in srgb, var(--text-main) 5%, transparent);
     /* 危险实心块（删除类按钮）上的文字色 */
