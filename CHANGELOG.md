@@ -1,10 +1,10 @@
 # 变更记录
 
-按用户可感知结果记录；当前版本 `3.7.4`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+按用户可感知结果记录；当前版本 `3.7.3`。设置主键 `ultimate_purifier_ai_rewrite` 与上游一致。使用说明见 [README.md](README.md)，内部实现见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ---
 
-## 3.7.4
+## 3.7.3
 
 - 净化对比与深度清理：纯删除规则不再凭空带出替换文本，同文本替换不再显示删除线和右侧再生；逐句档对话引号失衡时不再吞并后续整段，结构化标签独立成块。
 - 净化对比「撤回所选」：撤回后同步清理已失效的规则命中，正文正确还原，不再出现「删除原文 + 右侧新增同文」的幻影反向替换。
